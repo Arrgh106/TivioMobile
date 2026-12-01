@@ -236,12 +236,10 @@ fun AuthScreen(
         if (!serverConnectionState.activeServer.isCustom) {
             showOfficialServerDialog = false
         }
-        // Self-hosted-only builds start without a server: ask for one right away.
-        if (
-            AppFeaturePolicy.customServerConnectionsEnabled &&
-            !serverConnectionState.activeServer.isConfigured
-        ) {
-            showServerSheet = true
+        // Self-hosted-only builds start without a server: ask for one right away,
+        // and close the sheet once a server is connected.
+        if (AppFeaturePolicy.customServerConnectionsEnabled) {
+            showServerSheet = !serverConnectionState.activeServer.isConfigured
         }
     }
 
