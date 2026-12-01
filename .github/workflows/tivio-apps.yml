@@ -8,6 +8,11 @@ name: Tivio apps
 on:
   workflow_dispatch:
     inputs:
+      platforms:
+        description: What to build
+        type: choice
+        options: [both, android, ios]
+        default: both
       runner:
         description: macOS runner (arm64 is often short on capacity)
         type: choice
@@ -42,6 +47,7 @@ env:
 jobs:
   android:
     name: Android APK
+    if: ${{ (inputs.platforms || 'both') != 'ios' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -114,6 +120,7 @@ jobs:
 
   ios:
     name: iPhone / iPad IPA
+    if: ${{ (inputs.platforms || 'both') != 'android' }}
     # arm64 runners carry Xcode 27, which the iOS app needs; the Intel images stop at Xcode 26.
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 180
