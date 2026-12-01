@@ -87,6 +87,7 @@ import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.DeviceLinkAuthRepository
 import com.nuvio.app.core.auth.DeviceLinkAuthState
 import com.nuvio.app.core.build.AppFeaturePolicy
+import com.nuvio.app.core.network.ServerConfigurationRepository
 import com.nuvio.app.features.settings.AppBrandWordmark
 import kotlin.math.abs
 import kotlin.math.cos
@@ -235,6 +236,13 @@ fun AuthScreen(
         if (!serverConnectionState.activeServer.isCustom) {
             showOfficialServerDialog = false
         }
+        // Self-hosted-only builds start without a server: ask for one right away.
+        if (
+            AppFeaturePolicy.customServerConnectionsEnabled &&
+            !serverConnectionState.activeServer.isConfigured
+        ) {
+            showServerSheet = true
+        }
     }
 
     DisposableEffect(Unit) {
@@ -353,6 +361,7 @@ fun AuthScreen(
         if (AppFeaturePolicy.customServerConnectionsEnabled) {
             ServerConnectionMenu(
                 activeServer = serverConnectionState.activeServer,
+                showOfficialOption = ServerConfigurationRepository.officialServerAvailable,
                 onUseOfficial = {
                     ServerConnectionController.resetDiscovery()
                     showOfficialServerDialog = true

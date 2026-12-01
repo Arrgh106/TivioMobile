@@ -99,6 +99,7 @@ internal fun ServerConnectionMenu(
     onUseOfficial: () -> Unit,
     onConnectCustom: () -> Unit,
     modifier: Modifier = Modifier,
+    showOfficialOption: Boolean = true,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Column(modifier = modifier) {
@@ -113,14 +114,16 @@ internal fun ServerConnectionMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {
-            MenuItem(
-                text = stringResource(Res.string.server_menu_official),
-                enabled = activeServer.isCustom,
-                onClick = {
-                    expanded = false
-                    onUseOfficial()
-                },
-            )
+            if (showOfficialOption) {
+                MenuItem(
+                    text = stringResource(Res.string.server_menu_official),
+                    enabled = activeServer.isCustom,
+                    onClick = {
+                        expanded = false
+                        onUseOfficial()
+                    },
+                )
+            }
             MenuItem(
                 text = stringResource(
                     if (activeServer.isCustom) {

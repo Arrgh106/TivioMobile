@@ -24,9 +24,26 @@ data class ServerConfiguration(
 
     val isPublicHost: Boolean
         get() = isPublicServerHost(backendUrl)
+
+    /** False until a self-hosted-only build (see [ServerConfigurationRepository.officialServerAvailable]) has a server. */
+    val isConfigured: Boolean
+        get() = backendUrl != UNCONFIGURED_BACKEND_URL
 }
 
+/**
+ * Placeholder for builds without an official backend before the user has entered a server.
+ * `.invalid` never resolves, so the Supabase client can be created but reaches nothing.
+ */
+internal const val UNCONFIGURED_BACKEND_URL = "https://server-not-configured.invalid"
+
 object ServerConfigurationRepository {
+    /**
+     * Builds without NUVIO_SUPABASE_URL (Tivio) only connect to self-hosted servers:
+     * the user enters one on first start and there is no official server to switch to.
+     */
+    val officialServerAvailable: Boolean
+        get() = SupabaseConfig.URL.isNotBlank()
+
     private val _active = MutableStateFlow(loadActiveConfiguration())
     val active: StateFlow<ServerConfiguration> = _active.asStateFlow()
 
@@ -38,6 +55,7 @@ object ServerConfigurationRepository {
     }
 
     fun useOfficial(): Boolean {
+        if (!officialServerAvailable) return false
         if (!ServerConfigurationStorage.useOfficial()) return false
         _active.value = officialConfiguration()
         return true
@@ -49,7 +67,17 @@ object ServerConfigurationRepository {
     }
 }
 
-internal fun officialConfiguration() = ServerConfiguration(
+internal fun officialConfiguration(): ServerConfiguration =
+    if (ServerConfigurationRepository.officialServerAvailable) builtInConfiguration() else unconfiguredServer()
+
+private fun unconfiguredServer() = ServerConfiguration(
+    backendUrl = UNCONFIGURED_BACKEND_URL,
+    publishableKey = "not-configured",
+    capabilities = ServerCapabilities(emailPasswordAuth = true, tvLogin = false),
+    isCustom = false,
+)
+
+private fun builtInConfiguration() = ServerConfiguration(
     backendUrl = SupabaseConfig.URL.trim().trimEnd('/'),
     publishableKey = SupabaseConfig.ANON_KEY.trim(),
     capabilities = ServerCapabilities(
