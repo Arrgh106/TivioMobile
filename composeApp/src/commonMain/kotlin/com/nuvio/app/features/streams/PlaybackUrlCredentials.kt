@@ -68,4 +68,22 @@ internal fun String.hasLikelyExpiringPlaybackCredentials(): Boolean {
         }
 }
 
-internal fun String.redactedForLogs(): String = substringBefore('?').substringBefore('#')
+/**
+ * A URL that is safe to log: scheme, host and the last path segment only.
+ * Add-on URLs often carry secrets in the path (Tivio's per-profile add-on key,
+ * configured add-ons with API keys), and the query may hold tokens too.
+ */
+internal fun String.redactedForLogs(): String {
+    val withoutQuery = substringBefore('?').substringBefore('#')
+    val schemeEnd = withoutQuery.indexOf("://")
+    if (schemeEnd < 0) return withoutQuery
+    val pathStart = withoutQuery.indexOf('/', schemeEnd + 3)
+    if (pathStart < 0) return withoutQuery
+    val origin = withoutQuery.substring(0, pathStart)
+    val segments = withoutQuery.substring(pathStart + 1).split('/').filter { it.isNotEmpty() }
+    return when (segments.size) {
+        0 -> origin
+        1 -> "$origin/${segments.single()}"
+        else -> "$origin/…/${segments.last()}"
+    }
+}
