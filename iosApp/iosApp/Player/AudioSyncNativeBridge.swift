@@ -383,7 +383,10 @@ final class AudioSyncSherpaRecognizer: NSObject, AudioSyncNativeRecognizer {
     private var recognizer: OpaquePointer?
 
     init?(encoder: String, decoder: String, joiner: String, tokens: String, threads: Int32, provider: String) {
-        let strings = [encoder, decoder, joiner, tokens, provider, "transducer", "greedy_search"].map { strdup($0) }
+        // Explicit C-string conversion: Xcode 26's Swift does not bridge String to
+        // UnsafePointer<CChar> inside this closure (Xcode 27 does).
+        let strings = [encoder, decoder, joiner, tokens, provider, "transducer", "greedy_search"]
+            .map { value in value.withCString { strdup($0) } }
         defer { strings.forEach { free($0) } }
         var config = SherpaOnnxOfflineRecognizerConfig()
         config.feat_config.sample_rate = audioSyncSampleRate
