@@ -618,3 +618,38 @@ composeCompiler {
         reportsDestination = layout.buildDirectory.dir("compose_reports")
     }
 }
+
+// ---- Tivio: brand the UI strings at build time ----------------------------------------
+// strings.xml stays identical to upstream NuvioMobile (easy merges). The build copies
+// composeResources and replaces the word "Nuvio" with "Tivio" in every language, except
+// in the strings listed in branding/tivio/strings-keep.txt (credits and Nuvio's own
+// community features, which really mean Nuvio).
+val tivioKeepStringNames: Set<String> = rootProject.file("branding/tivio/strings-keep.txt")
+    .takeIf { it.isFile }
+    ?.readLines()
+    ?.map { it.substringBefore('#').trim() }
+    ?.filter { it.isNotEmpty() }
+    ?.toSet()
+    .orEmpty()
+val tivioBrandedResourcesDir = layout.buildDirectory.dir("tivio/composeResources")
+val brandComposeResources = tasks.register<Sync>("brandComposeResources") {
+    from("src/commonMain/composeResources")
+    into(tivioBrandedResourcesDir)
+    inputs.property("keep", tivioKeepStringNames.sorted())
+    val keep = tivioKeepStringNames
+    val stringName = Regex("""<(?:string|plurals)\s+name="([^"]+)"""")
+    val brandWord = Regex("""\bNuvio\b""")
+    filesMatching("values*/*.xml") {
+        filter { line ->
+            val name = stringName.find(line)?.groupValues?.get(1)
+            if (name != null && name in keep) line else brandWord.replace(line, "Tivio")
+        }
+    }
+}
+compose.resources {
+    customDirectory(
+        sourceSetName = "commonMain",
+        // Mapping the task provider carries the task dependency to every consumer.
+        directoryProvider = brandComposeResources.map { layout.projectDirectory.dir(it.destinationDir.absolutePath) },
+    )
+}

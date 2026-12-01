@@ -1,0 +1,17 @@
+# UI strings that keep the word "Nuvio" in Tivio builds (see composeApp/build.gradle.kts,
+# brandComposeResources). Everything else says "Tivio".
+
+# Credits: Tivio is built on Nuvio Mobile (GPL-3.0)
+settings_licenses_attributions_nuvio_title
+settings_licenses_attributions_usenet_title
+
+# Nuvio's own community, membership and web panel
+action_support_nuvio
+community_section_description
+community_membership_title
+community_membership_description
+community_membership_connected_description
+profile_background_member_note
+
+# Refers to the NuvioTV app and its profile file format
+usenet_ranking_import_hint

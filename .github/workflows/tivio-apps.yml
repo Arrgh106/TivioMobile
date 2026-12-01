@@ -44,6 +44,10 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
 
+      # composeApp reads local.properties; no backend is configured (self-hosted only).
+      - name: Local properties
+        run: touch local.properties
+
       # The keystore is only visible to this step; later steps read the "signed" output.
       - name: Release signing
         id: signing
@@ -127,6 +131,9 @@ jobs:
           kotlin.daemon.jvmargs=-Xmx3g
           kotlin.native.jvmArgs=-Xmx4g
           EOF
+
+      - name: Local properties
+        run: touch local.properties
 
       - name: Prepare iOS dependencies
         run: ./scripts/prepare-ios-dependencies.sh
