@@ -12,7 +12,7 @@ on:
         description: macOS runner (arm64 is often short on capacity)
         type: choice
         options: [macos-26, macos-26-intel, macos-15, macos-15-intel]
-        default: macos-26
+        default: macos-26-intel
       configuration:
         description: Build type
         type: choice
@@ -100,13 +100,14 @@ jobs:
 
   ios:
     name: iPhone / iPad IPA
-    runs-on: ${{ inputs.runner || 'macos-26' }}
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 90
     env:
       IOS_CONFIGURATION: ${{ inputs.configuration || 'Release' }}
       GRADLE_OPTS: -Dfile.encoding=UTF-8
-      NUVIO_GRADLE_JVMARGS: -Xmx4g -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=1g
-      NUVIO_KOTLIN_NATIVE_JVMARGS: -Xmx4g
+      # Linking the release framework needs ~9 GB; Intel runners have 14 GB (arm64: 7 GB).
+      NUVIO_GRADLE_JVMARGS: -Xmx3g -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=1g
+      NUVIO_KOTLIN_NATIVE_JVMARGS: -Xmx10g
     steps:
       - uses: actions/checkout@v6
 
@@ -133,9 +134,9 @@ jobs:
         run: |
           mkdir -p ~/.gradle
           cat >> ~/.gradle/gradle.properties <<'EOF'
-          org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=1g
-          kotlin.daemon.jvmargs=-Xmx3g
-          kotlin.native.jvmArgs=-Xmx4g
+          org.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=1g
+          kotlin.daemon.jvmargs=-Xmx2g
+          kotlin.native.jvmArgs=-Xmx10g
           EOF
 
       - name: Local properties
