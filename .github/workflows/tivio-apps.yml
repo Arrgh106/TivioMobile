@@ -62,7 +62,9 @@ jobs:
             exit 0
           fi
           keystore="${RUNNER_TEMP}/tivio-release.jks"
-          printf '%s' "${KEYSTORE_BASE64}" | base64 --decode > "${keystore}"
+          # Secrets set from Windows may carry CR/LF; base64 must not see them.
+          printf '%s' "${KEYSTORE_BASE64}" | tr -d '
+ ' | base64 --decode > "${keystore}"
           {
             echo "NUVIO_RELEASE_STORE_FILE=${keystore}"
             echo "NUVIO_RELEASE_STORE_PASSWORD=${STORE_PASSWORD}"
