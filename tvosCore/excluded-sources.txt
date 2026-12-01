@@ -1,0 +1,47 @@
+﻿# Logic files that only compile together with UI code (paths relative to composeApp/src).
+
+# round 1 (dependent on excluded code)
+commonMain/kotlin/com/nuvio/app/AppGateOverlay.kt
+commonMain/kotlin/com/nuvio/app/DownloadsDestinations.kt
+commonMain/kotlin/com/nuvio/app/StreamLoadingScreen.kt
+commonMain/kotlin/com/nuvio/app/features/audiosync/MpvSpotAudioSyncFallback.kt
+commonMain/kotlin/com/nuvio/app/features/autosync/AutoSyncMpvCoordinator.kt
+commonMain/kotlin/com/nuvio/app/features/home/components/HomePosterCard.kt
+commonMain/kotlin/com/nuvio/app/features/library/TrackingMembershipFeedback.kt
+commonMain/kotlin/com/nuvio/app/features/library/TrackingMembershipRemovalConfirmation.kt
+commonMain/kotlin/com/nuvio/app/features/player/PlayerAutoSkipNotification.kt
+commonMain/kotlin/com/nuvio/app/features/player/PlayerNextEpisodeAutoPlay.kt
+commonMain/kotlin/com/nuvio/app/features/player/PlayerRuntimeAutoSync.kt
+commonMain/kotlin/com/nuvio/app/features/player/PlayerScreen.kt
+commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenModalHosts.kt
+commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeAudioAmplification.kt
+commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeAudioDelay.kt
+commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeAudioPreferences.kt
+commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeChapters.kt
+commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeEngineSwitchTrackPreference.kt
+commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeNightMode.kt
+commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimePlaybackActions.kt
+commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeServerTracks.kt
+commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeSourceActions.kt
+commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeSourceFallback.kt
+commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeSubtitleActions.kt
+commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeTrackActions.kt
+commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenSupport.kt
+commonMain/kotlin/com/nuvio/app/features/player/PlayerSourceFallbackRun.kt
+iosMain/kotlin/com/nuvio/app/features/notifications/EpisodeReleaseNotificationPlatform.ios.kt
+iosMain/kotlin/com/nuvio/app/features/player/ExternalPlayerLauncherEffect.ios.kt
+iosMain/kotlin/com/nuvio/app/features/profiles/ProfileHoverHapticFeedback.ios.kt
+# Settings screen models with Material icons, and the speech model bundle (audio sync is not on tvOS)
+commonMain/kotlin/com/nuvio/app/features/settings/RatingsSettings.kt
+commonMain/kotlin/com/nuvio/app/features/settings/PlaybackSettingsModel.kt
+commonMain/kotlin/com/nuvio/app/features/audiosync/SileroVadBundle.kt
+# Compose player runtime, settings UI rows, Home shuffle (needs HomeScreen), Coil poster fallback, mpv audio sync
+commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeEffects.kt
+commonMain/kotlin/com/nuvio/app/features/settings/AutoSyncPlaybackSettings.kt
+commonMain/kotlin/com/nuvio/app/features/settings/MdbListProviderCard.kt
+commonMain/kotlin/com/nuvio/app/features/home/HomeEpisodeShuffle.kt
+commonMain/kotlin/com/nuvio/app/core/poster/CustomPosterFallbackInterceptor.kt
+iosMain/kotlin/com/nuvio/app/features/autosync/AutoSyncMpvPlatform.ios.kt
+iosMain/kotlin/com/nuvio/app/features/audiosync/IosAudioSyncFallback.kt
+commonMain/kotlin/com/nuvio/app/features/audiosync/SpotAudioSyncEngine.kt
+iosMain/kotlin/com/nuvio/app/features/audiosync/IosAudioSyncAdapters.kt
