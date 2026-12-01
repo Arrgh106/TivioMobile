@@ -68,7 +68,7 @@ jobs:
           EOF
 
       - name: Compile and link TivioCore
-        run: ./gradlew :tvosCore:assembleTivioCoreReleaseXCFramework --console=plain --stacktrace
+        run: ./gradlew :tvosCore:assembleTivioCoreReleaseXCFramework -Pnuvio.android.distribution=playstore --console=plain --stacktrace
 
       - name: Bundle string tables
         run: |
