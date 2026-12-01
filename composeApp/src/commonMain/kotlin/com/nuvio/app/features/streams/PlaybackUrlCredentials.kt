@@ -69,21 +69,23 @@ internal fun String.hasLikelyExpiringPlaybackCredentials(): Boolean {
 }
 
 /**
- * A URL that is safe to log: scheme, host and the last path segment only.
+ * A URL that is safe to log: scheme, host and, when it names a file such as
+ * `manifest.json` or `tt123.json`, the last path segment; everything else is "…".
  * Add-on URLs often carry secrets in the path (Tivio's per-profile add-on key,
- * configured add-ons with API keys), and the query may hold tokens too.
+ * configured add-ons with API keys), in user info or in the query. Input without
+ * a scheme (as typed by users) is treated as host-first.
  */
 internal fun String.redactedForLogs(): String {
-    val withoutQuery = substringBefore('?').substringBefore('#')
-    val schemeEnd = withoutQuery.indexOf("://")
-    if (schemeEnd < 0) return withoutQuery
-    val pathStart = withoutQuery.indexOf('/', schemeEnd + 3)
-    if (pathStart < 0) return withoutQuery
-    val origin = withoutQuery.substring(0, pathStart)
-    val segments = withoutQuery.substring(pathStart + 1).split('/').filter { it.isNotEmpty() }
-    return when (segments.size) {
-        0 -> origin
-        1 -> "$origin/${segments.single()}"
-        else -> "$origin/…/${segments.last()}"
-    }
+    val trimmed = trim().substringBefore('?').substringBefore('#')
+    val schemeEnd = trimmed.indexOf("://")
+    val scheme = if (schemeEnd >= 0) trimmed.substring(0, schemeEnd + 3) else ""
+    val rest = if (schemeEnd >= 0) trimmed.substring(schemeEnd + 3) else trimmed
+    val authority = rest.substringBefore('/').substringAfterLast('@')
+    val segments = rest.substringAfter('/', missingDelimiterValue = "")
+        .split('/')
+        .filter { it.isNotEmpty() }
+    if (segments.isEmpty()) return scheme + authority
+    val last = segments.last()
+    val shownLast = if (last.contains('.') && last.length <= 64) last else "…"
+    return if (segments.size == 1) "$scheme$authority/$shownLast" else "$scheme$authority/…/$shownLast"
 }

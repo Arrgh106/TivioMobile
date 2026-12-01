@@ -30,8 +30,28 @@ class RedactedForLogsTest {
     }
 
     @Test
-    fun leavesHostOnlyAndNonUrlsAlone() {
+    fun leavesHostOnlyAlone() {
         assertEquals("https://example.com", "https://example.com/".redactedForLogs())
-        assertEquals("not a url", "not a url".redactedForLogs())
+    }
+
+    @Test
+    fun redactsInputWithoutScheme() {
+        assertEquals(
+            "tivio.example.com/…/manifest.json",
+            "tivio.example.com/addon/s3cr3tKey/manifest.json".redactedForLogs(),
+        )
+    }
+
+    @Test
+    fun dropsUserInfo() {
+        val redacted = "https://user:p4ss@media.example.com/video.mkv".redactedForLogs()
+        assertEquals("https://media.example.com/video.mkv", redacted)
+        assertFalse("p4ss" in redacted)
+    }
+
+    @Test
+    fun hidesALastSegmentThatIsNotAFile() {
+        assertEquals("https://example.com/…", "https://example.com/s3cr3tKey".redactedForLogs())
+        assertEquals("https://example.com/…/…", "https://example.com/addon/s3cr3tKey".redactedForLogs())
     }
 }
