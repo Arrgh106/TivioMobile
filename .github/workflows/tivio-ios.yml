@@ -20,13 +20,18 @@ on:
         default: Debug
   push:
     branches: [ "tivio/**" ]
-    paths-ignore:
-      - "tvosCore/**"
-      - "androidApp/**"
-      - "composeApp/src/android*/**"
-      - ".github/workflows/tivio-android.yml"
-      - ".github/workflows/tivio-tvos-core.yml"
-      - "**.md"
+    # Only what ends up in the iPhone / iPad app.
+    paths:
+      - "iosApp/**"
+      - "composeApp/**"
+      - "!composeApp/src/android*/**"
+      - "MPVKit"
+      - "scripts/build-ios-ipa.sh"
+      - "scripts/prepare-ios-dependencies.sh"
+      - "gradle/**"
+      - "*.gradle.kts"
+      - "gradle.properties"
+      - ".github/workflows/tivio-ios.yml"
 
 permissions:
   contents: read

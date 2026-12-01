@@ -14,13 +14,17 @@ on:
         default: Release
   push:
     branches: [ "tivio/**" ]
-    paths-ignore:
-      - "tvosCore/**"
-      - "iosApp/**"
-      - "composeApp/src/ios*/**"
-      - ".github/workflows/tivio-ios.yml"
-      - ".github/workflows/tivio-tvos-core.yml"
-      - "**.md"
+    # Only what ends up in the Android app.
+    paths:
+      - "androidApp/**"
+      - "composeApp/**"
+      - "!composeApp/src/ios*/**"
+      - "!composeApp/src/nativeInterop/**"
+      - "baselineprofile/**"
+      - "gradle/**"
+      - "*.gradle.kts"
+      - "gradle.properties"
+      - ".github/workflows/tivio-android.yml"
 
 permissions:
   contents: read
