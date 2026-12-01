@@ -66,6 +66,18 @@ jobs:
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
 
+      # GitHub-hosted runners stop at Xcode 26. Skip the app's iOS 27.1-only code there
+      # (ContentView.swift, TIVIO_SDK_BEFORE_IOS27); with Xcode 27 nothing changes.
+      - name: SDK compatibility
+        run: |
+          major=$(xcodebuild -version | awk 'NR==1 {split($2, v, "."); print v[1]}')
+          if [ "${major}" -lt 27 ]; then
+            config="${RUNNER_TEMP}/tivio-sdk-compat.xcconfig"
+            echo 'SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) TIVIO_SDK_BEFORE_IOS27' > "${config}"
+            echo "XCODE_XCCONFIG_FILE=${config}" >> "${GITHUB_ENV}"
+            echo "Xcode ${major}: building without the iOS 27.1-only code"
+          fi
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
