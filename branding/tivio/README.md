@@ -14,7 +14,7 @@ Colors: background `#090A0E`, glyph `#F6F7F9`, accent dot `#8B7CFF`.
 
 ```sh
 npm install --prefix /tmp/svgtool @resvg/resvg-js@2.6.2
-NODE_PATH=/tmp/svgtool/node_modules node scripts/tivio/make-icons.js . /tmp/icon-preview
+NODE_PATH=/tmp/svgtool/node_modules node branding/tivio/make-icons.js . /tmp/icon-preview
 ```
 
 This writes the iOS `AppIcon.appiconset` images and the Android launcher
