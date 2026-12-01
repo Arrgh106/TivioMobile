@@ -1,0 +1,106 @@
+name: Tivio Android
+
+# Tivio-branded Android app: full distribution, signed with the Tivio release key
+# (repository secrets). Self-hosted only: no backend is embedded, users enter their own server.
+# Runs on its own, independent of the iOS workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      configuration:
+        description: Build type
+        type: choice
+        options: [Release, Debug]
+        default: Release
+  push:
+    branches: [ "tivio/**" ]
+    paths-ignore:
+      - "tvosCore/**"
+      - "iosApp/**"
+      - "composeApp/src/ios*/**"
+      - ".github/workflows/tivio-ios.yml"
+      - ".github/workflows/tivio-tvos-core.yml"
+      - "**.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tivio-android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CONFIGURATION: ${{ inputs.configuration || 'Release' }}
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+
+      # composeApp reads local.properties; no backend is configured (self-hosted only).
+      - name: Local properties
+        run: touch local.properties
+
+      # The project asks for a 12 GB Gradle heap; the runner has 16 GB in total.
+      - name: Gradle memory limits
+        run: |
+          mkdir -p ~/.gradle
+          {
+            echo "org.gradle.jvmargs=-Xmx7g -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=1g"
+            echo "kotlin.daemon.jvmargs=-Xmx4g"
+          } >> ~/.gradle/gradle.properties
+
+      # The keystore is only visible to this step; later steps read the "signed" output.
+      - name: Release signing
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.TIVIO_RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.TIVIO_RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.TIVIO_RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.TIVIO_RELEASE_KEY_PASSWORD }}
+        run: |
+          if [ -z "${KEYSTORE_BASE64}" ]; then
+            echo "signed=false" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          keystore="${RUNNER_TEMP}/tivio-release.jks"
+          # Secrets set from Windows may carry CR/LF; base64 must not see them.
+          printf '%s' "${KEYSTORE_BASE64}" | tr -d ' \r\n' | base64 --decode > "${keystore}"
+          {
+            echo "NUVIO_RELEASE_STORE_FILE=${keystore}"
+            echo "NUVIO_RELEASE_STORE_PASSWORD=${STORE_PASSWORD}"
+            echo "NUVIO_RELEASE_KEY_ALIAS=${KEY_ALIAS}"
+            echo "NUVIO_RELEASE_KEY_PASSWORD=${KEY_PASSWORD}"
+          } >> local.properties
+          echo "signed=true" >> "${GITHUB_OUTPUT}"
+
+      - name: Build
+        env:
+          SIGNED: ${{ steps.signing.outputs.signed }}
+        run: |
+          if [ "${CONFIGURATION}" = "Release" ] && [ "${SIGNED}" != "true" ]; then
+            echo "::warning::No Tivio release key configured, building Debug instead."
+            CONFIGURATION=Debug
+          fi
+          ./gradlew ":androidApp:assembleFull${CONFIGURATION}" --console=plain --stacktrace
+          mkdir -p dist
+          find androidApp/build/outputs/apk -name '*.apk' -exec cp {} dist/ \;
+          for f in dist/*.apk; do mv "$f" "dist/tivio-$(basename "$f" | sed 's/^androidApp-//')"; done
+          ls -la dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tivio-android-${{ github.sha }}
+          path: dist/*.apk
+          if-no-files-found: error
+          retention-days: 14

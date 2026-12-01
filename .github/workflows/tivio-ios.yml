@@ -1,0 +1,103 @@
+name: Tivio iOS
+
+# Tivio-branded iPhone / iPad app: unsigned full-distribution IPA for sideloading.
+# Self-hosted only: no backend is embedded, users enter their own server.
+# Runs on its own, independent of the Android workflow. macOS arm64 runners are often
+# short on capacity, so a newer push queues behind a running build instead of cancelling it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: macOS runner (the app needs Xcode 27, which only macos-26 arm64 has)
+        type: choice
+        options: [macos-26, macos-26-intel, macos-15, macos-15-intel]
+        default: macos-26
+      configuration:
+        description: Build type (Release needs ~9 GB RAM for linking; arm64 runners have 7 GB)
+        type: choice
+        options: [Debug, Release]
+        default: Debug
+  push:
+    branches: [ "tivio/**" ]
+    paths-ignore:
+      - "tvosCore/**"
+      - "androidApp/**"
+      - "composeApp/src/android*/**"
+      - ".github/workflows/tivio-android.yml"
+      - ".github/workflows/tivio-tvos-core.yml"
+      - "**.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tivio-ios-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ios:
+    name: iPhone / iPad IPA
+    # arm64 runners carry Xcode 27, which the iOS app needs; the Intel images stop at Xcode 26.
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 180
+    env:
+      IOS_CONFIGURATION: ${{ inputs.configuration || 'Debug' }}
+      GRADLE_OPTS: -Dfile.encoding=UTF-8
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1
+        with:
+          xcode-version: ${{ vars.XCODE_VERSION || 'latest-stable' }}
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+
+      - name: Cache Kotlin Native
+        uses: actions/cache@v5
+        with:
+          path: ~/.konan
+          key: konan-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-ios-${{ runner.os }}-${{ runner.arch }}-
+
+      # Kotlin/Native links inside the Gradle daemon: give it most of the machine's RAM.
+      - name: Gradle memory limits
+        run: |
+          total_gb=$(( $(sysctl -n hw.memsize) / 1024 / 1024 / 1024 ))
+          heap_gb=$(( total_gb - 3 ))
+          echo "RAM ${total_gb} GB -> Gradle heap ${heap_gb} GB"
+          mkdir -p ~/.gradle
+          {
+            echo "org.gradle.jvmargs=-Xmx${heap_gb}g -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=1g"
+            echo "kotlin.daemon.jvmargs=-Xmx2g"
+            echo "kotlin.native.jvmArgs=-Xmx${heap_gb}g"
+          } >> ~/.gradle/gradle.properties
+          echo "NUVIO_GRADLE_JVMARGS=-Xmx${heap_gb}g -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=1g" >> "$GITHUB_ENV"
+          echo "NUVIO_KOTLIN_NATIVE_JVMARGS=-Xmx${heap_gb}g" >> "$GITHUB_ENV"
+
+      - name: Local properties
+        run: touch local.properties
+
+      - name: Prepare iOS dependencies
+        run: ./scripts/prepare-ios-dependencies.sh
+
+      - name: Build IPA
+        run: |
+          ./scripts/build-ios-ipa.sh
+          mkdir -p dist
+          for f in build/ios-ipa/*.ipa; do cp "$f" "dist/$(basename "$f" | sed 's/^nuvio-/tivio-/')"; done
+          ls -la dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tivio-ios-${{ github.sha }}
+          path: dist/*.ipa
+          if-no-files-found: error
+          retention-days: 14
+
