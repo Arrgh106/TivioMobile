@@ -67,6 +67,9 @@ jobs:
           kotlin.native.jvmArgs=-Xmx4g
           EOF
 
+      - name: Local properties
+        run: touch local.properties
+
       - name: Compile and link TivioCore
         run: ./gradlew :tvosCore:assembleTivioCoreReleaseXCFramework -Pnuvio.android.distribution=playstore --console=plain --stacktrace
 
