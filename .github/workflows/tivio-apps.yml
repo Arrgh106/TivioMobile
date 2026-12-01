@@ -105,8 +105,8 @@ jobs:
     env:
       IOS_CONFIGURATION: ${{ inputs.configuration || 'Release' }}
       GRADLE_OPTS: -Dfile.encoding=UTF-8
-      # Linking the release framework needs ~9 GB; Intel runners have 14 GB (arm64: 7 GB).
-      NUVIO_GRADLE_JVMARGS: -Xmx3g -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=1g
+      # Kotlin/Native links in the Gradle daemon and needs ~9 GB; Intel runners have 14 GB.
+      NUVIO_GRADLE_JVMARGS: -Xmx10g -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=1g
       NUVIO_KOTLIN_NATIVE_JVMARGS: -Xmx10g
     steps:
       - uses: actions/checkout@v6
@@ -134,7 +134,7 @@ jobs:
         run: |
           mkdir -p ~/.gradle
           cat >> ~/.gradle/gradle.properties <<'EOF'
-          org.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=1g
+          org.gradle.jvmargs=-Xmx10g -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=1g
           kotlin.daemon.jvmargs=-Xmx2g
           kotlin.native.jvmArgs=-Xmx10g
           EOF
