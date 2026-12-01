@@ -58,6 +58,15 @@ jobs:
       - name: Local properties
         run: touch local.properties
 
+      # The project asks for a 12 GB Gradle heap; the runner has 16 GB in total.
+      - name: Gradle memory limits
+        run: |
+          mkdir -p ~/.gradle
+          {
+            echo "org.gradle.jvmargs=-Xmx7g -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=1g"
+            echo "kotlin.daemon.jvmargs=-Xmx4g"
+          } >> ~/.gradle/gradle.properties
+
       # The keystore is only visible to this step; later steps read the "signed" output.
       - name: Release signing
         id: signing
