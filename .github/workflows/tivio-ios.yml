@@ -3,7 +3,7 @@ name: Tivio iOS
 # Tivio-branded iPhone / iPad app: unsigned full-distribution IPA for sideloading.
 # Self-hosted only: no backend is embedded, users enter their own server.
 # Runs on its own, independent of the Android workflow. macOS arm64 runners are often
-# short on capacity, so a newer push queues behind a running build instead of cancelling it.
+# short on capacity; see the concurrency note below.
 
 on:
   workflow_dispatch:
@@ -31,9 +31,11 @@ on:
 permissions:
   contents: read
 
+# A push queues behind a running build. A manual or scripted start replaces a run that is
+# still waiting for a runner (.github/tivio/retry-macos-build.sh relies on this).
 concurrency:
   group: tivio-ios-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}
 
 jobs:
   ios:
