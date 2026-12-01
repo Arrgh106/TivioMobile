@@ -54,10 +54,17 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      # NuvioMobile targets Xcode 27; on the runners it is still marked beta, so
+      # "latest-stable" would pick Xcode 26 (whose SDK fails to compile the app).
       - name: Select Xcode
         uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1
         with:
-          xcode-version: ${{ vars.XCODE_VERSION || 'latest-stable' }}
+          xcode-version: ${{ vars.XCODE_VERSION || 'latest' }}
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
 
       - uses: actions/setup-java@v5
         with:
