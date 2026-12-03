@@ -59,7 +59,8 @@ internal fun PlayerStreamList(
         StreamBadgeSettingsRepository.ensureLoaded()
         StreamBadgeSettingsRepository.uiState
     }.collectAsStateWithLifecycle()
-    val streams = streamsUiState.allStreams
+    // Tivio request entries belong to the stream page; in the player they are not sources.
+    val streams = remember(streamsUiState) { streamsUiState.allStreams.filter { it.tivioRequest == null } }
     val visibleGroups = streamsUiState.filteredGroups
     val listState = rememberLazyListState()
     var userScrolledList by remember { mutableStateOf(false) }

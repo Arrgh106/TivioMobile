@@ -50,6 +50,11 @@ data class StreamItem(
      */
     val usenetSeason: Int? = null,
     val usenetEpisode: Int? = null,
+    /**
+     * Set for a Tivio request entry (`behaviorHints.tivioRequest`): a button or status to show,
+     * never a stream. It has no playable source, so autoplay and source fallback skip it.
+     */
+    val tivioRequest: TivioRequestMarker? = null,
 ) {
     val streamLabel: String
         get() = name?.takeIf { it.isNotBlank() } ?: "Stream"

@@ -24,6 +24,10 @@ object StreamParser {
         val streamsArray = root["streams"] as? JsonArray ?: return emptyList()
         return streamsArray.mapNotNull { element ->
             val obj = element as? JsonObject ?: return@mapNotNull null
+            val tivioRequest = (obj["behaviorHints"] as? JsonObject)?.objectValue("tivioRequest")
+            if (tivioRequest != null) {
+                return@mapNotNull obj.toTivioRequestItem(tivioRequest, addonName, addonId, addonLogo)
+            }
             val url = obj.string("url")
             val infoHash = obj.string("infoHash")
             val externalUrl = obj.string("externalUrl")
@@ -68,6 +72,28 @@ object StreamParser {
                 ),
             )
         }
+    }
+
+    /**
+     * A Tivio request entry keeps only what it shows: its `url` is the fallback clip for apps
+     * without the request contract and must never reach a player, so it is not taken over.
+     */
+    private fun JsonObject.toTivioRequestItem(
+        marker: JsonObject,
+        addonName: String,
+        addonId: String,
+        addonLogo: String?,
+    ): StreamItem {
+        val request = TivioRequestJson.parseMarker(marker, fallbackLabel = string("title"))
+        return StreamItem(
+            name = string("name"),
+            title = request.status.label,
+            description = null,
+            addonName = addonName,
+            addonId = addonId,
+            addonLogo = addonLogo,
+            tivioRequest = request,
+        )
     }
 
     private fun JsonObject.string(name: String): String? =

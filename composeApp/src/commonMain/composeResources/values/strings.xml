@@ -2610,4 +2610,10 @@
     <string name="subtitle_shadow_size">Shadow size</string>
     <string name="subtitle_outline_width">Outline width</string>
     <string name="subtitle_reset_appearance">Reset appearance</string>
+    <string name="tivio_request_not_in_sources">Not in your sources</string>
+    <string name="tivio_request_sending">Sending request…</string>
+    <string name="tivio_request_failed">Request failed – please try again later</string>
+    <string name="tivio_request_downloading">Downloading – %1$s</string>
+    <string name="tivio_request_time_left">%1$s left</string>
+    <string name="tivio_request_retrying">No connection – retrying…</string>
 </resources>

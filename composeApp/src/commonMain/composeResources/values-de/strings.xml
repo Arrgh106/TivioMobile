@@ -1264,4 +1264,10 @@
     <string name="stream_info_subtitle_source_addon">Addon</string>
     <string name="stream_info_subtitle_source_embedded">Eingebettet</string>
     <string name="stream_info_player_engine">Player Engine</string>
+    <string name="tivio_request_not_in_sources">Nicht in deinen Quellen</string>
+    <string name="tivio_request_sending">Anfrage wird gesendet…</string>
+    <string name="tivio_request_failed">Anfrage fehlgeschlagen – bitte später erneut versuchen</string>
+    <string name="tivio_request_downloading">Wird geladen – %1$s</string>
+    <string name="tivio_request_time_left">noch %1$s</string>
+    <string name="tivio_request_retrying">Keine Verbindung – neuer Versuch …</string>
 </resources>

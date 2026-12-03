@@ -38,12 +38,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,7 +75,10 @@ import com.nuvio.app.core.ui.featherArtwork
 import com.nuvio.app.core.ui.rememberArtworkBackdrop
 import com.nuvio.app.features.downloads.DownloadsRepository
 import com.nuvio.app.features.details.MetaScreenSettingsRepository
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberModalBottomSheetState
 import coil3.compose.AsyncImage
@@ -230,8 +235,45 @@ fun StreamsScreen(
         )
     }
 
+    // Tivio request entries: send requests, follow their status while the page is in front, and
+    // reload once a source has the title (playing it right away when autoplay is on).
+    val currentReloadStreams by rememberUpdatedState(reloadStreams)
+    val currentAutoPlayEnabled by rememberUpdatedState(StreamAutoPlayPolicy.isEffectivelyEnabled(playerSettings))
+    val tivioRequestScope = rememberCoroutineScope()
+    val tivioRequests = remember(type, videoId) {
+        TivioRequestSession(
+            scope = tivioRequestScope,
+            onReloadStreams = { currentReloadStreams() },
+            onAvailable = {
+                StreamsRepository.reload(
+                    type = type,
+                    videoId = videoId,
+                    parentMetaId = parentMetaId,
+                    season = seasonNumber,
+                    episode = episodeNumber,
+                    manualSelection = if (currentAutoPlayEnabled) false else manualSelection,
+                )
+            },
+        )
+    }
+    val tivioRequestMarkers = remember(uiState.groups) {
+        uiState.groups.flatMap { group -> group.streams.mapNotNull { it.tivioRequest } }
+    }
+    LaunchedEffect(tivioRequests, tivioRequestMarkers) {
+        tivioRequests.updateMarkers(tivioRequestMarkers)
+    }
+    val pageInFront = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value
+        .isAtLeast(Lifecycle.State.STARTED)
+    LaunchedEffect(tivioRequests, pageInFront) {
+        tivioRequests.setActive(pageInFront)
+    }
+    DisposableEffect(tivioRequests) {
+        onDispose { tivioRequests.close() }
+    }
+
     if (showLoadingScreen) return
 
+    CompositionLocalProvider(LocalTivioRequestSession provides tivioRequests) {
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
@@ -404,6 +446,7 @@ fun StreamsScreen(
                 )
             },
         )
+    }
     }
 }
 
@@ -853,6 +896,10 @@ private fun LazyListScope.streamSection(
                 )
             },
         ) { _, stream ->
+            stream.tivioRequest?.let { request ->
+                TivioRequestCard(marker = request, bottomSpacing = 10.dp)
+                return@itemsIndexed
+            }
             val isSelectable = stream.isSelectableForPlayback(debridEnabled)
             val isUnsupportedTorrentStream =
                 stream.needsLocalDebridResolve &&
