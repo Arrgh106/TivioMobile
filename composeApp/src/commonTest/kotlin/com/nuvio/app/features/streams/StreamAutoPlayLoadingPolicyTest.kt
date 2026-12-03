@@ -78,6 +78,7 @@ class StreamAutoPlayLoadingPolicyTest {
     fun `confirmed autoplay loading rotates only for the current automatic request`() {
         val state = StreamsUiState(
             requestToken = "new",
+            groups = listOf(group("addon:tivio", isLoading = true, streams = listOf(playable))),
             autoPlayDecided = true,
             isDirectAutoPlayFlow = true,
             showDirectAutoPlayOverlay = true,
@@ -88,6 +89,29 @@ class StreamAutoPlayLoadingPolicyTest {
         assertFalse(state.shouldUseLandscapeAutoPlayLoading("new", autoPlaySettings, true))
         assertFalse(state.copy(autoPlayDecided = false).shouldUseLandscapeAutoPlayLoading("new", autoPlaySettings, false))
         assertFalse(state.copy(showDirectAutoPlayOverlay = false).shouldUseLandscapeAutoPlayLoading("new", autoPlaySettings, false))
+    }
+
+    @Test
+    fun `autoplay loading stays in portrait until a real stream is found`() {
+        val searching = StreamsUiState(
+            requestToken = "new",
+            groups = listOf(group("addon:tivio", isLoading = true)),
+            autoPlayDecided = true,
+            isDirectAutoPlayFlow = true,
+            showDirectAutoPlayOverlay = true,
+        )
+        assertTrue(searching.shouldShowAutoPlayLoading("new", autoPlaySettings, false))
+        assertFalse(searching.shouldUseLandscapeAutoPlayLoading("new", autoPlaySettings, false))
+
+        val requestOnly = searching.copy(
+            groups = listOf(group("addon:tivio", isLoading = false, streams = listOf(requestEntry))),
+        )
+        assertFalse(requestOnly.shouldUseLandscapeAutoPlayLoading("new", autoPlaySettings, false))
+
+        val withStream = searching.copy(
+            groups = listOf(group("addon:tivio", isLoading = false, streams = listOf(requestEntry, playable))),
+        )
+        assertTrue(withStream.shouldUseLandscapeAutoPlayLoading("new", autoPlaySettings, false))
     }
 
     @Test
@@ -182,11 +206,26 @@ class StreamAutoPlayLoadingPolicyTest {
         )
     }
 
-    private fun group(addonId: String, isLoading: Boolean): AddonStreamGroup =
+    private val playable = StreamItem(url = "https://example.com/movie.mp4", addonName = "Tivio", addonId = "addon:tivio")
+
+    private val requestEntry = StreamItem(
+        name = "Tivio",
+        title = "Request movie",
+        addonName = "Tivio",
+        addonId = "addon:tivio",
+        tivioRequest = TivioRequestMarker(
+            version = 1,
+            kind = "movie",
+            status = TivioRequestStatus(TivioRequestState.REQUESTABLE, "Request movie"),
+            requestUrl = "https://tivio.test/request",
+        ),
+    )
+
+    private fun group(addonId: String, isLoading: Boolean, streams: List<StreamItem> = emptyList()): AddonStreamGroup =
         AddonStreamGroup(
             addonName = addonId,
             addonId = addonId,
-            streams = emptyList(),
+            streams = streams,
             isLoading = isLoading,
         )
 }

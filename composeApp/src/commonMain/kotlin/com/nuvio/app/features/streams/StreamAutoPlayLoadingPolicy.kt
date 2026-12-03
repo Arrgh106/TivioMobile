@@ -23,7 +23,16 @@ internal fun StreamsUiState.shouldUseLandscapeAutoPlayLoading(
         requestToken == expectedRequestToken &&
         autoPlayDecided &&
         isDirectAutoPlayFlow &&
-        showDirectAutoPlayOverlay
+        showDirectAutoPlayOverlay &&
+        hasPlayableCandidate()
+
+/**
+ * The loading screen turns to landscape only once a source has a real stream. A title that only
+ * has Tivio request entries, or nothing yet, keeps the portrait layout, so the stream list opens
+ * without the display turning back and forth.
+ */
+private fun StreamsUiState.hasPlayableCandidate(): Boolean =
+    autoPlayStream != null || groups.any { group -> group.streams.any { it.tivioRequest == null } }
 
 internal fun List<AddonStreamGroup>.areAutoPlaySourcesLoaded(
     source: StreamAutoPlaySource,
