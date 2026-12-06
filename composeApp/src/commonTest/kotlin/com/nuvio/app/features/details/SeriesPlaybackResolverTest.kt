@@ -262,6 +262,78 @@ class SeriesPlaybackResolverTest {
         assertEquals("s2e2", nextEpisode.id)
     }
 
+    private val tivioMeta = MetaDetails(
+        id = "show",
+        type = "series",
+        name = "Show",
+        videos = listOf(
+            MetaVideo(id = "show:tvdb:101", title = "Episode 1", season = 1, episode = 1, released = "2026-01-08"),
+            MetaVideo(id = "show:tvdb:102", title = "Episode 2", season = 1, episode = 2, released = "2026-01-15"),
+            MetaVideo(id = "show:tvdb:103", title = "Episode 3", season = 1, episode = 3, released = "2026-01-22"),
+        ),
+        tivioSeries = TivioSeriesInfo(order = "dvd"),
+    )
+
+    private val ordinaryMeta = MetaDetails(
+        id = "show",
+        type = "series",
+        name = "Show",
+        videos = listOf(
+            MetaVideo(id = "show:1:1", title = "Episode 1", season = 1, episode = 1, released = "2026-01-08"),
+            MetaVideo(id = "show:1:2", title = "Episode 2", season = 1, episode = 2, released = "2026-01-15"),
+        ),
+    )
+
+    @Test
+    fun nextReleasedEpisodeAfter_finds_seed_by_own_id_on_tivio_list() {
+        val next = tivioMeta.nextReleasedEpisodeAfter(
+            seasonNumber = 1,
+            episodeNumber = 1,
+            todayIsoDate = "2026-02-01",
+            videoId = "show:tvdb:102",
+        )
+
+        assertEquals("show:tvdb:103", next?.id)
+    }
+
+    @Test
+    fun nextReleasedEpisodeAfter_returns_null_for_numbered_seed_on_tivio_list() {
+        assertNull(
+            tivioMeta.nextReleasedEpisodeAfter(seasonNumber = 1, episodeNumber = 1, todayIsoDate = "2026-02-01"),
+        )
+        assertNull(
+            tivioMeta.nextReleasedEpisodeAfter(
+                seasonNumber = 1,
+                episodeNumber = 1,
+                todayIsoDate = "2026-02-01",
+                videoId = "show:1:1",
+            ),
+        )
+    }
+
+    @Test
+    fun nextReleasedEpisodeAfter_matches_numbers_on_ordinary_list() {
+        val next = ordinaryMeta.nextReleasedEpisodeAfter(seasonNumber = 1, episodeNumber = 1, todayIsoDate = "2026-02-01")
+
+        assertEquals("show:1:2", next?.id)
+    }
+
+    @Test
+    fun videoForAction_finds_own_id_on_tivio_list_regardless_of_numbers() {
+        assertEquals("show:tvdb:102", tivioMeta.videoForAction("show:tvdb:102", 1, 1)?.id)
+    }
+
+    @Test
+    fun videoForAction_returns_null_when_own_id_is_missing_from_tivio_list() {
+        assertNull(tivioMeta.videoForAction("show:tvdb:999", 1, 1))
+    }
+
+    @Test
+    fun videoForAction_matches_numbers_on_ordinary_list() {
+        assertEquals("show:1:2", ordinaryMeta.videoForAction("show:1:2", 1, 2)?.id)
+        assertEquals("show:1:2", ordinaryMeta.videoForAction("anything", 1, 2)?.id)
+    }
+
     @Test
     fun filterUnavailableFutureSeasons_removes_explicitly_unavailable_season_without_release_date() {
         val episodes = listOf(

@@ -7,7 +7,10 @@ import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.debrid.DirectDebridStreamPreparer
 import com.nuvio.app.features.debrid.DebridSettingsRepository
 import com.nuvio.app.features.debrid.DebridStreamPresentation
+import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.MetaDetailsRepository
+import com.nuvio.app.features.details.outsideSeasonEpisode
+import com.nuvio.app.features.details.videoById
 import com.nuvio.app.features.player.PlayerSettingsRepository
 import com.nuvio.app.features.plugins.PluginRepository
 import com.nuvio.app.features.profiles.ProfileRepository
@@ -17,6 +20,7 @@ import com.nuvio.app.features.usenet.BuiltInUsenetOrder
 import com.nuvio.app.features.usenet.UsenetPlayback
 import com.nuvio.app.features.usenet.UsenetRepository
 import com.nuvio.app.features.usenet.UsenetStreamSource
+import com.nuvio.app.features.watching.domain.stableEpisodeId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -176,11 +180,13 @@ object StreamsRepository {
             return
         }
 
+        // Media servers, Usenet and plugins count episodes as aired; a Tivio list may show another order.
+        val outside = resolveOutsideEpisodeNumbers(type, parentMetaId, videoId, season, episode)
         val isNativeServerRequest = ServerStreams.isNativeRequest(videoId)
-        val serverSources = ServerStreams.sources(type, videoId, season, episode, forceRefresh)
+        val serverSources = ServerStreams.sources(type, videoId, outside.season, outside.episode, forceRefresh)
         val preferredGroupIds = serverSources.filter { it.preferred }.mapTo(mutableSetOf()) { it.addonId }
         val installedAddons = if (isNativeServerRequest) emptyList() else AddonRepository.uiState.value.addons.enabledAddons()
-        val pluginScrapers = if (AppFeaturePolicy.pluginsEnabled && !isNativeServerRequest) {
+        val pluginScrapers = if (AppFeaturePolicy.pluginsEnabled && !isNativeServerRequest && !outside.skipsNumberedSources) {
             PluginRepository.getEnabledScrapersForType(type)
         } else {
             emptyList()
@@ -190,7 +196,11 @@ object StreamsRepository {
             groupByRepository = pluginUiState.groupStreamsByRepository,
         )
         // Built-in sources are searched on play, so a title can play even with no addon installed.
-        val usenetSource = if (isNativeServerRequest) null else UsenetStreamSource.create(type, videoId, season, episode, parentMetaId)
+        val usenetSource = if (isNativeServerRequest) {
+            null
+        } else {
+            UsenetStreamSource.create(type, videoId, outside.season, outside.episode, parentMetaId)
+        }
 
         if (installedAddons.isEmpty() && pluginProviderGroups.isEmpty() && serverSources.isEmpty() && usenetSource == null) {
             _uiState.value = StreamsUiState(
@@ -231,8 +241,8 @@ object StreamsRepository {
         val searchTargets = StreamSearchTargets(
             type = type,
             videoId = videoId,
-            season = season,
-            episode = episode,
+            season = outside.season,
+            episode = outside.episode,
             streamAddons = streamAddons,
             serverSources = serverSources,
             pluginProviderGroups = pluginProviderGroups,
@@ -328,8 +338,9 @@ object StreamsRepository {
                 // Try binge group + filename first (most precise), then infoHash
                 if (persistedBingeGroup != null && !timeoutElapsed) {
                     val allStreams = _uiState.value.groups.flatMap { it.streams }
-                    // Filename match
-                    if (persistedFilename != null) {
+                    // Filename match. Not for episodes with an own id (Tivio lists): their numbers follow
+                    // the list's own order, so the last file name cannot be renumbered from them.
+                    if (persistedFilename != null && !outside.fromStableList) {
                         val nextFilename = run {
                             val extracted = FilenameEpisodeMatcher.extractSeasonEpisode(persistedFilename)
                             if (extracted != null) {
@@ -521,8 +532,8 @@ object StreamsRepository {
                     streams = _uiState.value.groups
                         .filter { it.addonId in installedAddonIds }
                         .flatMap { it.streams },
-                    season = season,
-                    episode = episode,
+                    season = outside.season,
+                    episode = outside.episode,
                     playerSettings = playerSettings,
                     installedAddonNames = installedAddonNames,
                 ) { original, prepared ->
@@ -619,4 +630,70 @@ object StreamsRepository {
     fun setOverlayVisible(visible: Boolean, message: String? = null) {
         _uiState.update { it.copy(showDirectAutoPlayOverlay = visible, overlayMessage = message) }
     }
+}
+
+/**
+ * An episode's season and episode as outside services (media servers, Usenet, plugins) count
+ * them (null when unknown), and whether the episode has an own id of a stable (Tivio) list.
+ */
+internal data class OutsideEpisodeNumbers(
+    val season: Int?,
+    val episode: Int?,
+    val fromStableList: Boolean,
+) {
+    /** Number-based outside sources (servers, Usenet, plugins) cannot look this episode up. */
+    val skipsNumberedSources: Boolean
+        get() = fromStableList && (season == null || episode == null)
+}
+
+/**
+ * Episodes with an own id (Tivio's `tt…:tvdb:N`) belong to a list that may show another order
+ * (DVD, absolute): they are looked up by that id in [meta] and its outside (aired) numbers are
+ * used. Without the list or those numbers season and episode are null, so number-based outside
+ * sources skip the episode rather than guess; Tivio's own streams still find it by its id.
+ * Other episodes keep the numbers they were given.
+ */
+internal fun outsideEpisodeNumbers(
+    meta: MetaDetails?,
+    parentMetaId: String?,
+    videoId: String,
+    season: Int?,
+    episode: Int?,
+): OutsideEpisodeNumbers {
+    val hasOwnId = parentMetaId != null && stableEpisodeId(parentMetaId, season, episode, videoId) != null
+    if (!hasOwnId) return OutsideEpisodeNumbers(season, episode, fromStableList = false)
+    val outside = meta?.takeIf { it.usesStableEpisodeIds }?.let { list ->
+        list.videoById(videoId)?.let { video -> list.outsideSeasonEpisode(video) }
+    }
+    return OutsideEpisodeNumbers(
+        season = outside?.first,
+        episode = outside?.second,
+        fromStableList = true,
+    )
+}
+
+/**
+ * [outsideEpisodeNumbers] with the series' meta from [knownMeta] (e.g. the player's), as held for
+ * [parentMetaId], or on screen. Used for the stream search and for picking the episode's file in a
+ * Usenet or debrid season pack, so both count the same way. Without a video id, or for episodes
+ * without an own id (Cinemeta `tt…:S:E`, Kitsu, movies), the given numbers are kept unchanged and
+ * no meta is looked up.
+ */
+internal fun resolveOutsideEpisodeNumbers(
+    type: String,
+    parentMetaId: String?,
+    videoId: String?,
+    season: Int?,
+    episode: Int?,
+    knownMeta: MetaDetails? = null,
+): OutsideEpisodeNumbers {
+    if (videoId == null || parentMetaId == null || stableEpisodeId(parentMetaId, season, episode, videoId) == null) {
+        return OutsideEpisodeNumbers(season, episode, fromStableList = false)
+    }
+    val meta = sequence {
+        yield(knownMeta)
+        yield(MetaDetailsRepository.peek(type, parentMetaId))
+        yield(MetaDetailsRepository.uiState.value.meta)
+    }.firstOrNull { it != null && it.usesStableEpisodeIds && it.videoById(videoId) != null }
+    return outsideEpisodeNumbers(meta, parentMetaId, videoId, season, episode)
 }

@@ -1,11 +1,14 @@
 package com.nuvio.app.features.player
 
 import androidx.compose.runtime.Composable
+import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.MetaDetailsUiState
 import com.nuvio.app.features.details.MetaVideo
 import com.nuvio.app.features.downloads.DownloadsRepository
 import com.nuvio.app.features.p2p.P2pConsentDialog
 import com.nuvio.app.features.p2p.P2pSettingsRepository
+import com.nuvio.app.features.player.skip.skipLookupNeedsEpisodeList
+import com.nuvio.app.features.player.skip.skipLookupSeasonEpisode
 import com.nuvio.app.features.streams.StreamItem
 import com.nuvio.app.features.streams.StreamsUiState
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
@@ -93,6 +96,8 @@ internal fun PlayerScreenModalHosts(
     onEpisodesPanelDismissed: () -> Unit,
     showSubmitIntroModal: Boolean,
     activeVideoId: String?,
+    /** The series' episode list as the player loaded it (stable ids, aired numbers). */
+    playerMeta: MetaDetails?,
     metaUiState: MetaDetailsUiState,
     displayedPositionMs: Long,
     submitIntroSegmentType: String,
@@ -211,6 +216,8 @@ internal fun PlayerScreenModalHosts(
             episodeStreamsState = episodeStreamsPanelState.copy(
                 streamsUiState = episodeStreamsRepoState,
             ),
+            currentVideoId = activeVideoId,
+            episodeIdsAreStable = playerMeta?.usesStableEpisodeIds == true,
             onSeasonSelected = { },
             onEpisodeSelected = { episode ->
                 if (!onEpisodeSelectedForDownload(episode)) {
@@ -225,11 +232,20 @@ internal fun PlayerScreenModalHosts(
         )
     }
 
-    val season = activeSeasonNumber
-    val episode = activeEpisodeNumber
+    // IntroDB counts by original airing: episodes with their own id (Tivio lists) submit their aired
+    // numbers, and nothing when the list has none for them (the dialog is not shown).
+    val ownEpisodeId = skipLookupNeedsEpisodeList(parentMetaId, activeVideoId, activeSeasonNumber, activeEpisodeNumber)
+    val submitNumbers = if (ownEpisodeId) {
+        skipLookupSeasonEpisode(parentMetaId, activeVideoId, activeSeasonNumber, activeEpisodeNumber, playerMeta)
+    } else {
+        null
+    }
+    val season = if (ownEpisodeId) submitNumbers?.first else activeSeasonNumber
+    val episode = if (ownEpisodeId) submitNumbers?.second else activeEpisodeNumber
     val imdbId = activeVideoId?.split(":")?.firstOrNull()?.takeIf { it.startsWith("tt") }
         ?: parentMetaId.takeIf { it.startsWith("tt") }
         ?: metaUiState.meta?.id?.takeIf { it.startsWith("tt") }
+        ?: playerMeta?.takeIf { ownEpisodeId }?.imdbId?.takeIf { it.startsWith("tt") }
 
     if (showSubmitIntroModal && season != null && episode != null && !imdbId.isNullOrBlank()) {
         com.nuvio.app.features.player.skip.SubmitIntroDialog(

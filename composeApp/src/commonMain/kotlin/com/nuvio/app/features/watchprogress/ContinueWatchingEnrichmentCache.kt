@@ -62,6 +62,7 @@ internal fun CachedInProgressItem.resolvedProgressKey(): String =
             contentId = contentId,
             seasonNumber = season,
             episodeNumber = episode,
+            videoId = videoId,
         )
 
 @Serializable

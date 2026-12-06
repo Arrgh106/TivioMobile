@@ -71,6 +71,9 @@ class UsenetStreamsTest {
         assertFalse(UsenetStreamSource.canSearch("series", "tt1", null, null))
         assertFalse(UsenetStreamSource.canSearch("series", "tt1:1:0", null, null))
         assertFalse(UsenetStreamSource.canSearch("channel", "tt1", null, null))
+        // A Tivio episode without outside numbers is skipped, not searched by its id's digits.
+        assertFalse(UsenetStreamSource.canSearch("series", "tt1:tvdb:101", null, null))
+        assertFalse(UsenetStreamSource.canSearch("series", "tvdb:81189:tvdb:101", null, null))
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.nuvio.app.features.watchprogress
 
 import com.nuvio.app.features.watching.sync.ProgressDeltaEvent
 import com.nuvio.app.features.watching.sync.ProgressSyncRecord
+import com.nuvio.app.features.watching.domain.stableEpisodeId
 
 /**
  * Stable storage/sync identity for a progress row.
@@ -14,12 +15,16 @@ internal fun buildWatchProgressKey(
     contentId: String,
     seasonNumber: Int?,
     episodeNumber: Int?,
-): String =
-    if (seasonNumber != null && episodeNumber != null) {
+    videoId: String? = null,
+): String {
+    // An episode with its own id (Tivio lists) keeps one row even if its numbering changes.
+    stableEpisodeId(contentId, seasonNumber, episodeNumber, videoId)?.let { return "${contentId}_v_$it" }
+    return if (seasonNumber != null && episodeNumber != null) {
         "${contentId}_s${seasonNumber}e${episodeNumber}"
     } else {
         contentId
     }
+}
 
 internal fun WatchProgressEntry.resolvedProgressKey(): String =
     progressKey
@@ -28,6 +33,7 @@ internal fun WatchProgressEntry.resolvedProgressKey(): String =
             contentId = parentMetaId,
             seasonNumber = seasonNumber,
             episodeNumber = episodeNumber,
+            videoId = videoId,
         )
 
 internal fun WatchProgressEntry.withResolvedProgressKey(): WatchProgressEntry {
@@ -41,6 +47,7 @@ internal fun ProgressSyncRecord.resolvedProgressKey(): String =
             contentId = contentId,
             seasonNumber = season,
             episodeNumber = episode,
+            videoId = videoId,
         )
     }
 
@@ -50,6 +57,7 @@ internal fun ProgressDeltaEvent.resolvedProgressKey(): String =
             contentId = contentId,
             seasonNumber = season,
             episodeNumber = episode,
+            videoId = videoId,
         )
     }
 
@@ -104,10 +112,15 @@ internal fun Collection<WatchProgressEntry>.newestByProgressKey(): Map<String, W
 internal fun Collection<WatchProgressEntry>.resolveIdentityForUpsert(
     candidate: WatchProgressEntry,
 ): WatchProgressEntry {
+    val ownId = stableEpisodeId(candidate.parentMetaId, candidate.seasonNumber, candidate.episodeNumber, candidate.videoId)
     val logicalMatches = filter { existing ->
         existing.parentMetaId == candidate.parentMetaId &&
-            existing.seasonNumber == candidate.seasonNumber &&
-            existing.episodeNumber == candidate.episodeNumber
+            if (ownId != null) {
+                existing.videoId == ownId
+            } else {
+                existing.seasonNumber == candidate.seasonNumber &&
+                    existing.episodeNumber == candidate.episodeNumber
+            }
     }
     val existing = logicalMatches
         .filter { entry -> entry.videoId == candidate.videoId }
@@ -123,24 +136,73 @@ internal fun Collection<WatchProgressEntry>.resolveProgressForVideo(
     seasonNumber: Int? = null,
     episodeNumber: Int? = null,
 ): WatchProgressEntry? {
+    // An episode with its own id is that episode, whatever numbers it had when the row was saved.
+    val ownId = parentMetaId?.let { stableEpisodeId(it, seasonNumber, episodeNumber, videoId) }
     val candidates = asSequence()
         .filter { entry -> entry.videoId == videoId }
         .filter { entry -> parentMetaId == null || entry.parentMetaId == parentMetaId }
-        .filter { entry -> seasonNumber == null || entry.seasonNumber == seasonNumber }
-        .filter { entry -> episodeNumber == null || entry.episodeNumber == episodeNumber }
+        .filter { entry -> ownId != null || seasonNumber == null || entry.seasonNumber == seasonNumber }
+        .filter { entry -> ownId != null || episodeNumber == null || entry.episodeNumber == episodeNumber }
         .toList()
     if (candidates.isEmpty()) return null
     val logicalIdentities = candidates.mapTo(mutableSetOf()) { entry ->
-        Triple(entry.parentMetaId, entry.seasonNumber, entry.episodeNumber)
+        if (ownId != null) Triple(entry.parentMetaId, null, null) else Triple(entry.parentMetaId, entry.seasonNumber, entry.episodeNumber)
     }
     if (logicalIdentities.size > 1) return null
     return candidates.maxWithOrNull(watchProgressEntryFreshnessComparator)
+}
+
+/**
+ * Keys of the stored rows that belong to one of [targets]: the same progress key or the same
+ * episode. An episode with its own id (Tivio lists) is matched by that id only, so removing it
+ * never takes another episode that has, or once had, the same numbers.
+ */
+internal fun Map<String, WatchProgressEntry>.progressKeysMatching(
+    targets: Collection<WatchProgressEntry>,
+): List<String> {
+    val targetKeys = targets.mapTo(mutableSetOf()) { entry -> entry.resolvedProgressKey() }
+    return filterValues { localEntry ->
+        localEntry.resolvedProgressKey() in targetKeys || targets.any { target -> localEntry.isSameEpisodeAs(target) }
+    }.keys.toList()
+}
+
+private fun WatchProgressEntry.isSameEpisodeAs(target: WatchProgressEntry): Boolean {
+    if (parentMetaId != target.parentMetaId) return false
+    val ownId = stableEpisodeId(parentMetaId, seasonNumber, episodeNumber, videoId)
+    val targetOwnId = stableEpisodeId(target.parentMetaId, target.seasonNumber, target.episodeNumber, target.videoId)
+    if (ownId != null || targetOwnId != null) return ownId == targetOwnId
+    return seasonNumber == target.seasonNumber && episodeNumber == target.episodeNumber
 }
 
 internal data class WatchProgressIdentityReconciliation(
     val entries: List<WatchProgressEntry>,
     val migratedKeys: Map<String, String>,
 )
+
+/**
+ * The logical episode of a progress row: an episode with its own id (Tivio lists) is that id, so
+ * it never shares an identity with another episode that has, or once had, the same numbers.
+ */
+private data class ProgressLogicalIdentity(
+    val contentId: String,
+    val seasonNumber: Int?,
+    val episodeNumber: Int?,
+    val ownEpisodeId: String?,
+)
+
+private fun progressLogicalIdentity(
+    contentId: String,
+    seasonNumber: Int?,
+    episodeNumber: Int?,
+    videoId: String?,
+): ProgressLogicalIdentity {
+    val ownId = stableEpisodeId(contentId, seasonNumber, episodeNumber, videoId)
+    return if (ownId != null) {
+        ProgressLogicalIdentity(contentId, null, null, ownId)
+    } else {
+        ProgressLogicalIdentity(contentId, seasonNumber, episodeNumber, null)
+    }
+}
 
 /**
  * Migrates a legacy synthetic local key to the server's sole opaque key for
@@ -154,7 +216,7 @@ internal fun reconcileLocalProgressKeysWithSnapshot(
     val serverKeys = serverEntries.mapTo(mutableSetOf(), ProgressSyncRecord::resolvedProgressKey)
     val uniqueServerKeyByLogicalIdentity = serverEntries
         .groupBy { record ->
-            Triple(record.contentId, record.season, record.episode)
+            progressLogicalIdentity(record.contentId, record.season, record.episode, record.videoId)
         }
         .mapNotNull { (identity, records) ->
             records.map(ProgressSyncRecord::resolvedProgressKey)
@@ -172,9 +234,10 @@ internal fun reconcileLocalProgressKeysWithSnapshot(
             contentId = entry.parentMetaId,
             seasonNumber = entry.seasonNumber,
             episodeNumber = entry.episodeNumber,
+            videoId = entry.videoId,
         )
         val serverKey = uniqueServerKeyByLogicalIdentity[
-            Triple(entry.parentMetaId, entry.seasonNumber, entry.episodeNumber)
+            progressLogicalIdentity(entry.parentMetaId, entry.seasonNumber, entry.episodeNumber, entry.videoId)
         ]
         if (localKey == syntheticKey && serverKey != null && serverKey != localKey) {
             migrations[localKey] = serverKey

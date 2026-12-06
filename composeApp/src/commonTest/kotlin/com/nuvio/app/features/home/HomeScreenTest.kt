@@ -981,6 +981,48 @@ class HomeScreenTest {
         assertEquals(HomeNextUpCandidateMetadataOutcome.Dismissed, decision.outcome)
     }
 
+    @Test
+    fun `cached next up is reused for a numbered seed with the same numbers`() {
+        val cached = continueWatchingItem(
+            videoId = "show:1:2",
+            subtitle = "S1E2",
+            seasonNumber = 1,
+            episodeNumber = 2,
+            seedSeasonNumber = 1,
+            seedEpisodeNumber = 1,
+        )
+        val candidate = CompletedSeriesCandidate(
+            content = WatchingContentRef(type = "series", id = "show"),
+            seasonNumber = 1,
+            episodeNumber = 1,
+            markedAtEpochMs = 1_000L,
+        )
+
+        assertTrue(cachedNextUpItemMatchesSeed(cached, candidate))
+        assertFalse(cachedNextUpItemMatchesSeed(cached, candidate.copy(episodeNumber = 2)))
+    }
+
+    @Test
+    fun `cached next up is not reused by numbers for a seed with its own id`() {
+        val cached = continueWatchingItem(
+            videoId = "show:tvdb:102",
+            subtitle = "S1E2",
+            seasonNumber = 1,
+            episodeNumber = 2,
+            seedSeasonNumber = 1,
+            seedEpisodeNumber = 1,
+        )
+        val candidate = CompletedSeriesCandidate(
+            content = WatchingContentRef(type = "series", id = "show"),
+            seasonNumber = 1,
+            episodeNumber = 1,
+            markedAtEpochMs = 1_000L,
+            videoId = "show:tvdb:101",
+        )
+
+        assertFalse(cachedNextUpItemMatchesSeed(cached, candidate))
+    }
+
     private fun progressEntry(
         videoId: String,
         title: String,

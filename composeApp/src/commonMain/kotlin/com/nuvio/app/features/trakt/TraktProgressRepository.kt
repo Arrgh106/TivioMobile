@@ -7,6 +7,9 @@ import com.nuvio.app.features.addons.httpRequestRaw
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.tmdb.TmdbService
+import com.nuvio.app.features.tracking.onTivioEpisode
+import com.nuvio.app.features.tracking.tivioVideoForProgress
+import com.nuvio.app.features.watching.domain.stableEpisodeId
 import com.nuvio.app.features.watchprogress.ContinueWatchingPreferencesRepository
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
 import com.nuvio.app.features.watchprogress.WatchProgressSourceTraktHistory
@@ -1148,19 +1151,29 @@ object TraktProgressRepository {
                 throw CancellationException("Superseded Trakt metadata hydration request $requestId")
             }
             val meta = result.meta ?: return@repeat
-            val hydrated = hydrateEntriesWithAddonMeta(
+            // One result per row, in order; null when a Tivio list has no episode for the row.
+            val hydratedOrDropped = hydrateEntriesWithAddonMeta(
                 entries = result.entries,
                 meta = meta,
             )
-            if (hydrated.isEmpty()) return@repeat
+            val hydrated = hydratedOrDropped.filterNotNull()
+            if (hydratedOrDropped.isEmpty()) return@repeat
 
             val hydratedByVideoId = hydrated.associateBy { entry -> entry.videoId }
             val remoteVideoIds = remoteEntriesSnapshot.mapTo(mutableSetOf()) { entry -> entry.videoId }
-            val remoteHydrated = hydrated.filter { entry -> entry.videoId in remoteVideoIds }
+            // Hydration keeps each row's order; a Tivio list moves a Trakt row onto its own
+            // episode id, so the row is found, and replaced, by the id it had before. Rows the
+            // list has no episode for are removed.
+            val remotePairs = result.entries.zip(hydratedOrDropped)
+                .filter { (original, _) -> original.videoId in remoteVideoIds }
+            val movedVideoIds = remotePairs.mapNotNullTo(mutableSetOf()) { (original, hydratedEntry) ->
+                original.videoId.takeIf { it != hydratedEntry?.videoId }
+            }
+            val remoteHydrated = remotePairs.mapNotNull { (_, hydratedEntry) -> hydratedEntry }
             var changed = false
-            if (remoteHydrated.isNotEmpty()) {
+            if (remotePairs.isNotEmpty()) {
                 val merged = mergeEntriesPreferRichMetadata(
-                    current = remoteEntriesSnapshot,
+                    current = remoteEntriesSnapshot.filterNot { entry -> entry.videoId in movedVideoIds },
                     hydrated = remoteHydrated,
                 )
                 if (merged != remoteEntriesSnapshot) {
@@ -1215,6 +1228,24 @@ object TraktProgressRepository {
     }
 
     private suspend fun hydrateEntriesWithAddonMeta(
+        entries: List<WatchProgressEntry>,
+        meta: MetaDetails,
+    ): List<WatchProgressEntry?> =
+        if (meta.usesStableEpisodeIds) {
+            val hydrated = entries.map { entry -> hydrateTraktEntryWithTivioList(entry, meta) }
+            val dropped = entries.zip(hydrated).filter { (_, hydratedEntry) -> hydratedEntry == null }
+            if (dropped.isNotEmpty()) {
+                log.i {
+                    "Dropped ${dropped.size} Trakt row(s) of ${meta.id} without a Tivio episode: " +
+                        dropped.joinToString { (entry, _) -> entry.videoId }
+                }
+            }
+            hydrated
+        } else {
+            hydrateEntriesWithNumberedMeta(entries, meta)
+        }
+
+    private suspend fun hydrateEntriesWithNumberedMeta(
         entries: List<WatchProgressEntry>,
         meta: MetaDetails,
     ): List<WatchProgressEntry> =
@@ -1606,6 +1637,10 @@ internal fun WatchProgressEntry.matchesTraktRemovalContext(
     if (normalizedContentId.isBlank()) return false
     if (!hasCompleteTraktEpisodeContext(seasonNumber, episodeNumber)) return false
     if (parentMetaId != normalizedContentId) return false
+    // Rows on a Tivio episode (own id) carry display numbers, not Trakt's: never matched by them.
+    if (seasonNumber != null && stableEpisodeId(parentMetaId, this.seasonNumber, this.episodeNumber, videoId) != null) {
+        return false
+    }
     return seasonNumber == null || (
         this.seasonNumber == seasonNumber && this.episodeNumber == episodeNumber
     )
@@ -1702,3 +1737,34 @@ private data class TraktHiddenItem(
     @SerialName("show") val show: TraktMedia? = null,
     @SerialName("movie") val movie: TraktMedia? = null,
 )
+
+/**
+ * Tivio lists: Trakt's season and episode are the aired ones, so the row is matched to the Tivio
+ * episode by them (or by its own id when the app wrote it) and moved onto that episode's own id and
+ * display numbers. The number remapping service does not apply. Null for an episode row the list
+ * has no episode for: its numbers would mean another episode there (like `onTivioList`).
+ */
+internal fun hydrateTraktEntryWithTivioList(
+    entry: WatchProgressEntry,
+    meta: MetaDetails,
+): WatchProgressEntry? {
+    val isEpisodeRow = entry.seasonNumber != null || entry.episodeNumber != null ||
+        stableEpisodeId(entry.parentMetaId, entry.seasonNumber, entry.episodeNumber, entry.videoId) != null
+    val episode = if (isEpisodeRow) {
+        meta.tivioVideoForProgress(entry) ?: return null
+    } else {
+        null
+    }
+    val base = episode?.let { video -> entry.onTivioEpisode(video) } ?: entry
+    return base.copy(
+        title = entry.title.takeIf { it.isNotBlank() } ?: meta.name,
+        logo = entry.logo?.takeIf(String::isNotBlank) ?: meta.logo,
+        poster = entry.poster?.takeIf(String::isNotBlank) ?: meta.poster,
+        background = entry.background?.takeIf(String::isNotBlank) ?: meta.background,
+        episodeTitle = episode?.title?.takeIf(String::isNotBlank) ?: entry.episodeTitle,
+        episodeThumbnail = entry.episodeThumbnail?.takeIf(String::isNotBlank) ?: episode?.thumbnail,
+        pauseDescription = entry.pauseDescription?.takeIf(String::isNotBlank)
+            ?: episode?.overview?.takeIf(String::isNotBlank)
+            ?: meta.description?.takeIf(String::isNotBlank),
+    )
+}

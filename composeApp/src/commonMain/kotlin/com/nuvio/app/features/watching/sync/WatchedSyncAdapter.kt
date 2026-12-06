@@ -13,6 +13,8 @@ data class WatchedDeltaEvent(
     val season: Int?,
     val episode: Int?,
     val watchedAt: Long,
+    /** The episode's own id (`video_id`), when it has one. */
+    val videoId: String? = null,
 )
 
 interface WatchedSyncAdapter {

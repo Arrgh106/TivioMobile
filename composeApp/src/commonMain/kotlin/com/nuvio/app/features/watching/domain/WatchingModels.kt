@@ -16,6 +16,7 @@ data class WatchingWatchedRecord(
     val seasonNumber: Int? = null,
     val episodeNumber: Int? = null,
     val markedAtEpochMs: Long,
+    val videoId: String? = null,
 )
 
 data class WatchingProgressRecord(
@@ -45,6 +46,8 @@ data class WatchingCompletedEpisode(
     val seasonNumber: Int,
     val episodeNumber: Int,
     val markedAtEpochMs: Long,
+    /** The episode's own id, when it has one (see [stableEpisodeId]). */
+    val videoId: String? = null,
 )
 
 data class WatchingSeriesPrimaryAction(

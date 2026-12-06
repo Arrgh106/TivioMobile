@@ -40,7 +40,9 @@ import com.nuvio.app.features.servers.ServerPlayback
 import com.nuvio.app.features.servers.serverPlaybackMessage
 import com.nuvio.app.features.usenet.BUILT_IN_USENET_GROUP_ID
 import com.nuvio.app.features.usenet.UsenetPlayback
+import com.nuvio.app.features.streams.OutsideEpisodeNumbers
 import com.nuvio.app.features.streams.StreamBehaviorHints
+import com.nuvio.app.features.streams.resolveOutsideEpisodeNumbers
 import com.nuvio.app.features.streams.StreamItem
 import com.nuvio.app.features.streams.StreamLaunchStore
 import com.nuvio.app.features.streams.StreamLinkCacheRepository
@@ -102,10 +104,18 @@ internal fun StreamDestination(
     /** What automatic Usenet fallback is trying, shown while it prepares the next release. */
     var usenetFallbackMessage by remember(route.launchId) { mutableStateOf<String?>(null) }
     var pendingP2pStreamOpen by remember { mutableStateOf<PendingP2pStreamOpen?>(null) }
+    // An episode with its own id (Tivio lists) is already exact; only ids built from numbers are
+    // looked up in the meta's episode list.
     val shouldResolveEpisodeVideoId =
         launch.parentMetaId != null &&
             launch.seasonNumber != null &&
-            launch.episodeNumber != null
+            launch.episodeNumber != null &&
+            com.nuvio.app.features.watching.domain.stableEpisodeId(
+                launch.parentMetaId,
+                launch.seasonNumber,
+                launch.episodeNumber,
+                launch.videoId,
+            ) == null
     var effectiveVideoId by rememberSaveable(
         launch.videoId,
         launch.parentMetaId,
@@ -173,6 +183,16 @@ internal fun StreamDestination(
             country = meta?.country,
         )
     }
+
+    // Usenet and debrid season packs count episodes as aired; a Tivio list may show another order.
+    // Unknown aired numbers stay null, so no file is picked by display numbers.
+    fun packEpisodeNumbers(): OutsideEpisodeNumbers = resolveOutsideEpisodeNumbers(
+        type = launch.parentMetaType ?: launch.type,
+        parentMetaId = launch.parentMetaId,
+        videoId = effectiveVideoId,
+        season = launch.seasonNumber,
+        episode = launch.episodeNumber,
+    )
 
     suspend fun serverResumePositionMs(stream: StreamItem): Long? {
         if (stream.serverTarget == null || launch.startFromBeginning) return null
@@ -330,7 +350,8 @@ internal fun StreamDestination(
             streamRouteScope.launch {
                 usenetFallbackMessage = getString(Res.string.usenet_opening)
                 val prepared = try {
-                    UsenetPlayback.prepare(restored, launch.seasonNumber, launch.episodeNumber)
+                    val pack = packEpisodeNumbers()
+                    UsenetPlayback.prepare(restored, pack.season, pack.episode)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
@@ -524,7 +545,8 @@ internal fun StreamDestination(
         val token = streamsUiState.requestToken
         if (!canPrefetchUsenet || token == null || token == usenetPrefetchToken) return@LaunchedEffect
         usenetPrefetchToken = token
-        UsenetPlayback.prefetchFirst(usenetPrefetchOwner, streamsUiState.allStreams, launch.seasonNumber, launch.episodeNumber)
+        val pack = packEpisodeNumbers()
+        UsenetPlayback.prefetchFirst(usenetPrefetchOwner, streamsUiState.allStreams, pack.season, pack.episode)
     }
     LaunchedEffect(screenStarted) {
         if (!screenStarted) {
@@ -550,9 +572,10 @@ internal fun StreamDestination(
         if (autoPlayHandled) return@LaunchedEffect
         if (streamsUiState.requestToken != expectedStreamsRequestToken) return@LaunchedEffect
         val selectedStream = streamsUiState.autoPlayStream ?: return@LaunchedEffect
+        val pack = packEpisodeNumbers()
         val stream = if (selectedStream.needsUsenetPreparation) {
             StreamsRepository.setOverlayVisible(true, getString(Res.string.usenet_opening))
-            runCatching { UsenetPlayback.prepare(selectedStream, launch.seasonNumber, launch.episodeNumber) }
+            runCatching { UsenetPlayback.prepare(selectedStream, pack.season, pack.episode) }
                 .onFailure { if (it is CancellationException) throw it }
                 .getOrElse { error ->
                     if (!StreamsRepository.skipAutoPlayStream(selectedStream)) {
@@ -575,8 +598,8 @@ internal fun StreamDestination(
             when (
                 val resolved = DirectDebridPlaybackResolver.resolveToPlayableStream(
                     stream = selectedStream,
-                    season = launch.seasonNumber,
-                    episode = launch.episodeNumber,
+                    season = pack.season,
+                    episode = pack.episode,
                 )
             ) {
                 is DirectDebridPlayableResult.Success -> resolved.stream
@@ -744,7 +767,8 @@ internal fun StreamDestination(
                 // With Automatic Usenet fallback on, a release that fails gives way to the next one shown.
                 val prepared = try {
                     val session = UsenetPlayback.fallbackSession(stream, streamsUiState.allStreams)
-                    UsenetPlayback.prepareWithFallback(session, stream, launch.seasonNumber, launch.episodeNumber) { message ->
+                    val pack = packEpisodeNumbers()
+                    UsenetPlayback.prepareWithFallback(session, stream, pack.season, pack.episode) { message ->
                         usenetFallbackMessage = message
                     }.also {
                         if (saveForReuse && playerSettings.streamReuseLastLinkEnabled) {
@@ -807,10 +831,11 @@ internal fun StreamDestination(
             if (resolvingDebridStream) return
             streamRouteScope.launch {
                 resolvingDebridStream = true
+                val pack = packEpisodeNumbers()
                 val resolved = DirectDebridPlaybackResolver.resolveToPlayableStream(
                     stream = stream,
-                    season = launch.seasonNumber,
-                    episode = launch.episodeNumber,
+                    season = pack.season,
+                    episode = pack.episode,
                 )
                 resolvingDebridStream = false
                 when (resolved) {
@@ -969,6 +994,7 @@ internal fun StreamDestination(
         metaId = launch.parentMetaId ?: effectiveVideoId,
         season = launch.seasonNumber,
         episode = launch.episodeNumber,
+        videoId = effectiveVideoId,
     )
     val partySource = party?.media?.takeIf { it.key == contentKey }?.source
     val partySourceLabel = stringResource(Res.string.party_source)

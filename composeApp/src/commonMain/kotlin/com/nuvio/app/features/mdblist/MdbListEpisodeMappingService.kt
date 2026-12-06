@@ -8,6 +8,8 @@ import com.nuvio.app.features.tmdb.buildTmdbUrl
 import com.nuvio.app.features.tracking.TrackingMediaKind
 import com.nuvio.app.features.tracking.TrackingMediaReference
 import com.nuvio.app.features.tracking.parseTrackingExternalIds
+import com.nuvio.app.features.tracking.resolveTivioAiredEpisode
+import com.nuvio.app.features.tracking.tivioEpisodeId
 import com.nuvio.app.features.trakt.EpisodeMappingEntry
 import com.nuvio.app.features.trakt.TraktEpisodeMappingService
 import kotlinx.coroutines.CancellationException
@@ -100,10 +102,15 @@ class MdbListEpisodeMappingService internal constructor(
      * [reference] with its episode moved from the addon's numbering to TMDB's, which MDBList reads
      * season and episode numbers in. References that need no remapping come back unchanged.
      */
+    /**
+     * [reference] in MDBList's numbering. A Tivio episode goes by its aired numbers instead (no
+     * remapping), and is null, so not sent, when those are unknown.
+     */
     internal suspend fun toMdbListNumbering(
         reference: TrackingMediaReference,
         projection: MdbListProgressProjection,
-    ): TrackingMediaReference {
+    ): TrackingMediaReference? {
+        if (reference.tivioEpisodeId() != null) return reference.resolveTivioAiredEpisode("MDBList")
         if (reference.kind == TrackingMediaKind.MOVIE) return reference
         val episode = reference.episode ?: return reference
         val season = episode.season ?: return reference

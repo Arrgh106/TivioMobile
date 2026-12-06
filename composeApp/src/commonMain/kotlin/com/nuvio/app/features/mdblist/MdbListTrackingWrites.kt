@@ -20,14 +20,20 @@ class MdbListTrackingWrites(
     override val seekScrobblePolicy = TrackingSeekScrobblePolicy.STOP_AND_RESTART
 
     // MDBList reads episode numbers in TMDB's numbering, which can differ from the addon's.
+    // Tivio episodes without aired numbers are left out (null numbering).
     override suspend fun addToHistory(profileId: Int, items: Collection<TrackingHistoryItem>) =
-        scope(profileId).let { scope -> history.add(scope, items.map { it.copy(media = it.media.inMdbListNumbering()) }) }
+        scope(profileId).let { scope ->
+            history.add(scope, items.mapNotNull { item -> item.media.inMdbListNumbering()?.let { item.copy(media = it) } })
+        }
 
     override suspend fun removeFromHistory(profileId: Int, items: Collection<TrackingMediaReference>) =
-        scope(profileId).let { scope -> history.remove(scope, items.map { it.inMdbListNumbering() }) }
+        scope(profileId).let { scope -> history.remove(scope, items.mapNotNull { it.inMdbListNumbering() }) }
 
-    override suspend fun scrobble(profileId: Int, action: TrackingScrobbleAction, event: TrackingScrobbleEvent) =
-        scope(profileId).let { scope -> scrobble.scrobble(scope, action, event.copy(media = event.media.inMdbListNumbering())) }
+    override suspend fun scrobble(profileId: Int, action: TrackingScrobbleAction, event: TrackingScrobbleEvent) {
+        val scope = scope(profileId)
+        val media = event.media.inMdbListNumbering() ?: return
+        scrobble.scrobble(scope, action, event.copy(media = media))
+    }
 
     private suspend fun TrackingMediaReference.inMdbListNumbering() =
         episodeMappings.toMdbListNumbering(this, sync.currentProjection())

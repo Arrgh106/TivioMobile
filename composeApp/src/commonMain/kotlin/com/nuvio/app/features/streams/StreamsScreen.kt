@@ -219,6 +219,7 @@ fun StreamsScreen(
         id = parentMetaId,
         season = seasonNumber,
         episode = episodeNumber,
+        videoId = videoId,
     ).any(watchedUiState.watchedKeys::contains)
     val blurEpisodeThumbnail = metaScreenSettings.blurUnwatchedEpisodes &&
         isEpisode &&
@@ -345,6 +346,10 @@ fun StreamsScreen(
         }
 
 
+        // Debrid season packs count episodes as aired; a Tivio list may show another order.
+        fun packEpisodeNumbers(): OutsideEpisodeNumbers =
+            resolveOutsideEpisodeNumbers(parentMetaType, parentMetaId, videoId, seasonNumber, episodeNumber)
+
         StreamActionsSheet(
             stream = streamActionsTarget,
             externalPlayerEnabled = playerSettings.externalPlayerEnabled,
@@ -356,10 +361,11 @@ fun StreamsScreen(
                     NuvioToastController.show(streamLinkCopiedText)
                 } else if (DirectDebridPlaybackResolver.shouldResolveToPlayableStream(stream)) {
                     downloadScope.launch {
+                        val pack = packEpisodeNumbers()
                         val resolved = DirectDebridPlaybackResolver.resolveToPlayableStream(
                             stream = stream,
-                            season = seasonNumber,
-                            episode = episodeNumber,
+                            season = pack.season,
+                            episode = pack.episode,
                         )
                         when (resolved) {
                             is DirectDebridPlayableResult.Success -> {
@@ -386,10 +392,11 @@ fun StreamsScreen(
             onDownload = { stream ->
                 if (DirectDebridPlaybackResolver.shouldResolveToPlayableStream(stream)) {
                     downloadScope.launch {
+                        val pack = packEpisodeNumbers()
                         val resolved = DirectDebridPlaybackResolver.resolveToPlayableStream(
                             stream = stream,
-                            season = seasonNumber,
-                            episode = episodeNumber,
+                            season = pack.season,
+                            episode = pack.episode,
                         )
                         when (resolved) {
                             is DirectDebridPlayableResult.Success -> {

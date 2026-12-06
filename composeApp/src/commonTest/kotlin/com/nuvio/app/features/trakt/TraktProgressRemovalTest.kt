@@ -34,6 +34,15 @@ class TraktProgressRemovalTest {
         assertFalse(entry(contentId = "other-show").matchesTraktRemovalContext("show"))
     }
 
+    @Test
+    fun `Tivio rows are never matched by Trakt episode numbers`() {
+        val tivioRow = entry(contentId = "tt0118480", season = 1, episode = 2)
+            .copy(videoId = "tt0118480:tvdb:85752")
+
+        assertFalse(tivioRow.matchesTraktRemovalContext("tt0118480", seasonNumber = 1, episodeNumber = 2))
+        assertTrue(tivioRow.matchesTraktRemovalContext("tt0118480"))
+    }
+
     private fun entry(
         contentId: String,
         season: Int = 1,

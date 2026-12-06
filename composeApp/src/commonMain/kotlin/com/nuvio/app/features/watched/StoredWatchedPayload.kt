@@ -117,6 +117,10 @@ internal fun expandProviderWatchedItems(groups: Collection<StoredWatchedItemGrou
         }
     }
 
+/** Keys that [compactExtraWatchedKeys] cannot fold into groups; they are stored one by one. */
+internal fun uncompactableExtraWatchedKeys(keys: Collection<String>): Set<String> =
+    keys.filterTo(linkedSetOf()) { parseStoredWatchedKey(it) == null }
+
 internal fun compactExtraWatchedKeys(keys: Collection<String>): List<StoredWatchedAliasGroup> {
     val seasonsByContent = linkedMapOf<WatchedAliasContentKey, MutableMap<Int, MutableSet<Int>>>()
     keys.forEach { key ->
@@ -205,6 +209,8 @@ private data class ParsedStoredWatchedKey(
 )
 
 private fun parseStoredWatchedKey(key: String): ParsedStoredWatchedKey? {
+    // Episodes with their own id are keyed `type:id:v:videoId` and are stored as they are.
+    if (key.contains(":v:")) return null
     val episodeSeparator = key.lastIndexOf(':')
     if (episodeSeparator <= 0) return null
     val seasonSeparator = key.lastIndexOf(':', episodeSeparator - 1)

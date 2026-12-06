@@ -20,6 +20,7 @@ import com.nuvio.app.features.tracking.WatchProgressSource
 import com.nuvio.app.features.tracking.effectiveWatchProgressSource
 import com.nuvio.app.features.tracking.providerId
 import com.nuvio.app.features.watchprogress.ContinueWatchingPreferencesRepository
+import com.nuvio.app.features.watching.domain.stableEpisodeId
 import com.nuvio.app.features.watching.sync.SupabaseWatchedSyncAdapter
 import com.nuvio.app.features.watching.sync.WatchedDeltaEvent
 import com.nuvio.app.features.watching.sync.WatchedSyncAdapter
@@ -266,7 +267,7 @@ object WatchedRepository {
             deltaInitialized = storedPayload.deltaInitialized
             val restoredItems = storedPayload.items
                 .map(WatchedItem::normalizedMarkedAt)
-                .associateBy { watchedItemKey(it.type, it.id, it.season, it.episode) }
+                .associateBy { it.markKey }
             val restoredProviderPayloads = storedPayload.providerPayloads.mapNotNull { (storageId, providerPayload) ->
                 TrackingProviderId.fromStorage(storageId)?.let { providerId -> providerId to providerPayload }
             }.toMap()
@@ -276,7 +277,7 @@ object WatchedRepository {
                 restoredProviderPayloads.forEach { (providerId, providerPayload) ->
                     val providerItemsByKey = (providerPayload.items + expandProviderWatchedItems(providerPayload.itemGroups))
                         .map(WatchedItem::normalizedMarkedAt)
-                        .associateBy { watchedItemKey(it.type, it.id, it.season, it.episode) }
+                        .associateBy { it.markKey }
                     providerItems[providerId] = providerItemsByKey.toMutableMap()
                     dirtyProviderKeys[providerId] = providerPayload.dirtyWatchedKeys
                         .filterTo(mutableSetOf()) { key -> key in providerItemsByKey }
@@ -632,7 +633,7 @@ object WatchedRepository {
         var ignoredCount = 0
 
         events.forEach { event ->
-            val key = watchedItemKey(event.contentType, event.contentId, event.season, event.episode)
+            val key = watchedItemKey(event.contentType, event.contentId, event.season, event.episode, event.videoId)
             when (event.operation.lowercase()) {
                 watchedDeltaOperationUpsert -> {
                     upsertCount += 1
@@ -642,6 +643,7 @@ object WatchedRepository {
                         name = event.title,
                         season = event.season,
                         episode = event.episode,
+                        videoId = event.videoId,
                         markedAtEpochMs = normalizeWatchedMarkedAtEpochMs(event.watchedAt),
                     )
                     val localItem = targetItems[key]?.normalizedMarkedAt()
@@ -669,6 +671,7 @@ object WatchedRepository {
                             contentType = event.contentType,
                             season = event.season,
                             episode = event.episode,
+                            videoId = event.videoId,
                         )
                     }
                     if (matchingKey == null) {
@@ -706,11 +709,19 @@ object WatchedRepository {
         contentType: String,
         season: Int?,
         episode: Int?,
+        videoId: String?,
     ): String? = targetItems.entries.firstOrNull { (_, item) ->
         item.id == contentId &&
             watchedDeleteTypesCompatible(remoteType = contentType, localType = item.type) &&
-            item.season == season &&
-            item.episode == episode
+            if (!videoId.isNullOrBlank()) {
+                // An episode with its own id is that episode, whatever its numbers are now.
+                item.videoId == videoId
+            } else {
+                // A numbered delete never removes a Tivio episode's mark: its numbers are display
+                // numbers and may equal those of another episode in the fallback list.
+                item.season == season && item.episode == episode &&
+                    stableEpisodeId(item.id, item.season, item.episode, item.videoId) == null
+            }
     }?.key
 
     private fun watchedDeleteTypesCompatible(remoteType: String, localType: String): Boolean {
@@ -759,6 +770,7 @@ object WatchedRepository {
             type = item.type,
             season = item.season,
             episode = item.episode,
+            videoId = item.videoId,
         )
         if (isMarked) {
             unmarkWatched(item)
@@ -776,7 +788,7 @@ object WatchedRepository {
             ContinueWatchingPreferencesRepository.removeDismissedNextUpKeysForContent(it)
         }
         val changedItems = if (AddonEventDispatcher.hasEnabledAddonFor(ADDON_LIBRARY_RESOURCE)) {
-            items.filterNot { isWatched(it.id, it.type, it.season, it.episode) }
+            items.filterNot { isWatched(it.id, it.type, it.season, it.episode, it.videoId) }
         } else {
             emptyList()
         }
@@ -820,7 +832,7 @@ object WatchedRepository {
                 ?.let { providerId -> dirtyProviderKeys.getOrPut(providerId, ::mutableSetOf) }
                 ?: dirtyNuvioKeys
             timestampedItems.forEach { watchedItem ->
-                val key = watchedItemKey(watchedItem.type, watchedItem.id, watchedItem.season, watchedItem.episode)
+                val key = watchedItem.markKey
                 targetItems[key] = watchedItem
                 dirtyKeys += key
             }
@@ -845,6 +857,7 @@ object WatchedRepository {
         type: String,
         season: Int? = null,
         episode: Int? = null,
+        videoId: String? = null,
     ) {
         unmarkWatched(
             listOf(
@@ -854,6 +867,7 @@ object WatchedRepository {
                     name = "",
                     season = season,
                     episode = episode,
+                    videoId = videoId,
                     markedAtEpochMs = 0L,
                 ),
             ),
@@ -862,7 +876,7 @@ object WatchedRepository {
 
     fun unmarkWatched(items: Collection<WatchedItem>) {
         val changedItems = if (AddonEventDispatcher.hasEnabledAddonFor(ADDON_LIBRARY_RESOURCE)) {
-            items.filter { isWatched(it.id, it.type, it.season, it.episode) }
+            items.filter { isWatched(it.id, it.type, it.season, it.episode, it.videoId) }
         } else {
             emptyList()
         }
@@ -910,6 +924,7 @@ object WatchedRepository {
                     id = watchedItem.id,
                     season = watchedItem.season,
                     episode = watchedItem.episode,
+                    videoId = watchedItem.videoId,
                 )
                 val matchingKey = keys.firstOrNull(targetItems::containsKey)
                 source.providerId?.let { providerId ->
@@ -949,10 +964,11 @@ object WatchedRepository {
         type: String,
         season: Int? = null,
         episode: Int? = null,
+        videoId: String? = null,
     ): Boolean {
         ensureLoaded()
         val source = activeSource
-        val keys = watchedItemKeys(type = type, id = id, season = season, episode = episode)
+        val keys = watchedItemKeys(type = type, id = id, season = season, episode = episode, videoId = videoId)
         val stored = itemsStore.read { nuvioItems, providerItems, _, _ ->
             source.providerId?.let { providerId ->
                 providerItems[providerId]?.let { itemsByKey -> keys.any(itemsByKey::containsKey) } == true
@@ -1002,7 +1018,7 @@ object WatchedRepository {
         meta: MetaDetails,
         todayIsoDate: String,
         isEpisodeWatched: (MetaVideo) -> Boolean = { episode ->
-            val keys = watchedItemKeys(meta.type, meta.id, episode.season, episode.episode)
+            val keys = watchedItemKeys(meta.type, meta.id, episode.season, episode.episode, episode.id)
             if (keys.any(_uiState.value.watchedKeys::contains)) {
                 true
             } else {
@@ -1160,7 +1176,7 @@ object WatchedRepository {
             .sortedByDescending { it.markedAtEpochMs }
         val fullyWatchedSeriesKeys = fullyWatchedSeriesKeysForSource(activeSource)
         val watchedKeys = items.mapTo(linkedSetOf()) {
-            watchedItemKey(it.type, it.id, it.season, it.episode)
+            it.markKey
         }
         // Merge extra watched keys from providers (e.g. Simkl anime alternate IDs)
         activeSource.providerId?.let { providerId ->
@@ -1190,7 +1206,7 @@ object WatchedRepository {
         .asSequence()
         .take(watchedDiagnosticSampleLimit)
         .joinToString(separator = ",") { item ->
-            watchedItemKey(item.type, item.id, item.season, item.episode)
+            item.markKey
         }
 
     /**
@@ -1278,6 +1294,9 @@ object WatchedRepository {
                     providerId.storageId to StoredProviderWatchedPayload(
                         itemGroups = compactProviderWatchedItems(items),
                         fullyWatchedSeriesKeys = providerFullyWatchedSeriesKeys[providerId].orEmpty(),
+                        extraWatchedKeys = uncompactableExtraWatchedKeys(
+                            providerExtraWatchedKeys[providerId].orEmpty(),
+                        ),
                         extraWatchedKeyGroups = compactExtraWatchedKeys(
                             providerExtraWatchedKeys[providerId].orEmpty(),
                         ),
@@ -1417,11 +1436,11 @@ internal fun mergeWatchedSnapshot(
 ): WatchedSnapshotMerge {
     val remoteByKey = serverItems
         .map(WatchedItem::normalizedMarkedAt)
-        .associateBy { watchedItemKey(it.type, it.id, it.season, it.episode) }
+        .associateBy { it.markKey }
         .toMutableMap()
     val localByKey = localItems
         .map(WatchedItem::normalizedMarkedAt)
-        .associateBy { watchedItemKey(it.type, it.id, it.season, it.episode) }
+        .associateBy { it.markKey }
     val remainingDirtyKeys = dirtyKeys
         .filterTo(mutableSetOf()) { key -> key in localByKey }
 
@@ -1452,12 +1471,7 @@ internal fun acknowledgeSuccessfulWatchedPush(
     pushedItems
         .map(WatchedItem::normalizedMarkedAt)
         .forEach { pushedItem ->
-            val key = watchedItemKey(
-                type = pushedItem.type,
-                id = pushedItem.id,
-                season = pushedItem.season,
-                episode = pushedItem.episode,
-            )
+            val key = pushedItem.markKey
             val currentItem = currentItems[key]?.normalizedMarkedAt()
             if (currentItem == null || currentItem.markedAtEpochMs <= pushedItem.markedAtEpochMs) {
                 remainingDirtyKeys -= key

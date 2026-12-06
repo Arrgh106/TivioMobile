@@ -2,11 +2,16 @@ package com.nuvio.app.features.watching.sync
 
 import com.nuvio.app.features.addons.DefaultRawHttpResponseMaxBytes
 import com.nuvio.app.features.addons.RawHttpResponse
+import com.nuvio.app.features.details.MetaDetails
+import com.nuvio.app.features.details.MetaVideo
+import com.nuvio.app.features.details.TivioListLoad
+import com.nuvio.app.features.details.TivioSeriesInfo
 import com.nuvio.app.features.trakt.TRAKT_WATCHED_MAX_RESPONSE_BODY_BYTES
 import com.nuvio.app.features.trakt.TraktWatchedHttpEngine
 import com.nuvio.app.features.trakt.TraktWatchedHttpException
 import com.nuvio.app.features.trakt.TraktWatchedPageClient
 import com.nuvio.app.features.watched.WatchedItem
+import com.nuvio.app.features.watched.markKey
 import com.nuvio.app.features.watched.watchedItemKey
 import com.nuvio.app.features.watched.watchedItemKeys
 import kotlinx.coroutines.runBlocking
@@ -14,6 +19,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class TraktWatchedSyncAdapterTest {
@@ -182,6 +188,134 @@ class TraktWatchedSyncAdapterTest {
         body = "[]",
         headers = headers,
     )
+
+    @Test
+    fun `Trakt mark moves onto the Tivio episode by aired numbers`() {
+        val moved = watchedItem(id = "tt0118480", type = "series", season = 1, episode = 3)
+            .onTivioList(tivioList())
+
+        assertEquals("tt0118480", moved?.id)
+        assertEquals(1, moved?.season)
+        assertEquals(2, moved?.episode)
+        assertEquals("tt0118480:tvdb:85752", moved?.videoId)
+        assertEquals(watchedItemKey("series", "tt0118480", 1, 2, "tt0118480:tvdb:85752"), moved?.markKey)
+    }
+
+    @Test
+    fun `Trakt mark the Tivio list does not have is left out`() {
+        assertNull(watchedItem(id = "tt0118480", type = "series", season = 1, episode = 9).onTivioList(tivioList()))
+        assertNull(
+            watchedItem(id = "tt0118480", type = "series", season = 1, episode = 3)
+                .onTivioList(tivioList().copy(tivioSeries = null)),
+        )
+    }
+
+    @Test
+    fun `Tivio mark keeps Trakt numbering only under the show's other ids`() {
+        val moved = watchedItem(id = "tt0118480", type = "series", season = 1, episode = 3)
+            .onTivioList(tivioList())!!
+
+        val projection = buildTraktWatchedProjection(
+            listOf(
+                TraktWatchedProjectionCandidate(
+                    item = moved,
+                    contentIds = listOf("tt0118480", "tmdb:4629"),
+                    trackerSeason = 1,
+                    trackerEpisode = 3,
+                ),
+            ),
+        )
+
+        assertEquals(listOf(moved), projection.items)
+        assertTrue(watchedItemKey("series", "tmdb:4629", 1, 3) in projection.extraWatchedKeys)
+        assertFalse(watchedItemKey("series", "tmdb:4629", 1, 2) in projection.extraWatchedKeys)
+        assertFalse(projection.extraWatchedKeys.any { key -> key.startsWith("series:tt0118480:") })
+    }
+
+    @Test
+    fun `show projection moves marks onto a loaded Tivio list`() {
+        val projected = projectTraktShowOnTivio(
+            traktCandidates = listOf(traktCandidate(season = 1, episode = 3), traktCandidate(season = 1, episode = 9)),
+            listLoad = TivioListLoad.Loaded(tivioList()),
+            previousTivioCandidates = null,
+        )
+
+        assertEquals(listOf("tt0118480:tvdb:85752"), projected.map { it.item.videoId })
+        assertEquals(listOf(3), projected.map { it.trackerEpisode })
+    }
+
+    @Test
+    fun `show projection keeps Trakt numbering when Tivio has no list`() {
+        val trakt = listOf(traktCandidate(season = 1, episode = 3))
+
+        assertEquals(trakt, projectTraktShowOnTivio(trakt, TivioListLoad.NoList, previousTivioCandidates = null))
+    }
+
+    @Test
+    fun `show projection never emits legacy keys when the Tivio list failed`() {
+        val trakt = listOf(traktCandidate(season = 1, episode = 3))
+        val previous = projectTraktShowOnTivio(trakt, TivioListLoad.Loaded(tivioList()), previousTivioCandidates = null)
+
+        val kept = projectTraktShowOnTivio(trakt, TivioListLoad.Failed("timed out"), previous)
+        val none = projectTraktShowOnTivio(trakt, TivioListLoad.Failed("timed out"), previousTivioCandidates = null)
+
+        assertEquals(previous, kept)
+        assertTrue(none.isEmpty())
+        val keys = buildTraktWatchedProjection(kept).items.map { it.markKey }
+        assertFalse(watchedItemKey("series", "tt0118480", 1, 3) in keys)
+        assertTrue(watchedItemKey("series", "tt0118480", 1, 2, "tt0118480:tvdb:85752") in keys)
+    }
+
+    private fun traktCandidate(season: Int, episode: Int) = TraktWatchedProjectionCandidate(
+        item = watchedItem(id = "tt0118480", type = "series", season = season, episode = episode),
+        contentIds = listOf("tt0118480", "tmdb:4629"),
+    )
+
+    @Test
+    fun `Tivio marks are recognised by their own episode id`() {
+        val tivio = watchedItem(id = "tt0118480", type = "series", season = 1, episode = 2)
+            .copy(videoId = "tt0118480:tvdb:85752")
+        val numbered = watchedItem(id = "tt0118480", type = "series", season = 1, episode = 2)
+            .copy(videoId = "tt0118480:1:2")
+
+        assertEquals("tt0118480:tvdb:85752", tivio.tivioEpisodeId())
+        assertNull(numbered.tivioEpisodeId())
+        assertNull(watchedItem(id = "tt0118480", type = "series", season = 1, episode = 2).tivioEpisodeId())
+    }
+
+    private fun tivioList(): MetaDetails = MetaDetails(
+        id = "tt0118480",
+        type = "series",
+        name = "Stargate Kommando SG-1",
+        videos = listOf(
+            MetaVideo(
+                id = "tt0118480:tvdb:7497869", title = "Das Tor zum Universum", season = 1, episode = 1,
+                tvdbId = 7497869, airedSeason = 1, airedEpisode = 1,
+            ),
+            MetaVideo(
+                id = "tt0118480:tvdb:85752", title = "Der Feind in mir", season = 1, episode = 2,
+                tvdbId = 85752, airedSeason = 1, airedEpisode = 3,
+            ),
+        ),
+        tivioSeries = TivioSeriesInfo(order = "dvd"),
+    )
+
+    @Test
+    fun `only Tivio episodes Trakt did not find by tvdb id are retried`() {
+        val found = TivioHistoryEpisode(
+            item = watchedItem(id = "tt0118480", type = "series", season = 1, episode = 1),
+            episode = com.nuvio.app.features.tracking.TivioTrackerEpisode(tvdbId = 7497869, airedSeason = 1, airedEpisode = 1),
+            watchedAt = null,
+        )
+        val missing = TivioHistoryEpisode(
+            item = watchedItem(id = "tt0118480", type = "series", season = 1, episode = 2),
+            episode = com.nuvio.app.features.tracking.TivioTrackerEpisode(tvdbId = 85752, airedSeason = 1, airedEpisode = 3),
+            watchedAt = null,
+        )
+
+        assertEquals(listOf(missing), tivioEpisodesNotFoundByTvdbId(listOf(found, missing), setOf(85752L)))
+        assertTrue(tivioEpisodesNotFoundByTvdbId(listOf(found, missing), emptySet()).isEmpty())
+    }
 
     private fun watchedItem(
         id: String,

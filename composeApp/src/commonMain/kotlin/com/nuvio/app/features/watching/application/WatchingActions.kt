@@ -167,6 +167,7 @@ object WatchingActions {
             poster = entry.poster,
             season = entry.seasonNumber,
             episode = entry.episodeNumber,
+            videoId = entry.videoId.takeIf { entry.isEpisode },
             markedAtEpochMs = entry.lastUpdatedEpochMs,
         )
         WatchedRepository.markWatchedFromPlaybackCompletion(watchedItem, syncRemote = syncRemote)

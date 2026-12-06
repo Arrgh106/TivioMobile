@@ -1,5 +1,8 @@
 package com.nuvio.app.features.plugins
 
+/** A Tivio episode's own id part (`tt…:tvdb:7497869`), after the series id. */
+private val TIVIO_EPISODE_ID_SUFFIX = Regex(""":tvdb:\d+$""")
+
 internal fun pluginContentId(
     videoId: String,
     season: Int?,
@@ -14,11 +17,12 @@ internal fun pluginContentId(
         else -> trimmed
     }
 
-    val withoutEpisodeSuffix = if (season != null && episode != null) {
+    val withoutNumberedSuffix = if (season != null && episode != null) {
         withoutPrefix.removeSuffix(":$season:$episode")
     } else {
         withoutPrefix
     }
+    val withoutEpisodeSuffix = withoutNumberedSuffix.replace(TIVIO_EPISODE_ID_SUFFIX, "")
 
     return withoutEpisodeSuffix.substringBefore('/').ifBlank { trimmed }
 }

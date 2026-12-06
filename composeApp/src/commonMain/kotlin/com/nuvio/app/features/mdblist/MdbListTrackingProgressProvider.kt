@@ -1,6 +1,12 @@
 package com.nuvio.app.features.mdblist
 
+import co.touchlab.kermit.Logger
 import com.nuvio.app.features.tracking.TrackingProgressProvider
+import com.nuvio.app.features.details.listOrNull
+import com.nuvio.app.features.tracking.loadTivioListCovering
+import com.nuvio.app.features.tracking.skipReason
+import com.nuvio.app.features.tracking.tivioTrackerEpisodeFor
+import com.nuvio.app.features.watching.domain.stableEpisodeId
 import com.nuvio.app.features.tracking.TrackingProgressSnapshot
 import com.nuvio.app.features.tracking.TrackingProviderId
 import com.nuvio.app.features.tracking.TrackingRefreshIntent
@@ -20,6 +26,7 @@ class MdbListTrackingProgressProvider(
     override val providerId = TrackingProviderId.MDBLIST
     override val changes = combine(sync.state, auth.state, activeProfile, episodeMappings.remapped) { _, _, _, _ -> Unit }
     override val ownsCompletedHistoryProjection = true
+    private val log = Logger.withTag("MdbListProgress")
     private val snapshotEntries = MdbListRemapCache<List<WatchProgressEntry>>()
     override fun showIdSiblings() = sync.currentProjection().showIdSiblings
 
@@ -71,6 +78,20 @@ class MdbListTrackingProgressProvider(
         entries.distinctBy { Triple(it.parentMetaId, it.seasonNumber, it.episodeNumber) }.forEach { entry ->
             val season = entry.seasonNumber
             val episode = entry.episodeNumber
+            // Tivio rows carry the list's display numbers: MDBList knows the episode by its aired ones.
+            val tivioEpisodeId = stableEpisodeId(entry.parentMetaId, season, episode, entry.videoId)
+            if (tivioEpisodeId != null) {
+                val load = loadTivioListCovering(entry.parentMetaId, listOf(tivioEpisodeId))
+                val aired = tivioTrackerEpisodeFor(load.listOrNull, tivioEpisodeId)
+                val airedSeason = aired.airedSeason
+                val airedEpisode = aired.airedEpisode
+                if (airedSeason == null || airedEpisode == null) {
+                    log.w { "Skipped removing MDBList progress of 1 Tivio episode (${load.skipReason()}): $tivioEpisodeId" }
+                } else {
+                    scrobble.clear(scope, entry.parentMetaId, airedSeason, airedEpisode)
+                }
+                return@forEach
+            }
             // Only entries of shows with a known mapping were moved to the addon's numbering.
             val tmdb = if (season != null && episode != null) {
                 episodeMappings.cached(entry.parentMetaId)?.takeIf { it.remaps }?.toTmdb(season, episode, entry.videoId)

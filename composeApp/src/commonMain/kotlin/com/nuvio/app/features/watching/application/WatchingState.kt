@@ -36,6 +36,7 @@ object WatchingState {
             id = metaId,
             season = episode.season,
             episode = episode.episode,
+            videoId = episode.id,
         )
         if (keys.any(watchedKeys::contains)) return true
 
@@ -127,4 +128,5 @@ private fun WatchedItem.toDomainWatchedRecord(): WatchingWatchedRecord =
         seasonNumber = season,
         episodeNumber = episode,
         markedAtEpochMs = normalizeWatchedMarkedAtEpochMs(markedAtEpochMs),
+        videoId = videoId,
     )

@@ -83,15 +83,14 @@ internal fun PlayerScreenRuntime.tryNextUsenetReleaseAfterError(message: String?
         ?: return false
     if (!session.canFallbackFrom(failedUrl)) return false
     val videoId = activeVideoId ?: return false
-    val season = activeSeasonNumber
-    val episode = activeEpisodeNumber
+    val pack = packEpisodeNumbers(videoId, activeSeasonNumber, activeEpisodeNumber)
     session.playbackFailed()
     errorMessage = null
 
     usenetFallbackJob = scope.launch {
         val next = session.resolveNext { candidate, attempt ->
             NuvioToastController.show(UsenetPlayback.nextReleaseMessage(attempt, session.lastFailureReason))
-            UsenetPlayback.prepare(candidate, season, episode)
+            UsenetPlayback.prepare(candidate, pack.season, pack.episode)
         }
         // The user switched source or left meanwhile; that choice wins.
         if (activeSourceUrl != failedUrl || usenetFallbackSession !== session) return@launch
@@ -130,6 +129,7 @@ internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: Stri
     val failedAddonId = activeProviderAddonId
     val season = activeSeasonNumber
     val episode = activeEpisodeNumber
+    val pack = packEpisodeNumbers(videoId, season, episode)
     errorMessage = null
 
     sourceFallbackJob = scope.launch {
@@ -164,7 +164,7 @@ internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: Stri
 
                 val playable = if (next.needsUsenetPreparation) {
                     try {
-                        UsenetPlayback.prepare(next, season, episode)
+                        UsenetPlayback.prepare(next, pack.season, pack.episode)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
@@ -172,7 +172,7 @@ internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: Stri
                         null
                     }
                 } else {
-                    when (val resolved = DirectDebridPlaybackResolver.resolveToPlayableStream(next, season, episode)) {
+                    when (val resolved = DirectDebridPlaybackResolver.resolveToPlayableStream(next, pack.season, pack.episode)) {
                         is DirectDebridPlayableResult.Success -> resolved.stream
                         else -> null
                     }

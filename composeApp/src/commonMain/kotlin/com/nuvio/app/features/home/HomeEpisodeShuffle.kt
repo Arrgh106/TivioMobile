@@ -17,6 +17,7 @@ import com.nuvio.app.features.shuffle.EpisodeShuffleRepository
 import com.nuvio.app.features.shuffle.ShuffleSurface
 import com.nuvio.app.features.shuffle.shuffleEpisodeProgress
 import com.nuvio.app.features.shuffle.watchedShuffleEpisodes
+import com.nuvio.app.features.watching.domain.stableEpisodeId
 import com.nuvio.app.features.watchprogress.ContinueWatchingItem
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
 import com.nuvio.app.features.watchprogress.WatchProgressClock
@@ -79,7 +80,9 @@ internal fun rememberShuffleHomeItems(
             candidate.toContinueWatchingSeed(meta).toUpNextContinueWatchingItem(video)
         }
         applyHomeShuffle(withResumes + seeds, profileId, profile, progress, watchedKeys,
-            EpisodeShuffleRepository.shuffle, visit) { id -> metadata[id]?.videos }
+            EpisodeShuffleRepository.shuffle, visit,
+            episodeIdsAreStable = { id -> metadata[id]?.usesStableEpisodeIds == true },
+        ) { id -> metadata[id]?.videos }
     }
 }
 
@@ -91,14 +94,28 @@ internal fun applyHomeShuffle(
     watchedKeys: Set<String>,
     shuffle: EpisodeShuffle,
     visit: Long,
+    episodeIdsAreStable: (String) -> Boolean = { false },
     videos: (String) -> List<MetaVideo>?,
 ): List<ContinueWatchingItem> {
     val resumable = items.filter {
         !it.isNextUp && profile.settings(it.parentMetaId, it.parentMetaType).enabled
     }.groupBy { it.parentMetaId }.mapValues { (_, entries) ->
-        entries.maxBy { item -> progress.filter { it.parentMetaId == item.parentMetaId &&
-            it.seasonNumber == item.seasonNumber && it.episodeNumber == item.episodeNumber }
-            .maxOfOrNull { it.lastUpdatedEpochMs } ?: 0L }
+        entries.maxBy { item ->
+            // Episodes with their own id (Tivio lists) are matched by id: their numbers may be stale.
+            val ownId = if (episodeIdsAreStable(item.parentMetaId)) {
+                stableEpisodeId(item.parentMetaId, item.seasonNumber, item.episodeNumber, item.videoId)
+            } else {
+                null
+            }
+            progress.filter {
+                val sameEpisode = if (ownId != null) {
+                    it.videoId == ownId
+                } else {
+                    it.seasonNumber == item.seasonNumber && it.episodeNumber == item.episodeNumber
+                }
+                it.parentMetaId == item.parentMetaId && sameEpisode
+            }.maxOfOrNull { it.lastUpdatedEpochMs } ?: 0L
+        }
     }
     return items.mapNotNull { item ->
         val settings = profile.settings(item.parentMetaId, item.parentMetaType)
@@ -107,7 +124,9 @@ internal fun applyHomeShuffle(
         if (resume != null) return@mapNotNull item.takeIf { it == resume }?.copy(shufflePlayback = true)
         val catalogue = videos(item.parentMetaId) ?: return@mapNotNull null
         val watched = watchedShuffleEpisodes(item.parentMetaId, item.parentMetaType, catalogue, watchedKeys)
-        val episodeProgress = shuffleEpisodeProgress(item.parentMetaId, progress)
+        val episodeProgress = shuffleEpisodeProgress(
+            item.parentMetaId, progress, catalogue, episodeIdsAreStable(item.parentMetaId),
+        )
         val selected = shuffle.select(
             profileId, item.parentMetaId, catalogue, settings.includeWatched,
             watched, episodeProgress, ShuffleSurface.HOME, visit = visit,

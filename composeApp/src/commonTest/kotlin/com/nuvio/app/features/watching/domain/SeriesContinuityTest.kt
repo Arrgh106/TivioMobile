@@ -413,4 +413,68 @@ class SeriesContinuityTest {
         assertEquals("Next Up • S2 E2", action.label)
         assertEquals("show:2:2", action.videoId)
     }
+
+    private val tivioEpisodes = listOf(
+        WatchingReleasedEpisode(videoId = "show:tvdb:101", seasonNumber = 1, episodeNumber = 1, title = "Episode 1", releasedDate = "2026-03-01"),
+        WatchingReleasedEpisode(videoId = "show:tvdb:102", seasonNumber = 1, episodeNumber = 2, title = "Episode 2", releasedDate = "2026-03-08"),
+        WatchingReleasedEpisode(videoId = "show:tvdb:103", seasonNumber = 1, episodeNumber = 3, title = "Episode 3", releasedDate = "2026-03-15"),
+    )
+
+    @Test
+    fun nextReleasedEpisodeAfter_finds_seed_with_own_id_by_id_on_stable_list() {
+        val next = nextReleasedEpisodeAfter(
+            content = show,
+            episodes = tivioEpisodes,
+            // Numbers from when it was watched; the list numbers it 1x2 now.
+            seasonNumber = 1,
+            episodeNumber = 1,
+            todayIsoDate = "2026-03-30",
+            videoId = "show:tvdb:102",
+        )
+
+        assertEquals("show:tvdb:103", next?.videoId)
+    }
+
+    @Test
+    fun nextReleasedEpisodeAfter_returns_null_for_numbered_seed_on_stable_list() {
+        listOf(null, "show:1:1").forEach { seedVideoId ->
+            val next = nextReleasedEpisodeAfter(
+                content = show,
+                episodes = tivioEpisodes,
+                seasonNumber = 1,
+                episodeNumber = 1,
+                todayIsoDate = "2026-03-30",
+                videoId = seedVideoId,
+            )
+
+            assertNull(next)
+        }
+    }
+
+    @Test
+    fun nextReleasedEpisodeAfter_returns_null_when_own_id_is_missing_from_stable_list() {
+        val next = nextReleasedEpisodeAfter(
+            content = show,
+            episodes = tivioEpisodes,
+            seasonNumber = 1,
+            episodeNumber = 1,
+            todayIsoDate = "2026-03-30",
+            videoId = "show:tvdb:999",
+        )
+
+        assertNull(next)
+    }
+
+    @Test
+    fun nextReleasedEpisodeAfter_matches_numbers_on_ordinary_list() {
+        val next = nextReleasedEpisodeAfter(
+            content = show,
+            episodes = episodes,
+            seasonNumber = 1,
+            episodeNumber = 1,
+            todayIsoDate = "2026-03-30",
+        )
+
+        assertEquals("ep2", next?.videoId)
+    }
 }

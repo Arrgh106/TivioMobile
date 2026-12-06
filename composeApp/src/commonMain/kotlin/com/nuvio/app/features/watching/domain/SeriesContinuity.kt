@@ -73,18 +73,32 @@ fun nextReleasedEpisodeAfter(
     episodeNumber: Int?,
     todayIsoDate: String,
     showUnairedNextUp: Boolean = false,
+    videoId: String? = null,
 ): WatchingReleasedEpisode? {
     val sortedEpisodes = episodes.sortedWith(
         compareBy<WatchingReleasedEpisode>({ normalizeSeasonNumber(it.seasonNumber) }, { it.episodeNumber ?: 0 }),
     )
-    val watchedVideoId = buildPlaybackVideoId(content, seasonNumber, episodeNumber)
-    var watchedIndex = sortedEpisodes.indexOfFirst { episode ->
-        buildPlaybackVideoId(content, episode.seasonNumber, episode.episodeNumber, episode.videoId) == watchedVideoId
+    val listHasOwnIds = sortedEpisodes.any { episode ->
+        stableEpisodeId(content.id, episode.seasonNumber, episode.episodeNumber, episode.videoId) != null
+    }
+    val seedId = stableEpisodeId(content.id, seasonNumber, episodeNumber, videoId)
+    // A list with own ids numbers episodes for display only: a seed without an own id cannot be placed in it.
+    if (listHasOwnIds && seedId == null) return null
+    var watchedIndex = if (seedId != null) {
+        // An episode with its own id is found by it, whatever its numbers were when it was watched.
+        // A list without that id (e.g. the Cinemeta fallback while Tivio is down) cannot place it:
+        // its numbers there may belong to another episode.
+        sortedEpisodes.indexOfFirst { episode -> episode.videoId == seedId }
+    } else {
+        val watchedVideoId = buildPlaybackVideoId(content, seasonNumber, episodeNumber)
+        sortedEpisodes.indexOfFirst { episode ->
+            buildPlaybackVideoId(content, episode.seasonNumber, episode.episodeNumber) == watchedVideoId
+        }
     }
 
     // Fallback: if the seed wasn't found by season+episode (anime with absolute
     // numbering on Trakt vs multi-season on addon), try global index matching.
-    if (watchedIndex < 0 && seasonNumber != null && episodeNumber != null) {
+    if (watchedIndex < 0 && !listHasOwnIds && seedId == null && seasonNumber != null && episodeNumber != null) {
         val mainEpisodes = sortedEpisodes.filter { episode -> normalizeSeasonNumber(episode.seasonNumber) > 0 }
         val addonSeasons = mainEpisodes.mapTo(mutableSetOf()) { episode ->
             normalizeSeasonNumber(episode.seasonNumber)
@@ -126,14 +140,16 @@ fun decideSeriesPrimaryAction(
     defaultVideoId: String? = null,
     allowRewatch: Boolean = false,
 ): WatchingSeriesPrimaryAction? {
+    // Records saved under an older order carry its numbers; the list's own ids give today's.
+    val currentProgressRecords = progressRecords.renumberedBy(content, episodes)
     val resumeRecord = resumeProgressForSeries(
         content = content,
-        progressRecords = progressRecords,
+        progressRecords = currentProgressRecords,
     )
     val latestCompletedEpisode = latestCompletedSeriesEpisode(
         content = content,
-        progressRecords = progressRecords,
-        watchedRecords = watchedRecords,
+        progressRecords = currentProgressRecords,
+        watchedRecords = watchedRecords.renumberedWatchedBy(content, episodes),
         preferFurthestEpisode = preferFurthestEpisode,
     )
 
@@ -149,6 +165,7 @@ fun decideSeriesPrimaryAction(
             episodeNumber = latestCompletedEpisode.episodeNumber,
             todayIsoDate = todayIsoDate,
             showUnairedNextUp = showUnairedNextUp,
+            videoId = latestCompletedEpisode.videoId,
         )
     } else {
         null
@@ -194,17 +211,22 @@ fun decideSeriesPrimaryAction(
     }
 }
 
+/**
+ * The id an episode is played and remembered by. An episode with its own id (see
+ * [stableEpisodeId]) keeps it; otherwise the id is built from its numbers, as Cinemeta names it.
+ */
 fun buildPlaybackVideoId(
     content: WatchingContentRef,
     seasonNumber: Int?,
     episodeNumber: Int?,
     fallbackVideoId: String? = null,
 ): String =
-    if (seasonNumber != null && episodeNumber != null) {
-        "${content.id}:$seasonNumber:$episodeNumber"
-    } else {
-        fallbackVideoId?.takeIf { it.isNotBlank() } ?: content.id
-    }
+    stableEpisodeId(content.id, seasonNumber, episodeNumber, fallbackVideoId)
+        ?: if (seasonNumber != null && episodeNumber != null) {
+            "${content.id}:$seasonNumber:$episodeNumber"
+        } else {
+            fallbackVideoId?.takeIf { it.isNotBlank() } ?: content.id
+        }
 
 fun playLabel(seasonNumber: Int?, episodeNumber: Int?): String =
     localizedPlayLabel(seasonNumber = seasonNumber, episodeNumber = episodeNumber)
@@ -225,3 +247,41 @@ private fun WatchingProgressRecord.toResumeAction(): WatchingSeriesPrimaryAction
         episodeThumbnail = episodeThumbnail,
         resumePositionMs = lastPositionMs,
     )
+
+/**
+ * Records of episodes with their own id take the numbers those episodes have in [episodes] now,
+ * so "furthest watched" follows the current order even if it changed since.
+ */
+internal fun List<WatchingProgressRecord>.renumberedBy(
+    content: WatchingContentRef,
+    episodes: List<WatchingReleasedEpisode>,
+): List<WatchingProgressRecord> {
+    val current = episodes.currentNumbersById(content)
+    if (current.isEmpty()) return this
+    return map { record ->
+        val episode = stableEpisodeId(content.id, record.seasonNumber, record.episodeNumber, record.videoId)
+            ?.let(current::get) ?: return@map record
+        record.copy(seasonNumber = episode.seasonNumber, episodeNumber = episode.episodeNumber)
+    }
+}
+
+internal fun List<WatchingWatchedRecord>.renumberedWatchedBy(
+    content: WatchingContentRef,
+    episodes: List<WatchingReleasedEpisode>,
+): List<WatchingWatchedRecord> {
+    val current = episodes.currentNumbersById(content)
+    if (current.isEmpty()) return this
+    return map { record ->
+        val episode = stableEpisodeId(content.id, record.seasonNumber, record.episodeNumber, record.videoId)
+            ?.let(current::get) ?: return@map record
+        record.copy(seasonNumber = episode.seasonNumber, episodeNumber = episode.episodeNumber)
+    }
+}
+
+private fun List<WatchingReleasedEpisode>.currentNumbersById(
+    content: WatchingContentRef,
+): Map<String, WatchingReleasedEpisode> =
+    mapNotNull { episode ->
+        stableEpisodeId(content.id, episode.seasonNumber, episode.episodeNumber, episode.videoId)
+            ?.let { id -> id to episode }
+    }.toMap()

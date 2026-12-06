@@ -26,8 +26,12 @@ object ImdbEpisodeRatingsRepository {
         imdbId: String?,
         tmdbId: Int?,
         addonEpisodes: List<AddonEpisodeAirDate>,
-    ): Map<Pair<Int, Int>, Double> =
-        alignEpisodeRatings(addonEpisodes, getExternalEpisodes(imdbId, tmdbId))
+        displayNumbers: List<DisplayAiredEpisodeNumbers>? = null,
+    ): Map<Pair<Int, Int>, Double> {
+        val aligned = alignEpisodeRatings(addonEpisodes, getExternalEpisodes(imdbId, tmdbId))
+        // Stable (Tivio) lists query with aired numbers; the UI looks ratings up by display numbers.
+        return displayNumbers?.let { rekeyEpisodeRatingsToDisplay(aligned, it) } ?: aligned
+    }
 
     private suspend fun getExternalEpisodes(
         imdbId: String?,

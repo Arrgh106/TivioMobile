@@ -5,11 +5,29 @@ import com.nuvio.app.features.watching.domain.isShortPlaceholderDuration
 
 object PlayerNextEpisodeRules {
 
+    /**
+     * The episode after the current one. With [episodeIdsAreStable] (Tivio lists) the current
+     * episode is found by [currentVideoId] and the next one follows the list's order, across
+     * seasons, without specials; otherwise by season and episode number as before.
+     */
     fun resolveNextEpisode(
         videos: List<MetaVideo>,
         currentSeason: Int?,
         currentEpisode: Int?,
+        currentVideoId: String? = null,
+        episodeIdsAreStable: Boolean = false,
     ): MetaVideo? {
+        if (episodeIdsAreStable && !currentVideoId.isNullOrBlank()) {
+            val numbered = videos.filter { it.season != null && it.episode != null }
+            val ordered = numbered.sortedBy { video -> if ((video.season ?: 0) <= 0) 1 else 0 }
+            val currentIndex = ordered.indexOfFirst { it.id == currentVideoId }
+            if (currentIndex >= 0) {
+                val current = ordered[currentIndex]
+                return ordered.drop(currentIndex + 1).firstOrNull { next ->
+                    (next.season ?: 0) > 0 || (current.season ?: 0) <= 0
+                }
+            }
+        }
         if (currentSeason == null || currentEpisode == null) return null
         val sortedEpisodes = videos
             .filter { it.season != null && it.episode != null }

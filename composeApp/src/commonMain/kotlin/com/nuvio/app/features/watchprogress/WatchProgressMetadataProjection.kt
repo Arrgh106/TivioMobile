@@ -1,6 +1,9 @@
 package com.nuvio.app.features.watchprogress
 
 import com.nuvio.app.features.details.MetaDetails
+import com.nuvio.app.features.tracking.onTivioEpisode
+import com.nuvio.app.features.tracking.tivioVideoForProgress
+import com.nuvio.app.features.watching.domain.stableEpisodeId
 import com.nuvio.app.features.tracking.WatchProgressSource
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -19,6 +22,7 @@ internal fun enrichWatchProgressEntry(
     current: WatchProgressEntry,
     meta: MetaDetails,
 ): WatchProgressEntry {
+    if (meta.usesStableEpisodeIds) return enrichFromTivioList(current, meta)
     val episodeVideo = if (current.seasonNumber != null && current.episodeNumber != null) {
         meta.videos.firstOrNull { video ->
             video.season == current.seasonNumber && video.episode == current.episodeNumber
@@ -32,6 +36,35 @@ internal fun enrichWatchProgressEntry(
         } else {
             current.videoId
         },
+        title = meta.name.takeIf(String::isNotBlank) ?: current.title,
+        poster = meta.poster?.takeIf(String::isNotBlank) ?: current.poster,
+        background = meta.background?.takeIf(String::isNotBlank) ?: current.background,
+        logo = meta.logo?.takeIf(String::isNotBlank) ?: current.logo,
+        episodeTitle = episodeVideo?.title?.takeIf(String::isNotBlank) ?: current.episodeTitle,
+        episodeThumbnail = episodeVideo?.thumbnail?.takeIf(String::isNotBlank) ?: current.episodeThumbnail,
+        pauseDescription = episodeVideo?.overview?.takeIf(String::isNotBlank)
+            ?: meta.description?.takeIf(String::isNotBlank)
+            ?: current.pauseDescription,
+    )
+}
+
+/**
+ * Tivio lists number episodes for display only, so a row is never matched by those numbers: by its
+ * own episode id, or, for a tracker's row, by the tracker's aired numbers; such a row then moves
+ * onto the episode's own id and display numbers. Local rows without an own id keep their id.
+ */
+private fun enrichFromTivioList(
+    current: WatchProgressEntry,
+    meta: MetaDetails,
+): WatchProgressEntry {
+    val hasOwnId = stableEpisodeId(current.parentMetaId, current.seasonNumber, current.episodeNumber, current.videoId) != null
+    val episodeVideo = when {
+        current.seasonNumber == null && current.episodeNumber == null && !hasOwnId -> null
+        hasOwnId || current.source != WatchProgressSourceLocal -> meta.tivioVideoForProgress(current)
+        else -> null
+    }
+    val placed = episodeVideo?.let { video -> current.onTivioEpisode(video) } ?: current
+    return placed.copy(
         title = meta.name.takeIf(String::isNotBlank) ?: current.title,
         poster = meta.poster?.takeIf(String::isNotBlank) ?: current.poster,
         background = meta.background?.takeIf(String::isNotBlank) ?: current.background,

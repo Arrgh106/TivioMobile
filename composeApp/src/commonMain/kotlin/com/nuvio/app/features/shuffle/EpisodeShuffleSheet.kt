@@ -72,7 +72,9 @@ internal fun EpisodeShuffleSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     val availability = rememberPlaybackAvailability()
-    val progress = remember(meta.id, progressEntries) { shuffleEpisodeProgress(meta.id, progressEntries) }
+    val progress = remember(meta, progressEntries) {
+        shuffleEpisodeProgress(meta.id, progressEntries, meta.videos, meta.usesStableEpisodeIds)
+    }
     val picker by produceState<RandomEpisodePicker?>(null, meta, watchedKeys, progress) {
         val updated = withContext(Dispatchers.Default) {
             RandomEpisodePicker(meta.id, meta.videos,

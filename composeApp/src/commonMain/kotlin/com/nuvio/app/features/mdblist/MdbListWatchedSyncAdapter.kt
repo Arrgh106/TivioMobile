@@ -56,13 +56,18 @@ class MdbListWatchedSyncAdapter(
 
     override suspend fun push(profileId: Int, items: Collection<WatchedItem>) {
         val scope = scope(profileId)
-        val result = history.add(scope, items.map { TrackingHistoryItem(it.reference().inMdbListNumbering(), it.markedAtEpochMs) })
+        val result = history.add(
+            scope,
+            items.mapNotNull { item ->
+                item.reference().inMdbListNumbering()?.let { media -> TrackingHistoryItem(media, item.markedAtEpochMs) }
+            },
+        )
         check(result.isComplete) { "MDBList could not match ${result.notFoundCount} watched items" }
     }
 
     override suspend fun delete(profileId: Int, items: Collection<WatchedItem>) {
         val scope = scope(profileId)
-        val result = history.remove(scope, items.map { it.reference().inMdbListNumbering() })
+        val result = history.remove(scope, items.mapNotNull { it.reference().inMdbListNumbering() })
         check(result.isComplete) { "MDBList could not match ${result.notFoundCount} watched items" }
     }
 

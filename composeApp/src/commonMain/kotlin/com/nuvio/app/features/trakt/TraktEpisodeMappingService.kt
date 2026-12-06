@@ -438,6 +438,9 @@ object TraktEpisodeMappingService {
                 val meta = withTimeoutOrNull(3_500L) {
                     MetaDetailsRepository.fetch(type = type, id = candidateId)
                 } ?: continue
+                // Tivio lists number episodes for display only and carry the aired numbers and
+                // TVDB ids for trackers: they are never remapped by position or title.
+                if (meta.usesStableEpisodeIds) return emptyList()
                 val episodes = meta.videos.toEpisodeMappingEntries()
                 if (episodes.isNotEmpty()) return episodes
             }

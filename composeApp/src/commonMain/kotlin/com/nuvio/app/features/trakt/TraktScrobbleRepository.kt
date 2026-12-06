@@ -12,6 +12,11 @@ import com.nuvio.app.features.tracking.TrackingScrobbleAction
 import com.nuvio.app.features.tracking.TrackingScrobbleEvent
 import com.nuvio.app.features.tracking.TrackingScrobbler
 import com.nuvio.app.features.tracking.TrackingSeekScrobblePolicy
+import com.nuvio.app.features.tracking.TivioTrackerEpisode
+import com.nuvio.app.features.tracking.loadTivioEpisodeListFor
+import com.nuvio.app.features.tracking.tivioEpisodeId
+import com.nuvio.app.features.tracking.tivioTrackerEpisodeFor
+import com.nuvio.app.features.watching.domain.stableEpisodeId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.serialization.SerialName
@@ -34,17 +39,74 @@ internal sealed interface TraktScrobbleItem {
             "movie:${ids.imdb ?: ids.tmdb ?: ids.trakt ?: title.orEmpty()}:${year ?: 0}"
     }
 
+    /**
+     * An episode by its show and season/number, or by [tvdbId] alone (episodes of Tivio lists,
+     * whose own numbering Trakt does not know); then [season] and [number] are null and
+     * [airedSeason]/[airedNumber] are what to send instead when Trakt does not know the TVDB id.
+     */
     data class Episode(
         val showTitle: String?,
         val showYear: Int?,
         val showIds: TraktExternalIds,
-        val season: Int,
-        val number: Int,
+        val season: Int?,
+        val number: Int?,
         val episodeTitle: String?,
+        val tvdbId: Int? = null,
+        val airedSeason: Int? = null,
+        val airedNumber: Int? = null,
     ) : TraktScrobbleItem {
         override val itemKey: String =
-            "episode:${showIds.imdb ?: showIds.tmdb ?: showIds.trakt ?: showTitle.orEmpty()}:$season:$number"
+            if (tvdbId != null) {
+                "episode:tvdb:$tvdbId"
+            } else {
+                "episode:${showIds.imdb ?: showIds.tmdb ?: showIds.trakt ?: showTitle.orEmpty()}:$season:$number"
+            }
     }
+}
+
+/**
+ * The scrobble item for an episode of a Tivio list: by its TVDB id when known, else by the show and
+ * the aired season/episode. Never the list's display numbers; null when neither is known.
+ */
+internal fun buildTivioTraktEpisodeItem(
+    showTitle: String?,
+    showYear: Int?,
+    showIds: TraktExternalIds,
+    episode: TivioTrackerEpisode,
+    episodeTitle: String?,
+): TraktScrobbleItem.Episode? {
+    val tvdbId = episode.tvdbId?.toTraktIntOrNull()
+    if (tvdbId != null) {
+        return TraktScrobbleItem.Episode(
+            showTitle = showTitle,
+            showYear = showYear,
+            showIds = showIds,
+            season = null,
+            number = null,
+            episodeTitle = episodeTitle,
+            tvdbId = tvdbId,
+            airedSeason = episode.airedSeason,
+            airedNumber = episode.airedEpisode,
+        )
+    }
+    if (!showIds.hasAnyId() || !episode.hasAiredNumbers) return null
+    return TraktScrobbleItem.Episode(
+        showTitle = showTitle,
+        showYear = showYear,
+        showIds = showIds,
+        season = episode.airedSeason,
+        number = episode.airedEpisode,
+        episodeTitle = episodeTitle,
+    )
+}
+
+/**
+ * This TVDB-id episode by its show and aired numbers instead, for when Trakt does not know the
+ * TVDB id; null when the show ids or the aired numbers are missing.
+ */
+internal fun TraktScrobbleItem.Episode.byAiredNumbers(): TraktScrobbleItem.Episode? {
+    if (tvdbId == null || airedSeason == null || airedNumber == null || !showIds.hasAnyId()) return null
+    return copy(season = airedSeason, number = airedNumber, tvdbId = null, airedSeason = null, airedNumber = null)
 }
 
 internal data class TraktEpisodeMappingInput(
@@ -95,6 +157,8 @@ internal object TraktScrobbleRepository : TrackingScrobbler {
     }
 
     private var lastScrobbleStamp: ScrobbleStamp? = null
+    /** TVDB episode ids Trakt answered 404 for; their episodes are scrobbled by aired numbers. */
+    private val tvdbIdsUnknownToTrakt = mutableSetOf<Int>()
     private val minSendIntervalMs = 8_000L
     private val progressWindow = 1.5f
     private val maxStopRetries = 2
@@ -141,6 +205,23 @@ internal object TraktScrobbleRepository : TrackingScrobbler {
     ): TraktScrobbleItem? {
         val normalizedType = contentType.trim().lowercase()
         var ids = parseTraktContentIds(parentMetaId)
+        val isSeries = normalizedType in listOf("series", "tv", "show", "tvshow")
+
+        // Tivio lists: Trakt gets the TVDB id or the aired numbers, never the display numbers.
+        val tivioEpisodeId = if (isSeries) {
+            stableEpisodeId(parentMetaId, seasonNumber, episodeNumber, videoId)
+        } else {
+            null
+        }
+        if (tivioEpisodeId != null) {
+            return buildTivioTraktEpisodeItem(
+                showTitle = title,
+                showYear = extractTraktYear(releaseInfo),
+                showIds = ids,
+                episode = tivioTrackerEpisodeFor(loadTivioEpisodeListFor(parentMetaId, tivioEpisodeId), tivioEpisodeId),
+                episodeTitle = episodeTitle,
+            ) ?: logSkippedTivioEpisode(tivioEpisodeId)
+        }
 
         // Fallback: if parentMetaId doesn't resolve to valid Trakt IDs, try videoId.
         // Some addons use non-standard contentId (e.g. "tun_tt7821582") but set a
@@ -156,7 +237,7 @@ internal object TraktScrobbleRepository : TrackingScrobbler {
         val parsedYear = extractTraktYear(releaseInfo)
 
         return if (
-            normalizedType in listOf("series", "tv", "show", "tvshow") &&
+            isSeries &&
             seasonNumber != null &&
             episodeNumber != null
         ) {
@@ -191,6 +272,18 @@ internal object TraktScrobbleRepository : TrackingScrobbler {
             imdb = media.ids.imdb?.takeIf(String::isNotBlank),
             tmdb = media.ids.tmdb?.toTraktIntOrNull(),
         )
+        // Tivio lists: Trakt gets the TVDB id or the aired numbers, never the display numbers,
+        // and the number remapping below does not apply.
+        media.tivioEpisodeId()?.let { tivioEpisodeId ->
+            val contentId = media.catalog?.contentId.orEmpty()
+            return buildTivioTraktEpisodeItem(
+                showTitle = media.title,
+                showYear = media.year,
+                showIds = ids,
+                episode = tivioTrackerEpisodeFor(loadTivioEpisodeListFor(contentId, tivioEpisodeId), tivioEpisodeId),
+                episodeTitle = media.episode?.title,
+            ) ?: logSkippedTivioEpisode(tivioEpisodeId)
+        }
         if (!ids.hasAnyId()) return null
         if (media.kind == TrackingMediaKind.MOVIE) {
             return TraktScrobbleItem.Movie(
@@ -219,7 +312,26 @@ internal object TraktScrobbleRepository : TrackingScrobbler {
         )
     }
 
+    private fun logSkippedTivioEpisode(videoId: String): TraktScrobbleItem? {
+        log.w { "Skipped Trakt scrobble of 1 Tivio episode (no TVDB id or aired numbers): $videoId" }
+        return null
+    }
+
     private suspend fun sendScrobble(
+        profileId: Int,
+        action: String,
+        item: TraktScrobbleItem,
+        progressPercent: Float,
+    ) {
+        // Tivio episodes Trakt did not find by TVDB id this session go by aired numbers directly.
+        val effectiveItem = (item as? TraktScrobbleItem.Episode)
+            ?.takeIf { episode -> episode.tvdbId != null && episode.tvdbId in tvdbIdsUnknownToTrakt }
+            ?.byAiredNumbers()
+            ?: item
+        sendScrobbleItem(profileId, action, effectiveItem, progressPercent)
+    }
+
+    private suspend fun sendScrobbleItem(
         profileId: Int,
         action: String,
         item: TraktScrobbleItem,
@@ -313,6 +425,17 @@ internal object TraktScrobbleRepository : TrackingScrobbler {
                 continue
             }
 
+            if (response.status == 404 && item is TraktScrobbleItem.Episode && item.tvdbId != null) {
+                tvdbIdsUnknownToTrakt += item.tvdbId
+                val byAiredNumbers = item.byAiredNumbers()
+                if (byAiredNumbers != null) {
+                    log.i { "Trakt does not know TVDB episode ${item.tvdbId}; retrying scrobble $action by aired numbers" }
+                    sendScrobbleItem(profileId, action, byAiredNumbers, progressPercent)
+                } else {
+                    log.w { "Trakt does not know TVDB episode ${item.tvdbId} and it has no aired numbers: scrobble $action skipped" }
+                }
+                return
+            }
             log.w {
                 "Failed Trakt scrobble $action: HTTP ${response.status} ${response.statusText.ifBlank { "<no-status-text>" }}"
             }
@@ -353,20 +476,29 @@ internal object TraktScrobbleRepository : TrackingScrobbler {
                 appVersion = AppVersionConfig.VERSION_NAME,
             )
 
-            is TraktScrobbleItem.Episode -> TraktScrobbleRequest(
-                show = TraktShowBody(
-                    title = item.showTitle,
-                    year = item.showYear,
-                    ids = item.showIds.toRequestBodyOrNull(),
-                ),
-                episode = TraktEpisodeBody(
-                    title = item.episodeTitle,
-                    season = item.season,
-                    number = item.number,
-                ),
-                progress = clampedProgress,
-                appVersion = AppVersionConfig.VERSION_NAME,
-            )
+            is TraktScrobbleItem.Episode -> if (item.tvdbId != null) {
+                // Trakt finds the episode, and its show, by the episode's TVDB id alone.
+                TraktScrobbleRequest(
+                    episode = TraktEpisodeBody(ids = TraktEpisodeIdsBody(tvdb = item.tvdbId)),
+                    progress = clampedProgress,
+                    appVersion = AppVersionConfig.VERSION_NAME,
+                )
+            } else {
+                TraktScrobbleRequest(
+                    show = TraktShowBody(
+                        title = item.showTitle,
+                        year = item.showYear,
+                        ids = item.showIds.toRequestBodyOrNull(),
+                    ),
+                    episode = TraktEpisodeBody(
+                        title = item.episodeTitle,
+                        season = item.season,
+                        number = item.number,
+                    ),
+                    progress = clampedProgress,
+                    appVersion = AppVersionConfig.VERSION_NAME,
+                )
+            }
         }
     }
 
@@ -448,6 +580,12 @@ private data class TraktEpisodeBody(
     @SerialName("title") val title: String? = null,
     @SerialName("season") val season: Int? = null,
     @SerialName("number") val number: Int? = null,
+    @SerialName("ids") val ids: TraktEpisodeIdsBody? = null,
+)
+
+@Serializable
+private data class TraktEpisodeIdsBody(
+    @SerialName("tvdb") val tvdb: Int? = null,
 )
 
 @Serializable

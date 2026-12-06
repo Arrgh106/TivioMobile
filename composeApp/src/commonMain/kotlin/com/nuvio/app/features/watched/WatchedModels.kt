@@ -44,7 +44,8 @@ fun MetaPreview.toWatchedItem(markedAtEpochMs: Long): WatchedItem =
     )
 
 val WatchedItem.isEpisode: Boolean
-    get() = season != null && episode != null
+    get() = (season != null && episode != null) ||
+        com.nuvio.app.features.watching.domain.stableEpisodeId(id, season, episode, videoId) != null
 
 internal fun WatchedItem.normalizedMarkedAt(): WatchedItem {
     val normalized = normalizeWatchedMarkedAtEpochMs(markedAtEpochMs)
@@ -88,11 +89,17 @@ fun watchedItemKey(
     id: String,
     season: Int? = null,
     episode: Int? = null,
+    videoId: String? = null,
 ): String = watchedKey(
     content = WatchingContentRef(type = type, id = id),
     seasonNumber = season,
     episodeNumber = episode,
+    videoId = videoId,
 )
+
+/** The key of this mark; an episode with its own id is keyed by it. */
+val WatchedItem.markKey: String
+    get() = watchedItemKey(type, id, season, episode, videoId)
 
 internal fun watchedItemTypeAliases(type: String): Set<String> = when (type.trim().lowercase()) {
     "movie", "film" -> setOf("movie", "film")
@@ -105,12 +112,14 @@ internal fun watchedItemKeys(
     id: String,
     season: Int? = null,
     episode: Int? = null,
+    videoId: String? = null,
 ): Set<String> = watchedItemTypeAliases(type).mapTo(linkedSetOf()) { alias ->
     watchedItemKey(
         type = alias,
         id = id,
         season = season,
         episode = episode,
+        videoId = videoId,
     )
 }
 

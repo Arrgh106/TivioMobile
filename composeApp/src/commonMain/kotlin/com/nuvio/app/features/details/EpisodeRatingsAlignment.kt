@@ -71,6 +71,53 @@ internal fun alignEpisodeRatings(
     return buildAlignedRatings(byNumber, matches)
 }
 
+/** An episode of a stable (Tivio) list: display numbers in the series' order and its aired numbers. */
+internal data class DisplayAiredEpisodeNumbers(
+    val display: Pair<Int, Int>,
+    val aired: Pair<Int, Int>,
+)
+
+/** What a stable (Tivio) list's ratings are looked up with and how they are shown again. */
+internal data class StableListRatingQuery(
+    /** The list's episodes by their outside (aired) numbers. */
+    val addonEpisodes: List<AddonEpisodeAirDate>,
+    val displayNumbers: List<DisplayAiredEpisodeNumbers>,
+)
+
+/**
+ * The rating lookup for a stable (Tivio) list: episodes by their outside numbers
+ * ([outsideSeasonEpisode]). Episodes without them are left out and get no rating, rather than
+ * one guessed from display numbers in another order.
+ */
+internal fun MetaDetails.stableListRatingQuery(): StableListRatingQuery {
+    val episodes = videos.mapNotNull { video ->
+        outsideSeasonEpisode(video)?.let { outside -> video to outside }
+    }
+    return StableListRatingQuery(
+        addonEpisodes = episodes.map { (video, outside) ->
+            AddonEpisodeAirDate(outside.first, outside.second, video.released)
+        },
+        displayNumbers = episodes.mapNotNull { (video, outside) ->
+            val season = video.season ?: return@mapNotNull null
+            val episode = video.episode ?: return@mapNotNull null
+            DisplayAiredEpisodeNumbers(display = season to episode, aired = outside)
+        },
+    )
+}
+
+/**
+ * Re-keys ratings that were looked up with aired numbers to the display numbers the UI uses.
+ * Several display episodes can share one aired key (double episodes); each of them gets that rating.
+ */
+internal fun rekeyEpisodeRatingsToDisplay(
+    ratingsByAired: Map<Pair<Int, Int>, Double>,
+    episodes: List<DisplayAiredEpisodeNumbers>,
+): Map<Pair<Int, Int>, Double> = buildMap {
+    episodes.forEach { episode ->
+        ratingsByAired[episode.aired]?.let { put(episode.display, it) }
+    }
+}
+
 private fun buildAlignedRatings(
     byNumber: Map<Pair<Int, Int>, Double>,
     matches: List<Pair<DatedEpisode, DatedEpisode>>,

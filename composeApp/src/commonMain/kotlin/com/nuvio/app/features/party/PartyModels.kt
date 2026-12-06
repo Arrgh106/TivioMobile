@@ -4,6 +4,7 @@ import com.nuvio.app.features.streams.StreamBadge
 import com.nuvio.app.features.streams.StreamBehaviorHints
 import com.nuvio.app.features.streams.StreamItem
 import com.nuvio.app.features.streams.StreamProxyHeaders
+import com.nuvio.app.features.watching.domain.stableEpisodeId
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -35,7 +36,7 @@ data class PartyMedia(
     val source: PartySource? = null,
 ) {
     val key: String
-        get() = partyMediaKey(metaType, metaId, season, episode)
+        get() = partyMediaKey(metaType, metaId, season, episode, videoId)
 }
 
 @Serializable
@@ -77,9 +78,20 @@ internal fun isShareableStreamUrl(url: String): Boolean = SHAREABLE_URL.contains
 
 private val SHAREABLE_URL = Regex("^https?://(?!localhost|127\\.|0\\.0\\.0\\.0|\\[::1])[^\\s/]+", RegexOption.IGNORE_CASE)
 
-internal fun partyMediaKey(metaType: String, metaId: String, season: Int?, episode: Int?): String =
-    listOf(metaType.lowercase(), metaId, season?.toString().orEmpty(), episode?.toString().orEmpty())
+internal fun partyMediaKey(
+    metaType: String,
+    metaId: String,
+    season: Int?,
+    episode: Int?,
+    videoId: String? = null,
+): String {
+    // An episode with its own id (Tivio lists) is that id, whatever its current numbers.
+    stableEpisodeId(metaId, season, episode, videoId)?.let { ownId ->
+        return listOf(metaType.lowercase(), metaId, "v", ownId).joinToString("|")
+    }
+    return listOf(metaType.lowercase(), metaId, season?.toString().orEmpty(), episode?.toString().orEmpty())
         .joinToString("|")
+}
 
 @Serializable
 data class PartyPlayback(

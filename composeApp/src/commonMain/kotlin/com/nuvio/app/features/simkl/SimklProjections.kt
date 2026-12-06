@@ -1,6 +1,7 @@
 package com.nuvio.app.features.simkl
 
 import com.nuvio.app.features.tracking.TrackingCatalogReference
+import com.nuvio.app.features.watched.markKey
 import com.nuvio.app.features.tracking.TrackingEpisode
 import com.nuvio.app.features.tracking.TrackingExternalIds
 import com.nuvio.app.features.tracking.TrackingMediaKind
@@ -96,7 +97,7 @@ internal fun SimklSyncSnapshot.toSimklWatchedProjection(): SimklWatchedProjectio
     }
 
     val newestByKey = watchedItems
-        .groupBy { item -> watchedItemKey(item.type, item.id, item.season, item.episode) }
+        .groupBy { item -> item.markKey }
         .mapNotNull { (_, candidates) -> candidates.maxByOrNull(WatchedItem::markedAtEpochMs) }
         .sortedByDescending(WatchedItem::markedAtEpochMs)
     return SimklWatchedProjection(

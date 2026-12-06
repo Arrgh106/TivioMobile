@@ -27,6 +27,7 @@ import com.nuvio.app.features.streams.streamAddonInstanceId
 import com.nuvio.app.features.streams.supportsStream
 import com.nuvio.app.features.streams.toEmptyStateReason
 import com.nuvio.app.features.streams.toPluginProviderGroups
+import com.nuvio.app.features.streams.resolveOutsideEpisodeNumbers
 import com.nuvio.app.features.usenet.BuiltInUsenetOrder
 import com.nuvio.app.features.usenet.UsenetPlayback
 import com.nuvio.app.features.usenet.UsenetRepository
@@ -250,14 +251,16 @@ object PlayerStreamsRepository {
             return
         }
 
+        // Media servers, Usenet and plugins count episodes as aired; a Tivio list may show another order.
+        val outside = resolveOutsideEpisodeNumbers(type, parentMetaId, videoId, season, episode)
         val isNativeServerRequest = ServerStreams.isNativeRequest(videoId)
-        val serverSources = ServerStreams.sources(type, videoId, season, episode, forceRefresh)
+        val serverSources = ServerStreams.sources(type, videoId, outside.season, outside.episode, forceRefresh)
         val preferredGroupIds = serverSources.filter { it.preferred }.mapTo(mutableSetOf()) { it.addonId }
         val installedAddons = if (isNativeServerRequest) emptyList() else AddonRepository.uiState.value.addons.enabledAddons()
         PlayerSettingsRepository.ensureLoaded()
         val playerSettings = PlayerSettingsRepository.uiState.value
         val debridSettings = DebridSettingsRepository.snapshot()
-        val pluginScrapers = if (AppFeaturePolicy.pluginsEnabled && !isNativeServerRequest) {
+        val pluginScrapers = if (AppFeaturePolicy.pluginsEnabled && !isNativeServerRequest && !outside.skipsNumberedSources) {
             PluginRepository.getEnabledScrapersForType(type)
         } else {
             emptyList()
@@ -267,7 +270,11 @@ object PlayerStreamsRepository {
             groupByRepository = pluginUiState.groupStreamsByRepository,
         )
         // The same targets as the stream screen, so both share one search.
-        val usenetSource = if (isNativeServerRequest) null else UsenetStreamSource.create(type, videoId, season, episode, parentMetaId)
+        val usenetSource = if (isNativeServerRequest) {
+            null
+        } else {
+            UsenetStreamSource.create(type, videoId, outside.season, outside.episode, parentMetaId)
+        }
 
         if (installedAddons.isEmpty() && pluginProviderGroups.isEmpty() && serverSources.isEmpty() && usenetSource == null) {
             stateFlow.value = StreamsUiState(
@@ -301,8 +308,8 @@ object PlayerStreamsRepository {
         val searchTargets = StreamSearchTargets(
             type = type,
             videoId = videoId,
-            season = season,
-            episode = episode,
+            season = outside.season,
+            episode = outside.episode,
             streamAddons = streamAddons,
             serverSources = serverSources,
             pluginProviderGroups = pluginProviderGroups,
@@ -438,8 +445,8 @@ object PlayerStreamsRepository {
                     streams = stateFlow.value.groups
                         .filter { it.addonId in installedAddonIds }
                         .flatMap { it.streams },
-                    season = season,
-                    episode = episode,
+                    season = outside.season,
+                    episode = outside.episode,
                     playerSettings = playerSettings,
                     installedAddonNames = installedAddonNames,
                 ) { original, prepared ->

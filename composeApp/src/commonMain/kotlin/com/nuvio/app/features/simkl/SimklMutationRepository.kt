@@ -16,6 +16,7 @@ import com.nuvio.app.features.tracking.TrackingRefreshIntent
 import com.nuvio.app.features.tracking.TrackingScrobbleAction
 import com.nuvio.app.features.tracking.TrackingScrobbleEvent
 import com.nuvio.app.features.tracking.TrackingScrobbler
+import com.nuvio.app.features.tracking.resolveTivioAiredEpisode
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -172,8 +173,10 @@ object SimklMutationRepository : TrackingListWriter, TrackingHistoryWriter, Trac
         if (!isActiveProfile(profileId)) return TrackingMutationResult(attemptedCount = 0)
         SimklSyncRepository.ensureLoaded()
         val snapshot = SimklSyncRepository.state.value.snapshot
-        val resolved = items.map { item ->
-            val enriched = snapshot.enrichMediaReference(item.media)
+        // Tivio episodes go by their aired numbers; those without are left out.
+        val resolved = items.mapNotNull { item ->
+            val media = item.media.resolveTivioAiredEpisode(SIMKL_TRACKER_NAME) ?: return@mapNotNull null
+            val enriched = snapshot.enrichMediaReference(media)
             item.copy(media = enriched.resolveAnimeEpisodeForSimkl())
         }
         return service.addToHistory(resolved)
@@ -184,7 +187,8 @@ object SimklMutationRepository : TrackingListWriter, TrackingHistoryWriter, Trac
         items: Collection<TrackingMediaReference>,
     ): TrackingMutationResult {
         if (!isActiveProfile(profileId)) return TrackingMutationResult(attemptedCount = 0)
-        return service.removeFromHistory(items)
+        val resolved = items.mapNotNull { media -> media.resolveTivioAiredEpisode(SIMKL_TRACKER_NAME) }
+        return service.removeFromHistory(resolved)
     }
 
     override suspend fun scrobble(
@@ -193,8 +197,9 @@ object SimklMutationRepository : TrackingListWriter, TrackingHistoryWriter, Trac
         event: TrackingScrobbleEvent,
     ) {
         if (!isActiveProfile(profileId)) return
+        val media = event.media.resolveTivioAiredEpisode(SIMKL_TRACKER_NAME) ?: return
         SimklSyncRepository.ensureLoaded()
-        val enriched = SimklSyncRepository.state.value.snapshot.enrichMediaReference(event.media)
+        val enriched = SimklSyncRepository.state.value.snapshot.enrichMediaReference(media)
         val result = service.scrobble(
             action = action,
             event = event.copy(
@@ -208,6 +213,8 @@ object SimklMutationRepository : TrackingListWriter, TrackingHistoryWriter, Trac
 
     private fun isActiveProfile(profileId: Int): Boolean = ProfileRepository.activeProfileId == profileId
 }
+
+private const val SIMKL_TRACKER_NAME = "Simkl"
 
 internal fun buildSimklListMutationBody(
     items: Collection<TrackingMediaReference>,

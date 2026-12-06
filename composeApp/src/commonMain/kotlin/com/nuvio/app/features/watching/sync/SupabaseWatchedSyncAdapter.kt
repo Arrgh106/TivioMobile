@@ -48,6 +48,7 @@ object SupabaseWatchedSyncAdapter : WatchedSyncAdapter {
                 title = event.title,
                 season = event.season,
                 episode = event.episode,
+                videoId = event.videoId?.takeIf(String::isNotBlank),
                 watchedAt = event.watchedAt,
             )
         }
@@ -81,6 +82,7 @@ object SupabaseWatchedSyncAdapter : WatchedSyncAdapter {
                 name = syncItem.title,
                 season = syncItem.season,
                 episode = syncItem.episode,
+                videoId = syncItem.videoId?.takeIf(String::isNotBlank),
                 markedAtEpochMs = normalizeWatchedMarkedAtEpochMs(syncItem.watchedAt),
             )
         }
@@ -97,6 +99,7 @@ object SupabaseWatchedSyncAdapter : WatchedSyncAdapter {
                 title = item.name,
                 season = item.season,
                 episode = item.episode,
+                videoId = item.syncVideoId(),
                 watchedAt = normalizeWatchedMarkedAtEpochMs(item.markedAtEpochMs),
             )
         }
@@ -117,6 +120,7 @@ object SupabaseWatchedSyncAdapter : WatchedSyncAdapter {
                 contentId = item.id,
                 season = item.season,
                 episode = item.episode,
+                videoId = item.syncVideoId(),
             )
         }
         val params = buildJsonObject {
@@ -135,6 +139,7 @@ private data class WatchedSyncItem(
     val title: String = "",
     val season: Int? = null,
     val episode: Int? = null,
+    @SerialName("video_id") val videoId: String? = null,
     @SerialName("watched_at") val watchedAt: Long = 0,
 )
 
@@ -147,6 +152,7 @@ private data class WatchedDeltaSyncItem(
     val title: String = "",
     val season: Int? = null,
     val episode: Int? = null,
+    @SerialName("video_id") val videoId: String? = null,
     @SerialName("watched_at") val watchedAt: Long = 0,
 )
 
@@ -155,4 +161,12 @@ private data class WatchedDeleteKey(
     @SerialName("content_id") val contentId: String,
     val season: Int? = null,
     val episode: Int? = null,
+    @SerialName("video_id") val videoId: String? = null,
 )
+
+/**
+ * The episode's own id, sent so another device recognises it even if its numbering changed
+ * (Tivio lists). Ids built from the numbers carry nothing more and are not sent.
+ */
+private fun WatchedItem.syncVideoId(): String? =
+    com.nuvio.app.features.watching.domain.stableEpisodeId(id, season, episode, videoId)

@@ -4,6 +4,7 @@ import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.details.nextReleasedEpisodeAfter
 import com.nuvio.app.features.shuffle.EpisodeShuffleRepository
 import com.nuvio.app.features.shuffle.ShuffleSurface
+import com.nuvio.app.features.shuffle.shuffleCurrentEpisode
 import com.nuvio.app.features.shuffle.shuffleEpisodeProgress
 import com.nuvio.app.features.shuffle.watchedShuffleEpisodes
 import com.nuvio.app.features.profiles.ProfileRepository
@@ -52,13 +53,20 @@ object ResumePromptRepository {
             EpisodeShuffleRepository.shuffle.select(
                 ProfileRepository.activeProfileId, meta.id, meta.videos, settings.includeWatched,
                 watchedShuffleEpisodes(meta.id, meta.type, meta.videos, WatchedRepository.uiState.value.watchedKeys),
-                shuffleEpisodeProgress(meta.id, WatchProgressRepository.uiState.value.entries),
-                ShuffleSurface.PLAYBACK, current = entry.seasonNumber!! to entry.episodeNumber!!,
+                shuffleEpisodeProgress(
+                    meta.id, WatchProgressRepository.uiState.value.entries, meta.videos, meta.usesStableEpisodeIds,
+                ),
+                ShuffleSurface.PLAYBACK,
+                current = shuffleCurrentEpisode(
+                    meta.id, meta.videos, meta.usesStableEpisodeIds,
+                    entry.seasonNumber, entry.episodeNumber, entry.videoId,
+                ),
             )
         } else meta.nextReleasedEpisodeAfter(
             seasonNumber = entry.seasonNumber,
             episodeNumber = entry.episodeNumber,
             todayIsoDate = CurrentDateProvider.todayIsoDate(),
+            videoId = entry.videoId,
         )
         if (nextEpisode == null) return null
 

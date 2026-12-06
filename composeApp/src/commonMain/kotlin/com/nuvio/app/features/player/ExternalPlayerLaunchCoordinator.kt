@@ -1,8 +1,11 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.downloads.DownloadSubtitles
 import com.nuvio.app.features.player.skip.SkipInterval
 import com.nuvio.app.features.player.skip.SkipIntroRepository
+import com.nuvio.app.features.player.skip.skipLookupNeedsEpisodeList
+import com.nuvio.app.features.player.skip.skipLookupSeasonEpisode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -129,6 +132,19 @@ private suspend fun resolveSkipSegmentsJson(
                 videoId.startsWith("kitsu:") -> {
                     val kitsuId = videoId.removePrefix("kitsu:").substringBefore(':')
                     SkipIntroRepository.getSkipIntervalsForKitsu(kitsuId, ep, requireSkipIntroEnabled = false, imdbId = imdbFromContent, imdbSeason = season, imdbEpisode = episode)
+                }
+                skipLookupNeedsEpisodeList(contentId, videoId, season, episode) -> {
+                    // Episodes with their own id (Tivio lists): aired numbers from the cached list, or
+                    // no lookup at all rather than one by display numbers.
+                    val meta = contentId?.let { id ->
+                        MetaDetailsRepository.peek(type, id) ?: MetaDetailsRepository.peek("series", id)
+                    }
+                    val (airedSeason, airedEpisode) = skipLookupSeasonEpisode(contentId, videoId, season, episode, meta)
+                        ?: return@withTimeoutOrNull null
+                    val imdbId = videoId.substringBefore(':').takeIf { it.startsWith("tt") }
+                        ?: meta?.imdbId?.takeIf { it.startsWith("tt") }
+                        ?: return@withTimeoutOrNull null
+                    SkipIntroRepository.getSkipIntervals(imdbId, airedSeason, airedEpisode, requireSkipIntroEnabled = false)
                 }
                 else -> {
                     val imdbId = videoId.substringBefore(':').takeIf { it.startsWith("tt") } ?: return@withTimeoutOrNull null

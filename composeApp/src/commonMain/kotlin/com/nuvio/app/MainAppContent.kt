@@ -146,6 +146,8 @@ import com.nuvio.app.features.player.PlayerLaunchStore
 import com.nuvio.app.features.player.PlayerSettingsRepository
 import com.nuvio.app.features.player.SubtitleLanguageOption
 import com.nuvio.app.features.player.prepareExternalPlayerLaunch
+import com.nuvio.app.features.player.stableListEpisodeNumbers
+import com.nuvio.app.features.watching.domain.stableEpisodeId
 import com.nuvio.app.features.player.LockPlayerToLandscape
 import com.nuvio.app.features.player.HidePlayerSystemBars
 import com.nuvio.app.features.player.rememberExternalPlayerLauncher
@@ -1241,6 +1243,18 @@ internal fun MainAppContent(
                     }
                 }
             } else {
+                // An episode with its own id (Tivio list) may have changed numbers since the entry
+                // was written: take the current ones from the cached list when there is one.
+                val currentNumbers = if (
+                    stableEpisodeId(item.parentMetaId, item.seasonNumber, item.episodeNumber, item.videoId) != null
+                ) {
+                    stableListEpisodeNumbers(
+                        MetaDetailsRepository.peek(item.parentMetaType, item.parentMetaId),
+                        item.videoId,
+                    )
+                } else {
+                    null
+                }
                 launchPlaybackWithDownloadPreference(
                     type = item.parentMetaType,
                     videoId = item.videoId,
@@ -1250,8 +1264,8 @@ internal fun MainAppContent(
                     logo = item.logo,
                     poster = item.poster,
                     background = item.background,
-                    seasonNumber = item.seasonNumber,
-                    episodeNumber = item.episodeNumber,
+                    seasonNumber = currentNumbers?.first ?: item.seasonNumber,
+                    episodeNumber = currentNumbers?.second ?: item.episodeNumber,
                     episodeTitle = item.episodeTitle,
                     episodeThumbnail = item.episodeThumbnail,
                     pauseDescription = item.pauseDescription,

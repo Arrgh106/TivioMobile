@@ -28,7 +28,16 @@ internal object MetaDetailsParser {
         val meta = root.extractMetaObject()
             ?: error("Response did not contain a valid meta object")
         val links = meta.links()
-        val videos = meta.videos()
+        val tivioSeries = meta.tivioSeries()
+        val videos = meta.videos().let { parsed ->
+            if (tivioSeries == null) {
+                parsed
+            } else {
+                // In Tivio's list `available` means "in the library", not "released": the episode
+                // is still shown and playable, only marked.
+                parsed.map { video -> video.copy(available = true, inLibrary = video.available) }
+            }
+        }
 
         return MetaDetails(
             id = meta.requiredString("id"),
@@ -59,6 +68,19 @@ internal object MetaDetailsParser {
             links = links,
             seasonPosters = meta.seasonPosters(videos),
             videos = videos,
+            tivioSeries = tivioSeries,
+        )
+    }
+
+    /** `behaviorHints.tivio`: the list is Tivio's own, with stable episode ids. */
+    private fun JsonObject.tivioSeries(): TivioSeriesInfo? {
+        val tivio = behaviorHints()["tivio"] as? JsonObject ?: return null
+        fun text(name: String) = (tivio[name] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf(String::isNotEmpty)
+        return TivioSeriesInfo(
+            order = text("order"),
+            orderSource = text("order_source"),
+            attribution = text("attribution"),
+            attributionUrl = text("attribution_url")?.takeIf { it.startsWith("https://") || it.startsWith("http://") },
         )
     }
 
@@ -258,6 +280,9 @@ internal object MetaDetailsParser {
                     ?.takeIf { IMDB_ID.matches(it) },
                 imdbSeason = video.wholeNumber("imdbSeason"),
                 imdbEpisode = video.wholeNumber("imdbEpisode"),
+                tvdbId = video.wholeNumber("tvdb_id")?.toLong()?.takeIf { it > 0 },
+                airedSeason = video.wholeNumber("aired_season"),
+                airedEpisode = video.wholeNumber("aired_episode"),
             )
         }
 

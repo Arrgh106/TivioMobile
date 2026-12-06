@@ -11,6 +11,7 @@ import com.nuvio.app.features.shuffle.EpisodeShuffleRepository
 import com.nuvio.app.features.shuffle.ShuffleSurface
 import com.nuvio.app.features.shuffle.watchedShuffleEpisodes
 import com.nuvio.app.features.shuffle.shuffleEpisodeProgress
+import com.nuvio.app.features.shuffle.shuffleCurrentEpisode
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +29,8 @@ import com.nuvio.app.features.p2p.P2pStreamingState
 import com.nuvio.app.features.player.skip.NextEpisodeInfo
 import com.nuvio.app.features.player.skip.PlayerNextEpisodeRules
 import com.nuvio.app.features.player.skip.SkipIntroRepository
+import com.nuvio.app.features.player.skip.skipLookupNeedsEpisodeList
+import com.nuvio.app.features.player.skip.skipLookupSeasonEpisode
 import com.nuvio.app.features.player.skip.segmentCategory
 import com.nuvio.app.features.player.skip.shouldAutoSkip
 import com.nuvio.app.features.player.skip.internalSkipAction
@@ -106,6 +109,14 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
             playerMeta = currentMeta
             playerMetaVideos = currentMeta.videos
         }
+    }
+
+    // Episodes with their own id (Tivio lists) may arrive with numbers from an older order of the
+    // list (progress entries, launch arguments): take the ones the episode has in the list now.
+    LaunchedEffect(playerMeta, activeVideoId) {
+        val (season, episode) = stableListEpisodeNumbers(playerMeta, activeVideoId) ?: return@LaunchedEffect
+        if (activeSeasonNumber != season) activeSeasonNumber = season
+        if (activeEpisodeNumber != episode) activeEpisodeNumber = episode
     }
 
     LaunchedEffect(currentStreamBingeGroup, currentStreamFilename, currentStreamInfoHash, parentMetaId) {
@@ -644,9 +655,20 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         }
     }
 
+    // Episodes with their own id (Tivio lists) are looked up by their aired numbers, which need the
+    // loaded list; null until then (and for episodes without aired numbers). Always null for others,
+    // so they never re-run the lookup when the list loads.
+    val ownEpisodeSkipNumbers = if (
+        skipLookupNeedsEpisodeList(parentMetaId, activeVideoId, activeSeasonNumber, activeEpisodeNumber)
+    ) {
+        skipLookupSeasonEpisode(parentMetaId, activeVideoId, activeSeasonNumber, activeEpisodeNumber, playerMeta)
+    } else {
+        null
+    }
+
     LaunchedEffect(
         activeVideoId, parentMetaId, parentMetaType, contentType, activeSeasonNumber, activeEpisodeNumber,
-        playerSettingsUiState.skipIntroEnabled, networkCondition,
+        playerSettingsUiState.skipIntroEnabled, networkCondition, ownEpisodeSkipNumbers,
     ) {
         skipIntervals = emptyList()
         apiSkipIntervals = emptyList()
@@ -689,6 +711,15 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
                     vid.startsWith("kitsu:") -> {
                         val kitsuId = vid.removePrefix("kitsu:").substringBefore(':')
                         SkipIntroRepository.getSkipIntervalsForKitsu(kitsuId = kitsuId, episode = episode, imdbId = imdbFromContent, imdbSeason = season, imdbEpisode = episode)
+                    }
+                    skipLookupNeedsEpisodeList(parentMetaId, vid, season, episode) -> {
+                        // Not the display numbers: no aired numbers (or no list yet) means no lookup.
+                        val (airedSeason, airedEpisode) = ownEpisodeSkipNumbers ?: return@withTimeoutOrNull null
+                        SkipIntroRepository.getSkipIntervals(
+                            imdbId = vid.substringBefore(':').takeIf { it.startsWith("tt") } ?: imdbFromContent,
+                            season = airedSeason,
+                            episode = airedEpisode,
+                        )
                     }
                     else -> SkipIntroRepository.getSkipIntervals(
                         imdbId = vid.substringBefore(':').takeIf { it.startsWith("tt") },
@@ -771,6 +802,7 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         shuffleSettings,
         profileId,
         parentMetaId,
+        activeVideoId,
         activeSeasonNumber,
         activeEpisodeNumber,
         watchProgressUiState.entries,
@@ -783,11 +815,15 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         val curSeason = activeSeasonNumber ?: return@LaunchedEffect
         val curEpisode = activeEpisodeNumber ?: return@LaunchedEffect
         val nextVideo = if (shuffleSettings.enabled) {
+            val stableIds = playerMeta?.usesStableEpisodeIds == true
             EpisodeShuffleRepository.shuffle.select(
                 profileId, parentMetaId, playerMetaVideos, shuffleSettings.includeWatched,
                 watchedShuffleEpisodes(parentMetaId, parentMetaType, playerMetaVideos, watchedUiState.watchedKeys),
-                shuffleEpisodeProgress(parentMetaId, watchProgressUiState.entries),
-                ShuffleSurface.PLAYBACK, current = curSeason to curEpisode,
+                shuffleEpisodeProgress(parentMetaId, watchProgressUiState.entries, playerMetaVideos, stableIds),
+                ShuffleSurface.PLAYBACK,
+                current = shuffleCurrentEpisode(
+                    parentMetaId, playerMetaVideos, stableIds, curSeason, curEpisode, activeVideoId,
+                ),
             )
         } else {
             EpisodeShuffleRepository.shuffle.clearSelection(profileId, parentMetaId, ShuffleSurface.PLAYBACK)
@@ -795,6 +831,8 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
                 videos = playerMetaVideos,
                 currentSeason = curSeason,
                 currentEpisode = curEpisode,
+                currentVideoId = activeVideoId,
+                episodeIdsAreStable = playerMeta?.usesStableEpisodeIds == true,
             )
         }
         val nextSeason = nextVideo?.season
@@ -955,6 +993,7 @@ internal fun PlayerScreenRuntime.tryRefreshExpiredLinkAfterError(message: String
     val type = contentType ?: parentMetaType
     val season = activeSeasonNumber
     val episode = activeEpisodeNumber
+    val pack = packEpisodeNumbers(currentVideoId, season, episode)
 
     errorMessage = null
     controlsVisible = !playerControlsLocked
@@ -1005,8 +1044,8 @@ internal fun PlayerScreenRuntime.tryRefreshExpiredLinkAfterError(message: String
             val stream = when (
                 val resolved = DirectDebridPlaybackResolver.resolveToPlayableStream(
                     stream = unresolved,
-                    season = season,
-                    episode = episode,
+                    season = pack.season,
+                    episode = pack.episode,
                     forceRefresh = true,
                 )
             ) {

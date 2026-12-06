@@ -3,7 +3,13 @@ package com.nuvio.app.features.watching.sync
 import co.touchlab.kermit.Logger
 import com.nuvio.app.features.addons.RawHttpResponse
 import com.nuvio.app.features.addons.httpRequestRaw
+import com.nuvio.app.features.details.TivioListLoad
 import com.nuvio.app.features.tmdb.TmdbService
+import com.nuvio.app.features.tracking.TivioTrackerEpisode
+import com.nuvio.app.features.tracking.isTivioListCandidateId
+import com.nuvio.app.features.tracking.loadTivioEpisodeListFor
+import com.nuvio.app.features.tracking.loadTivioListState
+import com.nuvio.app.features.tracking.tivioTrackerEpisodeFor
 import com.nuvio.app.features.tracking.TrackingProviderId
 import com.nuvio.app.features.tracking.TrackingWatchedProvider
 import com.nuvio.app.features.trakt.TraktAuthRepository
@@ -15,12 +21,15 @@ import com.nuvio.app.features.trakt.TraktWatchedShowSnapshotRepository
 import com.nuvio.app.features.trakt.TraktWatchedSnapshotIds
 import com.nuvio.app.features.watched.WatchedItem
 import com.nuvio.app.features.watched.normalizeWatchedMarkedAtEpochMs
+import com.nuvio.app.features.watching.domain.stableEpisodeId
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -29,6 +38,7 @@ import kotlinx.serialization.json.Json
 private const val BASE_URL = "https://api.trakt.tv"
 private const val WATCHED_PAGE_LIMIT = 250
 private const val WATCHED_MAX_PAGES = 1_000
+private const val TIVIO_LIST_LOAD_CONCURRENCY = 6
 
 private val platformTraktWatchedHttpEngine = TraktWatchedHttpEngine { url, headers, maxResponseBodyBytes ->
     httpRequestRaw(
@@ -53,6 +63,13 @@ object TraktWatchedSyncAdapter : TrackingWatchedProvider {
     private val extraWatchedKeysLock = SynchronizedObject()
     private val extraWatchedKeysByProfile = mutableMapOf<Int, Set<String>>()
 
+    /**
+     * Per profile, the last projection of each show that has a Tivio list (by the id its list is
+     * loaded for), kept for pulls during which that list fails to load.
+     */
+    private val tivioShowCandidatesByProfile =
+        mutableMapOf<Int, Map<String, List<TraktWatchedProjectionCandidate>>>()
+
     // ── pull ────────────────────────────────────────────────────────────
     override suspend fun pull(
         profileId: Int,
@@ -60,6 +77,7 @@ object TraktWatchedSyncAdapter : TrackingWatchedProvider {
     ): List<WatchedItem> {
         val headers = TraktAuthRepository.authorizedHeaders() ?: run {
             setExtraWatchedKeys(profileId, emptySet())
+            synchronized(extraWatchedKeysLock) { tivioShowCandidatesByProfile.remove(profileId) }
             return emptyList()
         }
 
@@ -92,36 +110,88 @@ object TraktWatchedSyncAdapter : TrackingWatchedProvider {
         val ambiguousShowIds = ambiguousTraktWatchedShowIds(
             showItemsWithIds.map { (_, contentIds) -> contentIds },
         )
-        showItemsWithIds.forEach { (item, contentIds) ->
+        val safeShowItems = showItemsWithIds.map { (item, contentIds) ->
+            item to contentIds.filterNot(ambiguousShowIds::contains)
+        }
+        val tivioListsByShowId = loadTivioLists(safeShowItems.map { (_, contentIds) -> contentIds })
+        val previousTivioShows = synchronized(extraWatchedKeysLock) {
+            tivioShowCandidatesByProfile[profileId].orEmpty()
+        }
+        val tivioShows = mutableMapOf<String, List<TraktWatchedProjectionCandidate>>()
+        safeShowItems.forEach { (item, safeContentIds) ->
             val show = item.show ?: return@forEach
-            val safeContentIds = contentIds.filterNot(ambiguousShowIds::contains)
             val showId = safeContentIds.firstOrNull() ?: return@forEach
             val showName = show.title ?: showId
+            val tivioListId = tivioListShowId(safeContentIds)
+            val listLoad = tivioListId?.let(tivioListsByShowId::get) ?: TivioListLoad.NoList
+            val showCandidates = mutableListOf<TraktWatchedProjectionCandidate>()
 
             item.seasons.orEmpty().forEach seasonLoop@{ season ->
                 val seasonNumber = season.number ?: return@seasonLoop
                 season.episodes.orEmpty().forEach episodeLoop@{ episode ->
                     val episodeNumber = episode.number ?: return@episodeLoop
                     if ((episode.plays ?: 1) <= 0) return@episodeLoop
-                    candidates += TraktWatchedProjectionCandidate(
-                        item = WatchedItem(
-                            id = showId,
-                            type = "series",
-                            name = showName,
-                            season = seasonNumber,
-                            episode = episodeNumber,
-                            markedAtEpochMs = rankedTimestamp(episode.lastWatchedAt ?: item.lastWatchedAt),
-                        ),
+                    val traktItem = WatchedItem(
+                        id = showId,
+                        type = "series",
+                        name = showName,
+                        season = seasonNumber,
+                        episode = episodeNumber,
+                        markedAtEpochMs = rankedTimestamp(episode.lastWatchedAt ?: item.lastWatchedAt),
+                    )
+                    showCandidates += TraktWatchedProjectionCandidate(
+                        item = traktItem,
                         contentIds = safeContentIds,
+                        trackerSeason = seasonNumber,
+                        trackerEpisode = episodeNumber,
                     )
                 }
             }
+
+            // Tivio lists: Trakt's aired numbers name another episode there, so the marks move onto
+            // the Tivio episodes (own ids); while the list fails, the last such projection is kept.
+            val previous = tivioListId?.let(previousTivioShows::get)
+            if (listLoad is TivioListLoad.Failed) {
+                log.w {
+                    "Tivio list of $tivioListId failed to load (${listLoad.reason}); " +
+                        "kept ${previous?.size ?: 0} earlier watched mark(s) instead of ${showCandidates.size} from Trakt"
+                }
+            }
+            val projected = projectTraktShowOnTivio(showCandidates, listLoad, previous)
+            val keepForNextPull = listLoad is TivioListLoad.Loaded || (listLoad is TivioListLoad.Failed && previous != null)
+            if (tivioListId != null && keepForNextPull) {
+                tivioShows[tivioListId] = projected
+            }
+            candidates += projected
         }
 
         val projection = buildTraktWatchedProjection(candidates)
         setExtraWatchedKeys(profileId, projection.extraWatchedKeys)
+        synchronized(extraWatchedKeysLock) { tivioShowCandidatesByProfile[profileId] = tivioShows }
         return projection.items
     }
+
+    /**
+     * How the Tivio episode lists of the watched shows loaded, by the id they were loaded for.
+     * Lists come from the meta cache when they are there.
+     */
+    private suspend fun loadTivioLists(contentIdsByShow: List<List<String>>): Map<String, TivioListLoad> {
+        val showIds = contentIdsByShow.mapNotNull { contentIds -> tivioListShowId(contentIds) }.distinct()
+        if (showIds.isEmpty()) return emptyMap()
+        val semaphore = Semaphore(TIVIO_LIST_LOAD_CONCURRENCY)
+        return coroutineScope {
+            showIds
+                .map { showId ->
+                    async { showId to semaphore.withPermit { loadTivioListState(showId) } }
+                }
+                .associate { deferred -> deferred.await() }
+        }
+    }
+
+    /** The id a show's Tivio list is asked for: its IMDb id, else its TVDB id. */
+    private fun tivioListShowId(contentIds: List<String>): String? =
+        contentIds.firstOrNull { it.startsWith("tt") }
+            ?: contentIds.firstOrNull { isTivioListCandidateId(it) }
 
     override suspend fun pullExtraWatchedKeys(profileId: Int): Set<String> =
         synchronized(extraWatchedKeysLock) { extraWatchedKeysByProfile[profileId].orEmpty() }
@@ -165,9 +235,45 @@ object TraktWatchedSyncAdapter : TrackingWatchedProvider {
 
         val movies = mutableListOf<TraktHistoryMovieRequestDto>()
         val shows = mutableListOf<TraktHistoryShowRequestDto>()
+        val episodes = mutableListOf<TraktHistoryEpisodeByIdsRequestDto>()
+        val tivioSentByTvdbId = mutableListOf<TivioHistoryEpisode>()
+        val tivioSkipped = mutableListOf<WatchedItem>()
 
         for (item in items) {
             if (!item.shouldSyncToTraktHistory()) continue
+            val watchedAt = if (item.markedAtEpochMs > 0) epochMsToIso(item.markedAtEpochMs) else null
+
+            // Tivio lists: by the episode's TVDB id, else by its aired numbers; never by the
+            // display numbers, and without the number remapping retry below.
+            val tivioEpisode = item.tivioTrackerEpisode()
+            if (tivioEpisode != null) {
+                val tvdbId = tivioEpisode.traktTvdbId()
+                val airedSeason = tivioEpisode.airedSeason
+                val airedEpisode = tivioEpisode.airedEpisode
+                if (tvdbId != null) {
+                    episodes += TraktHistoryEpisodeByIdsRequestDto(
+                        ids = TraktSyncIdsDto(tvdb = tvdbId),
+                        watchedAt = watchedAt,
+                    )
+                    tivioSentByTvdbId += TivioHistoryEpisode(item, tivioEpisode, watchedAt)
+                } else if (airedSeason != null && airedEpisode != null) {
+                    val ids = resolveHistoryIds(item)
+                    if (ids == null) {
+                        tivioSkipped += item
+                        continue
+                    }
+                    shows.addHistoryEpisode(
+                        item = item,
+                        ids = ids,
+                        season = airedSeason,
+                        number = airedEpisode,
+                        watchedAt = watchedAt,
+                    )
+                } else {
+                    tivioSkipped += item
+                }
+                continue
+            }
 
             val ids = resolveHistoryIds(item) ?: continue
             val normalizedType = item.type.trim().lowercase()
@@ -177,61 +283,28 @@ object TraktWatchedSyncAdapter : TrackingWatchedProvider {
                     title = item.name.takeIf { it.isNotBlank() },
                     year = parseYear(item.releaseInfo),
                     ids = ids,
-                    watchedAt = if (item.markedAtEpochMs > 0) epochMsToIso(item.markedAtEpochMs) else null,
+                    watchedAt = watchedAt,
                 )
             } else if (item.season != null && item.episode != null) {
                 // Episode-level mark → attach to show with specific season/episode
-                val existing = shows.firstOrNull { it.ids == ids }
-                if (existing != null) {
-                    // Append episode to existing show entry
-                    val seasonDto = existing.seasons?.firstOrNull { it.number == item.season }
-                    if (seasonDto != null) {
-                        (seasonDto.episodes as? MutableList)?.add(
-                            TraktHistoryEpisodeRequestDto(
-                                number = item.episode,
-                                watchedAt = if (item.markedAtEpochMs > 0) epochMsToIso(item.markedAtEpochMs) else null,
-                            ),
-                        )
-                    } else {
-                        (existing.seasons as? MutableList)?.add(
-                            TraktHistorySeasonRequestDto(
-                                number = item.season,
-                                episodes = mutableListOf(
-                                    TraktHistoryEpisodeRequestDto(
-                                        number = item.episode,
-                                        watchedAt = if (item.markedAtEpochMs > 0) epochMsToIso(item.markedAtEpochMs) else null,
-                                    ),
-                                ),
-                            ),
-                        )
-                    }
-                } else {
-                    shows += TraktHistoryShowRequestDto(
-                        title = item.name.takeIf { it.isNotBlank() },
-                        year = parseYear(item.releaseInfo),
-                        ids = ids,
-                        seasons = mutableListOf(
-                            TraktHistorySeasonRequestDto(
-                                number = item.season,
-                                episodes = mutableListOf(
-                                    TraktHistoryEpisodeRequestDto(
-                                        number = item.episode,
-                                        watchedAt = if (item.markedAtEpochMs > 0) epochMsToIso(item.markedAtEpochMs) else null,
-                                    ),
-                                ),
-                            ),
-                        ),
-                    )
-                }
+                shows.addHistoryEpisode(
+                    item = item,
+                    ids = ids,
+                    season = item.season,
+                    number = item.episode,
+                    watchedAt = watchedAt,
+                )
             }
         }
+        logSkippedTivioEpisodes(action = "add", items = tivioSkipped, reason = "no TVDB id or aired numbers")
 
-        if (movies.isEmpty() && shows.isEmpty()) return
+        if (movies.isEmpty() && shows.isEmpty() && episodes.isEmpty()) return
 
         val body = json.encodeToString(
             TraktHistoryAddRequestDto(
                 movies = movies.takeIf { it.isNotEmpty() },
                 shows = shows.takeIf { it.isNotEmpty() },
+                episodes = episodes.takeIf { it.isNotEmpty() },
             ),
         )
 
@@ -250,6 +323,12 @@ object TraktWatchedSyncAdapter : TrackingWatchedProvider {
         val responseBody = response?.body?.takeIf { it.isNotBlank() }?.let { payload ->
             runCatching { json.decodeFromString<TraktHistoryAddResponseDto>(payload) }.getOrNull()
         }
+        retryTivioEpisodesNotFoundByTvdbId(
+            headers = headers,
+            sent = tivioSentByTvdbId,
+            notFound = responseBody?.notFound,
+            remove = false,
+        )
         val shouldRetryRemap = shows.isNotEmpty() && (
             response == null ||
                 response.status !in 200..299 ||
@@ -259,14 +338,133 @@ object TraktWatchedSyncAdapter : TrackingWatchedProvider {
         if (shouldRetryRemap) {
             val episodeItems = items.filter {
                 it.season != null && it.episode != null &&
-                    it.type.trim().lowercase() !in listOf("movie", "film")
+                    it.type.trim().lowercase() !in listOf("movie", "film") &&
+                    it.tivioEpisodeId() == null
             }
             if (episodeItems.isNotEmpty()) {
                 retryWithRemappedEpisodes(headers, episodeItems)
             }
         }
-        if (shows.isNotEmpty()) {
+        if (shows.isNotEmpty() || episodes.isNotEmpty()) {
             TraktWatchedShowSnapshotRepository.clear()
+        }
+    }
+
+    /** Adds one episode to the show entry with [ids], creating the show or season as needed. */
+    private fun MutableList<TraktHistoryShowRequestDto>.addHistoryEpisode(
+        item: WatchedItem,
+        ids: TraktSyncIdsDto,
+        season: Int,
+        number: Int,
+        watchedAt: String?,
+    ) {
+        val episode = TraktHistoryEpisodeRequestDto(number = number, watchedAt = watchedAt)
+        val showIndex = indexOfFirst { it.ids == ids }
+        if (showIndex < 0) {
+            add(
+                TraktHistoryShowRequestDto(
+                    title = item.name.takeIf { it.isNotBlank() },
+                    year = parseYear(item.releaseInfo),
+                    ids = ids,
+                    seasons = listOf(TraktHistorySeasonRequestDto(number = season, episodes = listOf(episode))),
+                ),
+            )
+            return
+        }
+        val show = this[showIndex]
+        val seasons = show.seasons.orEmpty()
+        val seasonIndex = seasons.indexOfFirst { it.number == season }
+        this[showIndex] = show.copy(
+            seasons = if (seasonIndex < 0) {
+                seasons + TraktHistorySeasonRequestDto(number = season, episodes = listOf(episode))
+            } else {
+                seasons.mapIndexed { index, seasonDto ->
+                    if (index == seasonIndex) seasonDto.copy(episodes = seasonDto.episodes.orEmpty() + episode) else seasonDto
+                }
+            },
+        )
+    }
+
+    /**
+     * How Trakt can find this mark's episode when it belongs to a Tivio list (own episode id),
+     * else null. Unresolvable Tivio episodes come back with nothing to send.
+     */
+    private suspend fun WatchedItem.tivioTrackerEpisode(): TivioTrackerEpisode? {
+        val episodeId = tivioEpisodeId() ?: return null
+        return tivioTrackerEpisodeFor(loadTivioEpisodeListFor(id, episodeId), episodeId)
+    }
+
+    private fun TivioTrackerEpisode.traktTvdbId(): Int? =
+        tvdbId?.takeIf { it in 1L..Int.MAX_VALUE.toLong() }?.toInt()
+
+    /** Logs Tivio episodes left out of a Trakt history [action]: count and episode ids, no URLs. */
+    private fun logSkippedTivioEpisodes(action: String, items: List<WatchedItem>, reason: String) {
+        if (items.isEmpty()) return
+        log.w {
+            "Skipped ${items.size} Tivio episode(s) on Trakt history $action ($reason): " +
+                items.joinToString { item -> item.videoId ?: item.id }
+        }
+    }
+
+    /**
+     * Sends again, by the show and the aired numbers, the Tivio episodes Trakt did not find by
+     * their TVDB id (`not_found.episodes`). Those without aired numbers are only logged.
+     */
+    private suspend fun retryTivioEpisodesNotFoundByTvdbId(
+        headers: Map<String, String>,
+        sent: List<TivioHistoryEpisode>,
+        notFound: TraktHistoryNotFoundDto?,
+        remove: Boolean,
+    ) {
+        val notFoundTvdbIds = notFound?.episodes.orEmpty()
+            .mapNotNullTo(mutableSetOf()) { episode -> episode.ids?.tvdb?.toLong() }
+        val missing = tivioEpisodesNotFoundByTvdbId(sent, notFoundTvdbIds)
+        if (missing.isEmpty()) return
+        val action = if (remove) "remove" else "add"
+        val shows = mutableListOf<TraktHistoryShowRequestDto>()
+        val unresolved = mutableListOf<WatchedItem>()
+        for (entry in missing) {
+            val season = entry.episode.airedSeason
+            val number = entry.episode.airedEpisode
+            val ids = if (season != null && number != null) resolveHistoryIds(entry.item) else null
+            if (season == null || number == null || ids == null) {
+                unresolved += entry.item
+                continue
+            }
+            shows.addHistoryEpisode(
+                item = entry.item,
+                ids = ids,
+                season = season,
+                number = number,
+                watchedAt = if (remove) null else entry.watchedAt,
+            )
+        }
+        logSkippedTivioEpisodes(action = action, items = unresolved, reason = "TVDB id not found, no aired numbers")
+        if (shows.isEmpty()) return
+        log.i {
+            "Retrying ${missing.size - unresolved.size} Tivio episode(s) on Trakt history $action by aired numbers: " +
+                missing.filterNot { entry -> entry.item in unresolved }
+                    .joinToString { entry -> entry.item.videoId ?: entry.item.id }
+        }
+        val body = if (remove) {
+            json.encodeToString(TraktHistoryRemoveRequestDto(shows = shows))
+        } else {
+            json.encodeToString(TraktHistoryAddRequestDto(shows = shows))
+        }
+        runCatching {
+            httpRequestRaw(
+                method = "POST",
+                url = if (remove) "$BASE_URL/sync/history/remove" else "$BASE_URL/sync/history",
+                body = body,
+                headers = jsonHeaders(headers),
+            )
+        }.onFailure { e ->
+            if (e is CancellationException) throw e
+            log.w { "Failed to $action Tivio episodes on Trakt by aired numbers: ${e.message}" }
+        }.getOrNull()?.let { response ->
+            if (response.status !in 200..299) {
+                log.w { "Trakt history $action of Tivio episodes by aired numbers failed: HTTP ${response.status}" }
+            }
         }
     }
 
@@ -364,9 +562,44 @@ object TraktWatchedSyncAdapter : TrackingWatchedProvider {
 
         val movies = mutableListOf<TraktHistoryMovieRequestDto>()
         val shows = mutableListOf<TraktHistoryShowRequestDto>()
+        val episodes = mutableListOf<TraktHistoryEpisodeByIdsRequestDto>()
+        val tivioSentByTvdbId = mutableListOf<TivioHistoryEpisode>()
+        val tivioSkipped = mutableListOf<WatchedItem>()
 
         for (item in items) {
             if (!item.shouldSyncToTraktHistory()) continue
+
+            // Tivio lists: by the episode's TVDB id, else by its aired numbers (see push).
+            val tivioEpisode = item.tivioTrackerEpisode()
+            if (tivioEpisode != null) {
+                val tvdbId = tivioEpisode.traktTvdbId()
+                val airedSeason = tivioEpisode.airedSeason
+                val airedEpisode = tivioEpisode.airedEpisode
+                if (tvdbId != null) {
+                    episodes += TraktHistoryEpisodeByIdsRequestDto(ids = TraktSyncIdsDto(tvdb = tvdbId))
+                    tivioSentByTvdbId += TivioHistoryEpisode(item, tivioEpisode, watchedAt = null)
+                } else if (airedSeason != null && airedEpisode != null) {
+                    val ids = resolveHistoryIds(item)
+                    if (ids == null) {
+                        tivioSkipped += item
+                        continue
+                    }
+                    shows += TraktHistoryShowRequestDto(
+                        title = item.name.takeIf { it.isNotBlank() },
+                        year = parseYear(item.releaseInfo),
+                        ids = ids,
+                        seasons = listOf(
+                            TraktHistorySeasonRequestDto(
+                                number = airedSeason,
+                                episodes = listOf(TraktHistoryEpisodeRequestDto(number = airedEpisode)),
+                            ),
+                        ),
+                    )
+                } else {
+                    tivioSkipped += item
+                }
+                continue
+            }
 
             val ids = resolveHistoryIds(item) ?: continue
             val normalizedType = item.type.trim().lowercase()
@@ -393,13 +626,15 @@ object TraktWatchedSyncAdapter : TrackingWatchedProvider {
                 )
             }
         }
+        logSkippedTivioEpisodes(action = "remove", items = tivioSkipped, reason = "no TVDB id or aired numbers")
 
-        if (movies.isEmpty() && shows.isEmpty()) return
+        if (movies.isEmpty() && shows.isEmpty() && episodes.isEmpty()) return
 
         val body = json.encodeToString(
             TraktHistoryRemoveRequestDto(
                 movies = movies.takeIf { it.isNotEmpty() },
                 shows = shows.takeIf { it.isNotEmpty() },
+                episodes = episodes.takeIf { it.isNotEmpty() },
             ),
         )
 
@@ -417,11 +652,18 @@ object TraktWatchedSyncAdapter : TrackingWatchedProvider {
 
         val episodeItems = items.filter {
             it.season != null && it.episode != null &&
-                it.type.trim().lowercase() !in listOf("movie", "film")
+                it.type.trim().lowercase() !in listOf("movie", "film") &&
+                it.tivioEpisodeId() == null
         }
         val responseBody = response?.body?.takeIf { it.isNotBlank() }?.let { payload ->
             runCatching { json.decodeFromString<TraktHistoryRemoveResponseDto>(payload) }.getOrNull()
         }
+        retryTivioEpisodesNotFoundByTvdbId(
+            headers = headers,
+            sent = tivioSentByTvdbId,
+            notFound = responseBody?.notFound,
+            remove = true,
+        )
         val shouldRetryRemap = episodeItems.isNotEmpty() && (
             response == null ||
                 response.status !in 200..299 ||
@@ -431,7 +673,7 @@ object TraktWatchedSyncAdapter : TrackingWatchedProvider {
         if (shouldRetryRemap) {
             retryDeleteWithRemappedEpisodes(headers, episodeItems)
         }
-        if (shows.isNotEmpty()) {
+        if (shows.isNotEmpty() || episodes.isNotEmpty()) {
             TraktWatchedShowSnapshotRepository.clear()
         }
     }
@@ -646,6 +888,28 @@ object TraktWatchedSyncAdapter : TrackingWatchedProvider {
     private fun Int.pad4(): String = "$this".padStart(4, '0')
 }
 
+/** A Tivio episode sent to Trakt history by its TVDB id, kept for a retry by aired numbers. */
+internal data class TivioHistoryEpisode(
+    val item: WatchedItem,
+    val episode: TivioTrackerEpisode,
+    val watchedAt: String?,
+)
+
+/** The sent Tivio episodes whose TVDB id Trakt reported in `not_found.episodes`. */
+internal fun tivioEpisodesNotFoundByTvdbId(
+    sent: List<TivioHistoryEpisode>,
+    notFoundTvdbIds: Set<Long>,
+): List<TivioHistoryEpisode> {
+    if (notFoundTvdbIds.isEmpty()) return emptyList()
+    return sent.filter { entry -> entry.episode.tvdbId in notFoundTvdbIds }
+}
+
+/** The own id of this mark's episode when it belongs to a Tivio list, else null. */
+internal fun WatchedItem.tivioEpisodeId(): String? {
+    if (type.trim().lowercase() in listOf("movie", "film")) return null
+    return stableEpisodeId(id, season, episode, videoId)
+}
+
 internal fun WatchedItem.shouldSyncToTraktHistory(): Boolean {
     val normalizedType = type.trim().lowercase()
     return normalizedType == "movie" ||
@@ -684,6 +948,7 @@ private data class TraktSyncIdsDto(
 private data class TraktHistoryAddRequestDto(
     @SerialName("movies") val movies: List<TraktHistoryMovieRequestDto>? = null,
     @SerialName("shows") val shows: List<TraktHistoryShowRequestDto>? = null,
+    @SerialName("episodes") val episodes: List<TraktHistoryEpisodeByIdsRequestDto>? = null,
 )
 
 @Serializable
@@ -742,6 +1007,13 @@ private data class TraktHistoryEpisodeRequestDto(
     @SerialName("watched_at") val watchedAt: String? = null,
 )
 
+/** An episode Trakt finds by its ids alone (Tivio lists: the TVDB id). */
+@Serializable
+private data class TraktHistoryEpisodeByIdsRequestDto(
+    @SerialName("ids") val ids: TraktSyncIdsDto,
+    @SerialName("watched_at") val watchedAt: String? = null,
+)
+
 @Serializable
 private data class TraktSyncEpisodeDto(
     @SerialName("season") val season: Int? = null,
@@ -755,4 +1027,5 @@ private data class TraktSyncEpisodeDto(
 private data class TraktHistoryRemoveRequestDto(
     @SerialName("movies") val movies: List<TraktHistoryMovieRequestDto>? = null,
     @SerialName("shows") val shows: List<TraktHistoryShowRequestDto>? = null,
+    @SerialName("episodes") val episodes: List<TraktHistoryEpisodeByIdsRequestDto>? = null,
 )

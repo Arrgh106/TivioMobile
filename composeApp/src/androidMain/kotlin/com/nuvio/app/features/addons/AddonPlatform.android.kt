@@ -7,6 +7,12 @@ import com.nuvio.app.core.network.API_RESPONSE_MAX_BYTES
 import com.nuvio.app.core.network.IPv4FirstDns
 import com.nuvio.app.core.network.NetworkErrorInterceptor
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
@@ -20,6 +26,7 @@ import okhttp3.Cache
 import okhttp3.ResponseBody
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Call
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.Proxy
@@ -203,16 +210,47 @@ private suspend fun executeTextRequest(
         builder.method(normalizedMethod, null)
     }.build()
 
-    AddonHttpClientProvider.get().newCall(request).execute().use { response ->
-        val payload = readResponseBody(response.body)
-        if (!response.isSuccessful) {
-            error(runBlocking { getString(Res.string.network_request_failed_http, response.code) })
+    val call = AddonHttpClientProvider.get().newCall(request)
+    val canceller = cancelOnCancellation(call)
+    try {
+        call.execute().use { response ->
+            val payload = readResponseBody(response.body)
+            if (!response.isSuccessful) {
+                error(runBlocking { getString(Res.string.network_request_failed_http, response.code) })
+            }
+            if (payload.isBlank()) {
+                throw IllegalStateException(runBlocking { getString(Res.string.network_empty_response_body) })
+            }
+            payload
         }
-        if (payload.isBlank()) {
-            throw IllegalStateException(runBlocking { getString(Res.string.network_empty_response_body) })
-        }
-        payload
+    } catch (error: IOException) {
+        throw cancellationOf(call, error)
+    } finally {
+        canceller.cancel()
     }
+}
+
+/**
+ * A blocking OkHttp call ignores coroutine cancellation: cancel it as soon as the caller gives up
+ * (e.g. a timeout), so the waiting caller can move on at once.
+ */
+private fun CoroutineScope.cancelOnCancellation(call: Call): Job =
+    launch(start = CoroutineStart.UNDISPATCHED) {
+        try {
+            awaitCancellation()
+        } finally {
+            call.cancel()
+        }
+    }
+
+/**
+ * The failure to throw for [error] from [call]: a call cancelled because the caller gave up must end
+ * as that cancellation (so `withTimeoutOrNull` returns null), not as an I/O error.
+ */
+private suspend fun cancellationOf(call: Call, error: IOException): Exception {
+    if (!call.isCanceled()) return error
+    currentCoroutineContext().ensureActive()
+    return CancellationException("Cancelled HTTP request", error)
 }
 
 actual suspend fun httpGetText(url: String): String =
@@ -295,11 +333,7 @@ actual suspend fun httpRequestRaw(
         }
 
         val call = client.newCall(request)
-        val cancelHandle = coroutineContext[Job]?.invokeOnCompletion { cause ->
-            if (cause is CancellationException) {
-                call.cancel()
-            }
-        }
+        val canceller = cancelOnCancellation(call)
         try {
             call.execute().use { response ->
                 val contentType = response.body?.contentType()
@@ -323,9 +357,8 @@ actual suspend fun httpRequestRaw(
                 )
             }
         } catch (error: IOException) {
-            if (call.isCanceled()) throw CancellationException("Cancelled HTTP request", error)
-            throw error
+            throw cancellationOf(call, error)
         } finally {
-            cancelHandle?.dispose()
+            canceller.cancel()
         }
     }

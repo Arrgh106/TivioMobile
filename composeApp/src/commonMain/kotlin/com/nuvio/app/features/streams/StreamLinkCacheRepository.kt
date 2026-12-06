@@ -1,5 +1,6 @@
 package com.nuvio.app.features.streams
 
+import com.nuvio.app.features.watching.domain.stableEpisodeId
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -46,6 +47,10 @@ object StreamLinkCacheRepository {
         episode: Int? = null,
     ): String {
         val normalizedType = type.lowercase()
+        // An episode with its own id (Tivio lists) is that id, whatever its current numbers.
+        if (!parentMetaId.isNullOrBlank() && stableEpisodeId(parentMetaId.trim(), season, episode, videoId) != null) {
+            return "$normalizedType|$videoId"
+        }
         return if (!parentMetaId.isNullOrBlank() && season != null && episode != null) {
             "$normalizedType|${parentMetaId.trim()}|s$season|e$episode|$videoId"
         } else {

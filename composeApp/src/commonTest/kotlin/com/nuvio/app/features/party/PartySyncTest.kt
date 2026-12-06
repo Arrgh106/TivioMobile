@@ -224,6 +224,18 @@ class PartySyncTest {
     }
 
     @Test
+    fun mediaKeyUsesOwnEpisodeIdInsteadOfNumbers() {
+        val episode = PartyMedia(type = "series", metaId = "tt9", metaType = "series", videoId = "tt9:tvdb:100", season = 1, episode = 2)
+        val otherEpisode = episode.copy(videoId = "tt9:tvdb:200")
+
+        assertEquals("series|tt9|v|tt9:tvdb:100", episode.key)
+        assertEquals(episode.key, episode.copy(season = 3, episode = 4).key)
+        assertFalse(episode.key == otherEpisode.key)
+        assertEquals(episode.key, partyMediaKey("series", "tt9", 5, 6, "tt9:tvdb:100"))
+        assertEquals("series|tt9|1|2", episode.copy(videoId = "tt9:1:2").key)
+    }
+
+    @Test
     fun rewindingFallsBehindTheParty() {
         assertEquals(OwnSeek.Behind(50_000), PartySync.ownSeek(50_000, partyPositionMs = 60_000, behind = false))
         assertEquals(OwnSeek.Behind(55_000), PartySync.ownSeek(55_000, partyPositionMs = 60_000, behind = true))

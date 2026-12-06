@@ -89,7 +89,7 @@ import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
 internal val PlayerScreenRuntime.partyKey: String
-    get() = partyMediaKey(parentMetaType, parentMetaId, activeSeasonNumber, activeEpisodeNumber)
+    get() = partyMediaKey(parentMetaType, parentMetaId, activeSeasonNumber, activeEpisodeNumber, activeVideoId)
 
 internal val PlayerScreenRuntime.isPartySynced: Boolean
     get() = PartyRepository.state.value.party?.media?.key == partyKey

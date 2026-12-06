@@ -699,7 +699,20 @@ object TmdbMetadataService {
         settings: TmdbSettings,
     ): MetaDetails {
         if (!settings.enabled) return meta
+        if (meta.usesStableEpisodeIds) {
+            // Tivio's episode list follows the library's order: TMDB (aired order) must not touch
+            // it, and fills in only what the series header lacks.
+            val headerOnly = settings.copy(useEpisodes = false, useSeasonPosters = false)
+            return enrichMetaFor(meta, fallbackItemId, headerOnly).keepingTivioFields(meta)
+        }
+        return enrichMetaFor(meta, fallbackItemId, settings)
+    }
 
+    private suspend fun enrichMetaFor(
+        meta: MetaDetails,
+        fallbackItemId: String,
+        settings: TmdbSettings,
+    ): MetaDetails {
         val tmdbType = normalizeMetaType(meta.type)
         val tmdbId = TmdbService.ensureTmdbId(meta.id, tmdbType, fallbackImdbId = meta.imdbId)
             ?: TmdbService.ensureTmdbId(fallbackItemId, tmdbType, fallbackImdbId = meta.imdbId)
@@ -801,6 +814,25 @@ object TmdbMetadataService {
             collectionItems = enrichment.collectionItems,
             trailers = enrichment.trailers,
         )
+
+    /** TMDB values only where Tivio sent nothing; the episode list stays Tivio's. */
+    internal fun MetaDetails.keepingTivioFields(tivio: MetaDetails): MetaDetails {
+        fun String?.orTmdb(tmdb: String?) = this?.takeIf { it.isNotBlank() } ?: tmdb
+        return copy(
+            name = tivio.name.orTmdb(name) ?: name,
+            poster = tivio.poster.orTmdb(poster),
+            background = tivio.background.orTmdb(background),
+            logo = tivio.logo.orTmdb(logo),
+            description = tivio.description.orTmdb(description),
+            releaseInfo = tivio.releaseInfo.orTmdb(releaseInfo),
+            imdbRating = tivio.imdbRating.orTmdb(imdbRating),
+            runtime = tivio.runtime.orTmdb(runtime),
+            genres = tivio.genres.ifEmpty { genres },
+            seasonPosters = tivio.seasonPosters,
+            videos = tivio.videos,
+            tivioSeries = tivio.tivioSeries,
+        )
+    }
 
     internal fun applyEnrichment(
         meta: MetaDetails,

@@ -76,6 +76,9 @@ fun PlayerEpisodesPanel(
     watchedKeys: Set<String>,
     blurUnwatchedEpisodes: Boolean,
     episodeStreamsState: EpisodeStreamsPanelState,
+    /** The playing episode's id; with [episodeIdsAreStable] it marks the current row. */
+    currentVideoId: String? = null,
+    episodeIdsAreStable: Boolean = false,
     onSeasonSelected: (Int) -> Unit,
     onEpisodeSelected: (MetaVideo) -> Unit,
     onEpisodeStreamFilterSelected: (String?) -> Unit,
@@ -126,6 +129,8 @@ fun PlayerEpisodesPanel(
                     parentMetaId = parentMetaId,
                     currentSeason = currentSeason,
                     currentEpisode = currentEpisode,
+                    currentVideoId = currentVideoId,
+                    episodeIdsAreStable = episodeIdsAreStable,
                     progressByVideoId = progressByVideoId,
                     watchedKeys = watchedKeys,
                     blurUnwatchedEpisodes = blurUnwatchedEpisodes,
@@ -151,6 +156,8 @@ private fun EpisodesListPanelContent(
     parentMetaId: String,
     currentSeason: Int?,
     currentEpisode: Int?,
+    currentVideoId: String?,
+    episodeIdsAreStable: Boolean,
     progressByVideoId: Map<String, WatchProgressEntry>,
     watchedKeys: Set<String>,
     blurUnwatchedEpisodes: Boolean,
@@ -195,10 +202,12 @@ private fun EpisodesListPanelContent(
         }
     }
 
-    LaunchedEffect(selectedSeason, seasonEpisodes, currentSeason, currentEpisode) {
+    LaunchedEffect(selectedSeason, seasonEpisodes, currentSeason, currentEpisode, currentVideoId, episodeIdsAreStable) {
         if (seasonEpisodes.isEmpty()) return@LaunchedEffect
         val currentIndex = if (selectedSeason == currentSeason && currentEpisode != null) {
-            seasonEpisodes.indexOfFirst { it.season == currentSeason && it.episode == currentEpisode }
+            seasonEpisodes.indexOfFirst {
+                isCurrentPlayerEpisode(it, currentSeason, currentEpisode, currentVideoId, episodeIdsAreStable)
+            }
         } else {
             -1
         }
@@ -260,7 +269,9 @@ private fun EpisodesListPanelContent(
                     items = seasonEpisodes,
                     key = { index, episode -> "${episode.season}:${episode.episode}:${episode.id}#$index" },
                 ) { _, episode ->
-                    val isCurrent = episode.season == currentSeason && episode.episode == currentEpisode
+                    val isCurrent = isCurrentPlayerEpisode(
+                        episode, currentSeason, currentEpisode, currentVideoId, episodeIdsAreStable,
+                    )
                     val episodeVideoId = buildPlaybackVideoId(
                         parentMetaId = parentMetaId,
                         seasonNumber = episode.season,

@@ -1,6 +1,7 @@
 package com.nuvio.app.features.home
 
 import androidx.compose.animation.Crossfade
+import com.nuvio.app.features.watched.markKey
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.gestures.stopScroll
@@ -51,6 +52,7 @@ import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.details.MetaVideo
 import com.nuvio.app.features.details.SeriesPrimaryAction
 import com.nuvio.app.features.details.seriesPrimaryAction
+import com.nuvio.app.features.details.videoForAction
 import com.nuvio.app.features.home.components.HomeCatalogRowSection
 import com.nuvio.app.features.home.components.HomeContinueWatchingSection
 import com.nuvio.app.features.home.components.HomeEmptyStateCard
@@ -97,6 +99,7 @@ import com.nuvio.app.core.poster.withCustomPosterUrls
 import com.nuvio.app.features.watching.application.WatchingState
 import com.nuvio.app.features.watching.domain.WatchingContentRef
 import com.nuvio.app.features.watching.domain.isReleasedBy
+import com.nuvio.app.features.watching.domain.stableEpisodeId
 import com.nuvio.app.features.collection.CollectionRepository
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.home.components.HomeCollectionRowSection
@@ -668,10 +671,7 @@ fun HomeScreen(
             val cachedResolvedNextUpItems = completedSeriesCandidates.mapNotNull { candidate ->
                 val cached = cachedNextUpItems[candidate.content.id] ?: return@mapNotNull null
                 val item = cached.second
-                if (
-                    item.nextUpSeedSeasonNumber != candidate.seasonNumber ||
-                    item.nextUpSeedEpisodeNumber != candidate.episodeNumber
-                ) {
+                if (!cachedNextUpItemMatchesSeed(item, candidate)) {
                     return@mapNotNull null
                 }
                 if (!hasUsableHomeNextUpMetadata(item)) {
@@ -1357,6 +1357,7 @@ internal fun buildHomeNextUpSeedCandidates(
             seasonNumber = completed.seasonNumber,
             episodeNumber = completed.episodeNumber,
             markedAtEpochMs = completed.markedAtEpochMs,
+            videoId = completed.videoId,
         )
     }.sortedWith(
         compareByDescending<CompletedSeriesCandidate> { candidate -> candidate.markedAtEpochMs }
@@ -1380,6 +1381,27 @@ internal fun filterNextUpItemsByCurrentSeeds(
         item.nextUpSeedSeasonNumber == currentSeed.first &&
             item.nextUpSeedEpisodeNumber == currentSeed.second
     }
+
+/**
+ * Whether a cached next-up item was resolved from [candidate]'s seed and can be reused without
+ * resolving again. The cache knows its seed by numbers only, and an episode with its own id
+ * (Tivio lists) may have carried other numbers when it was watched, so such seeds always resolve
+ * again by id.
+ */
+internal fun cachedNextUpItemMatchesSeed(
+    item: ContinueWatchingItem,
+    candidate: CompletedSeriesCandidate,
+): Boolean {
+    val seedHasOwnId = stableEpisodeId(
+        candidate.content.id,
+        candidate.seasonNumber,
+        candidate.episodeNumber,
+        candidate.videoId,
+    ) != null
+    return !seedHasOwnId &&
+        item.nextUpSeedSeasonNumber == candidate.seasonNumber &&
+        item.nextUpSeedEpisodeNumber == candidate.episodeNumber
+}
 
 internal fun isHomeNextUpSeedSourceLoaded(
     providerOwnsCompletedHistory: Boolean,
@@ -1498,7 +1520,7 @@ private suspend fun resolveHomeNextUpCandidate(
     )
     val resolvedWatchedItems = watchedItems
     val resolvedWatchedKeys = resolvedWatchedItems.mapTo(linkedSetOf()) { item ->
-        watchedItemKey(item.type, item.id, item.season, item.episode)
+        item.markKey
     }
 
     if (!providerOwnsCompletedHistory) {
@@ -1506,7 +1528,7 @@ private suspend fun resolveHomeNextUpCandidate(
             meta = meta,
             todayIsoDate = todayIsoDate,
             isEpisodeWatched = { episode ->
-                watchedItemKey(meta.type, meta.id, episode.season, episode.episode) in resolvedWatchedKeys
+                watchedItemKey(meta.type, meta.id, episode.season, episode.episode, episode.id) in resolvedWatchedKeys
             },
             isEpisodeCompleted = { episode ->
                 val playbackId = meta.episodePlaybackId(episode)
@@ -1560,22 +1582,9 @@ private suspend fun resolveHomeNextUpCandidate(
     )
 }
 
-private fun MetaDetails.videoForSeriesAction(action: SeriesPrimaryAction): MetaVideo? {
-    if (action.seasonNumber != null && action.episodeNumber != null) {
-        videos.firstOrNull { video ->
-            video.season == action.seasonNumber &&
-                video.episode == action.episodeNumber
-        }?.let { return it }
-    }
-    return videos.firstOrNull { video ->
-        com.nuvio.app.features.watchprogress.buildPlaybackVideoId(
-            parentMetaId = id,
-            seasonNumber = video.season,
-            episodeNumber = video.episode,
-            fallbackVideoId = video.id,
-        ) == action.videoId || video.id == action.videoId
-    }
-}
+private fun MetaDetails.videoForSeriesAction(action: SeriesPrimaryAction): MetaVideo? =
+    videoForAction(action.videoId, action.seasonNumber, action.episodeNumber)
+        ?: videos.firstOrNull { video -> video.id == action.videoId }
 
 private fun shouldTreatAsActiveInProgressForNextUpSuppression(
     progress: WatchProgressEntry,
@@ -1736,6 +1745,8 @@ internal data class CompletedSeriesCandidate(
     val seasonNumber: Int,
     val episodeNumber: Int,
     val markedAtEpochMs: Long,
+    /** The episode's own id (Tivio lists), when it has one. */
+    val videoId: String? = null,
 )
 
 private data class HomeContinueWatchingCandidate(
@@ -1862,23 +1873,26 @@ internal fun buildHomeInProgressCacheSnapshot(
     }
 }
 
-internal fun CompletedSeriesCandidate.toContinueWatchingSeed(meta: com.nuvio.app.features.details.MetaDetails) =
-    WatchProgressEntry(
+internal fun CompletedSeriesCandidate.toContinueWatchingSeed(meta: com.nuvio.app.features.details.MetaDetails): WatchProgressEntry {
+    // An episode with its own id keeps it and takes its numbers from the current list.
+    val ownEpisode = videoId?.let { id -> meta.videos.firstOrNull { it.id == id } }
+    return WatchProgressEntry(
         contentType = content.type,
         parentMetaId = content.id,
         parentMetaType = content.type,
-        videoId = "${content.id}:${seasonNumber}:${episodeNumber}",
+        videoId = videoId ?: "${content.id}:${seasonNumber}:${episodeNumber}",
         title = meta.name,
         logo = meta.logo,
         poster = meta.poster,
         background = meta.background,
-        seasonNumber = seasonNumber,
-        episodeNumber = episodeNumber,
+        seasonNumber = ownEpisode?.season ?: seasonNumber,
+        episodeNumber = ownEpisode?.episode ?: episodeNumber,
         lastPositionMs = 0L,
         durationMs = 0L,
         lastUpdatedEpochMs = markedAtEpochMs,
         isCompleted = true,
     )
+}
 
 private fun ContinueWatchingItem.shouldDisplayInContinueWatching(): Boolean =
     isNextUp || progressFraction < 0.995f

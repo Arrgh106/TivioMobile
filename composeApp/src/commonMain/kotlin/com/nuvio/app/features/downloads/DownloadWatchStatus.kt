@@ -32,6 +32,7 @@ internal fun DownloadItem.watchStatus(progressState: WatchProgressUiState): Down
             type = parentMetaType,
             season = seasonNumber,
             episode = episodeNumber,
+            videoId = videoId,
         ),
     )
 }

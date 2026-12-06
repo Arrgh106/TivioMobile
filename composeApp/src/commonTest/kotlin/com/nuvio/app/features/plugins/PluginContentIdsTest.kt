@@ -42,6 +42,30 @@ class PluginContentIdsTest {
     }
 
     @Test
+    fun `tivio episode id gives the series id`() {
+        assertEquals(
+            "tt0118480",
+            pluginContentId(
+                videoId = "tt0118480:tvdb:85752",
+                season = 1,
+                episode = 3,
+            ),
+        )
+    }
+
+    @Test
+    fun `tivio episode id of a tvdb series gives the series id`() {
+        assertEquals(
+            "tvdb:72449",
+            pluginContentId(
+                videoId = "tvdb:72449:tvdb:85752",
+                season = 1,
+                episode = 3,
+            ),
+        )
+    }
+
+    @Test
     fun `slash prefixed tmdb id keeps base content id`() {
         assertEquals(
             "999",

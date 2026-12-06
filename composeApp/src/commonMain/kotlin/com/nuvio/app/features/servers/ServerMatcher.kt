@@ -3,10 +3,14 @@ package com.nuvio.app.features.servers
 import co.touchlab.kermit.Logger
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.MetaDetailsRepository
+import com.nuvio.app.features.details.MetaVideo
+import com.nuvio.app.features.details.outsideSeasonEpisode
+import com.nuvio.app.features.details.videoById
 import com.nuvio.app.features.tmdb.TmdbMetadataService
 import com.nuvio.app.features.tmdb.TmdbService
 import com.nuvio.app.features.tracking.TrackingExternalIds
 import com.nuvio.app.features.tracking.parseTrackingExternalIds
+import com.nuvio.app.features.watching.domain.stableEpisodeId
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CancellationException
@@ -83,6 +87,15 @@ internal class ServerMatcher(
         }
         val request = MatchRequest(kind, parentId, ids, name = title?.name, year = title?.year)
         if (kind == ServerMediaKind.MOVIE) return request
+        if (stableEpisodeId(parentId, season, episode, videoId) != null) {
+            // A Tivio episode is found by its own id in its list; servers know it by its aired
+            // numbers. Without the list or those numbers it is not looked up: the given numbers
+            // may be display numbers in another order.
+            val list = meta?.takeIf { it.usesStableEpisodeIds } ?: return null
+            val video = list.videoById(videoId) ?: return null
+            val (outsideSeason, outsideEpisode) = list.outsideSeasonEpisode(video) ?: return null
+            return request.copy(season = outsideSeason, episode = outsideEpisode)
+        }
         val position = parts.drop(parentSize).map { it.toIntOrNull() }.takeIf { it.size == 2 }
         val requestedSeason = season ?: position?.get(0) ?: return null
         val requestedEpisode = episode ?: position?.get(1) ?: return null
@@ -99,8 +112,7 @@ internal class ServerMatcher(
         val season = request.season ?: return emptyList()
         val episode = request.episode ?: return emptyList()
         val catalogDate = cachedMeta(request.kind.contentType, request.parentId)
-            ?.videos
-            ?.firstOrNull { it.season == season && it.episode == episode }
+            ?.episodeByServerNumbers(season, episode)
             ?.released
         return itemIds.mapNotNull { seriesId ->
             val match = ServerRepository.call(connection.id) { provider, session ->
@@ -300,6 +312,14 @@ internal class ServerMatcher(
         private const val CONVERSION_TIMEOUT_MS = 5_000L
     }
 }
+
+/**
+ * The catalog episode a server's numbers name. Servers count episodes as aired; a Tivio list may
+ * show another order and is matched by its aired numbers ([outsideSeasonEpisode]), never by
+ * display numbers.
+ */
+internal fun MetaDetails.episodeByServerNumbers(season: Int, episode: Int): MetaVideo? =
+    videos.firstOrNull { outsideSeasonEpisode(it) == (season to episode) }
 
 internal fun datesCompatible(catalogDate: String?, serverDate: String?): Boolean {
     val catalogDay = catalogDate?.epochDay() ?: return true

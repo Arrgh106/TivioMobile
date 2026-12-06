@@ -17,11 +17,20 @@ private const val UpcomingNextSeasonWindowDays = 7
  */
 private const val MinRealContentDurationMs = 121_000L
 
+/**
+ * The key of a watched mark. An episode with its own id (see [stableEpisodeId]) is keyed by that
+ * id, so a changed numbering does not move its mark; others by season and episode.
+ */
 fun watchedKey(
     content: WatchingContentRef,
     seasonNumber: Int? = null,
     episodeNumber: Int? = null,
-): String = "${content.type.trim()}:${content.id.trim()}:${seasonNumber ?: -1}:${episodeNumber ?: -1}"
+    videoId: String? = null,
+): String {
+    val prefix = "${content.type.trim()}:${content.id.trim()}"
+    stableEpisodeId(content.id, seasonNumber, episodeNumber, videoId)?.let { return "$prefix:v:$it" }
+    return "$prefix:${seasonNumber ?: -1}:${episodeNumber ?: -1}"
+}
 
 fun shouldStoreProgress(
     positionMs: Long,
@@ -193,6 +202,7 @@ fun latestCompletedSeriesEpisode(
                     seasonNumber = seasonNumber,
                     episodeNumber = episodeNumber,
                     markedAtEpochMs = record.lastUpdatedEpochMs,
+                    videoId = stableEpisodeId(content.id, seasonNumber, episodeNumber, record.videoId),
                 )
             }
         watchedRecords
@@ -209,6 +219,7 @@ fun latestCompletedSeriesEpisode(
                     seasonNumber = seasonNumber,
                     episodeNumber = episodeNumber,
                     markedAtEpochMs = record.markedAtEpochMs,
+                    videoId = stableEpisodeId(content.id, seasonNumber, episodeNumber, record.videoId),
                 )
             }
     }

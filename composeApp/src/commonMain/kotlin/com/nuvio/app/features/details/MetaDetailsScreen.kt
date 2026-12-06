@@ -1,6 +1,7 @@
 package com.nuvio.app.features.details
 
 import androidx.compose.animation.AnimatedVisibilityScope
+import com.nuvio.app.features.watched.markKey
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -299,7 +300,7 @@ fun MetaDetailsScreen(
         val meta = displayedMeta ?: return@LaunchedEffect
         val posterKey = watchedItemKey(meta.type, meta.id)
         val expectedEpisodeKeys = meta.videos.map { episode ->
-            watchedItemKey(meta.type, meta.id, episode.season, episode.episode)
+            watchedItemKey(meta.type, meta.id, episode.season, episode.episode, episode.id)
         }
         val matchedEpisodeKeys = expectedEpisodeKeys.filter(watchedUiState.watchedKeys::contains)
         val completedProgressMatches = meta.videos.count { episode ->
@@ -316,14 +317,14 @@ fun MetaDetailsScreen(
             .filter { item -> item.id == meta.id }
             .take(10)
             .joinToString(separator = ",") { item ->
-                watchedItemKey(item.type, item.id, item.season, item.episode)
+                item.markKey
             }
         val titleCandidateKeys = watchedUiState.items
             .asSequence()
             .filter { item -> item.name.equals(meta.name, ignoreCase = true) }
             .take(10)
             .joinToString(separator = ",") { item ->
-                watchedItemKey(item.type, item.id, item.season, item.episode)
+                item.markKey
             }
         watchedMarkerDiagnosticLog.i {
             "marker state requestedSource=${trackingSettingsUiState.watchProgressSource} " +
@@ -401,11 +402,23 @@ fun MetaDetailsScreen(
             return@LaunchedEffect
         }
 
-        episodeImdbRatings = ImdbEpisodeRatingsRepository.getEpisodeRatings(
-            imdbId = imdbId,
-            tmdbId = tmdbId,
-            addonEpisodes = metaForRatings.videos.map { AddonEpisodeAirDate(it.season, it.episode, it.released) },
-        )
+        episodeImdbRatings = if (metaForRatings.usesStableEpisodeIds) {
+            // Tivio lists may use another order (e.g. DVD): IMDb/TMDB know the aired numbers.
+            // Episodes without them get no rating rather than one guessed from display numbers.
+            val query = metaForRatings.stableListRatingQuery()
+            ImdbEpisodeRatingsRepository.getEpisodeRatings(
+                imdbId = imdbId,
+                tmdbId = tmdbId,
+                addonEpisodes = query.addonEpisodes,
+                displayNumbers = query.displayNumbers,
+            )
+        } else {
+            ImdbEpisodeRatingsRepository.getEpisodeRatings(
+                imdbId = imdbId,
+                tmdbId = tmdbId,
+                addonEpisodes = metaForRatings.videos.map { AddonEpisodeAirDate(it.season, it.episode, it.released) },
+            )
+        }
     }
 
     LaunchedEffect(type, id, displayedMeta, uiState.isLoading, autoLoadAttempted) {
@@ -664,19 +677,7 @@ fun MetaDetailsScreen(
                 }
                 val seriesActionVideo = remember(seriesAction, meta.id, meta.videos) {
                     val action = seriesAction ?: return@remember null
-                    meta.videos.firstOrNull { video ->
-                        if (action.seasonNumber != null && action.episodeNumber != null) {
-                            video.season == action.seasonNumber &&
-                                video.episode == action.episodeNumber
-                        } else {
-                            buildPlaybackVideoId(
-                                parentMetaId = meta.id,
-                                seasonNumber = video.season,
-                                episodeNumber = video.episode,
-                                fallbackVideoId = video.id,
-                            ) == action.videoId || video.id == action.videoId
-                        }
-                    }
+                    meta.videoForAction(action.videoId, action.seasonNumber, action.episodeNumber)
                 }
                 val seriesPauseDescription = remember(seriesActionVideo) {
                     seriesActionVideo?.overview

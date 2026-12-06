@@ -1635,17 +1635,7 @@ object WatchProgressRepository {
 
     private fun removeStoredLocalEntries(entries: Collection<WatchProgressEntry>): List<WatchProgressEntry> =
         synchronized(entriesLock) {
-            val targetKeys = entries.mapTo(mutableSetOf()) { entry -> entry.resolvedProgressKey() }
-            val keysToRemove = entriesByProgressKey
-                .filterValues { localEntry ->
-                    localEntry.resolvedProgressKey() in targetKeys || entries.any { target ->
-                        localEntry.parentMetaId == target.parentMetaId &&
-                            localEntry.seasonNumber == target.seasonNumber &&
-                            localEntry.episodeNumber == target.episodeNumber
-                    }
-                }
-                .keys
-                .toList()
+            val keysToRemove = entriesByProgressKey.progressKeysMatching(entries)
             dirtyProgressKeys.removeAll(keysToRemove.toSet())
             keysToRemove.mapNotNull(entriesByProgressKey::remove)
         }

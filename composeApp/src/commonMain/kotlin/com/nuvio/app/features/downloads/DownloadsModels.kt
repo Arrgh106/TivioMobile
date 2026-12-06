@@ -2,6 +2,7 @@ package com.nuvio.app.features.downloads
 
 import com.nuvio.app.features.player.SubtitleAddonRequest
 import com.nuvio.app.features.streams.StreamSubtitle
+import com.nuvio.app.features.watching.domain.stableEpisodeId
 import kotlinx.serialization.Serializable
 import kotlinx.coroutines.runBlocking
 import nuvio.composeapp.generated.resources.Res
@@ -70,11 +71,73 @@ data class DownloadItem(
         }
 
     val logicalContentKey: String
-        get() = if (isEpisode) {
-            "${parentMetaId.trim()}|${seasonNumber ?: -1}|${episodeNumber ?: -1}"
-        } else {
-            "${parentMetaId.trim()}|movie"
+        get() = downloadLogicalKey(
+            parentMetaId = parentMetaId,
+            seasonNumber = seasonNumber,
+            episodeNumber = episodeNumber,
+            videoId = videoId,
+        )
+
+    /** The episode's own id (Tivio lists), which identifies it instead of its numbers. */
+    internal val stableVideoId: String?
+        get() = stableEpisodeId(parentMetaId.trim(), seasonNumber, episodeNumber, videoId)
+}
+
+/**
+ * The key of one downloadable title: a new download replaces an existing one with the same key.
+ * An episode with its own id is keyed by that id, others by their numbers.
+ */
+internal fun downloadLogicalKey(
+    parentMetaId: String,
+    seasonNumber: Int?,
+    episodeNumber: Int?,
+    videoId: String?,
+): String {
+    val parent = parentMetaId.trim()
+    stableEpisodeId(parent, seasonNumber, episodeNumber, videoId)?.let { ownId ->
+        return "$parent|v|$ownId"
+    }
+    return if (seasonNumber != null && episodeNumber != null) {
+        "$parent|$seasonNumber|$episodeNumber"
+    } else {
+        "$parent|movie"
+    }
+}
+
+/**
+ * The playable download for a title: by video id first, then by numbers. An episode with its own
+ * id is found by that id only, and a download of such an episode never stands in for numbers.
+ */
+internal fun List<DownloadItem>.selectPlayableDownload(
+    parentMetaId: String,
+    seasonNumber: Int?,
+    episodeNumber: Int?,
+    videoId: String?,
+    isPlayable: (DownloadItem) -> Boolean,
+): DownloadItem? {
+    val normalizedParentMetaId = parentMetaId.trim()
+    val normalizedVideoId = videoId?.trim().orEmpty()
+    if (normalizedVideoId.isNotBlank()) {
+        firstOrNull { item -> item.videoId == normalizedVideoId && isPlayable(item) }?.let { return it }
+    }
+    if (stableEpisodeId(normalizedParentMetaId, seasonNumber, episodeNumber, videoId) != null) return null
+
+    return if (seasonNumber != null && episodeNumber != null) {
+        firstOrNull { item ->
+            item.parentMetaId == normalizedParentMetaId &&
+                item.seasonNumber == seasonNumber &&
+                item.episodeNumber == episodeNumber &&
+                item.stableVideoId == null &&
+                isPlayable(item)
         }
+    } else {
+        firstOrNull { item ->
+            item.parentMetaId == normalizedParentMetaId &&
+                item.seasonNumber == null &&
+                item.episodeNumber == null &&
+                isPlayable(item)
+        }
+    }
 }
 
 data class DownloadsUiState(

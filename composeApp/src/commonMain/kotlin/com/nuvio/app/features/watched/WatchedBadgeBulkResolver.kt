@@ -70,7 +70,7 @@ suspend fun resolveWatchedBadgesBulk(
                     meta = meta,
                     todayIsoDate = todayIsoDate,
                     isEpisodeWatched = { episode ->
-                        val keys = watchedItemKeys(meta.type, meta.id, episode.season, episode.episode)
+                        val keys = watchedItemKeys(meta.type, meta.id, episode.season, episode.episode, episode.id)
                         if (keys.any(watchedKeys::contains)) {
                             true
                         } else {
