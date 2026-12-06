@@ -944,7 +944,6 @@
     <string name="library_sort_provider_order">Tracker-rekkefølge</string>
     <string name="library_sort_title_asc">Tittel A–Z</string>
     <string name="library_sort_title_desc">Tittel Z–A</string>
-    <string name="library_source_saved">Lagret</string>
     <string name="library_title">Bibliotek</string>
     <string name="library_trakt_empty_message">Koble til Trakt og lagre titler til watchlist eller personlige lister.</string>
     <string name="library_trakt_empty_title">Trakt-biblioteket ditt er tomt</string>

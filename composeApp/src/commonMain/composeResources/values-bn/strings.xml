@@ -1829,7 +1829,6 @@
     <string name="library_error_sort_failed">সাজানোর ক্রম লোড করা যায়নি। প্রোভাইডারের ক্রম দেখানো হচ্ছে।</string>
     <string name="library_sort_title_desc">শিরোনাম Z-A</string>
     <string name="library_sort_provider_order">ট্র্যাকার অর্ডার</string>
-    <string name="library_source_saved">সংরক্ষিত</string>
     <string name="library_title">লাইব্রেরি</string>
     <string name="library_trakt_empty_message">Trakt সংযুক্ত করুন এবং শিরোনামগুলো আপনার ওয়াচলিস্ট বা ব্যক্তিগত তালিকায় সেভ করুন।</string>
     <string name="library_trakt_empty_title">আপনার Trakt লাইব্রেরি খালি</string>
@@ -2257,7 +2256,6 @@
     <string name="youtube_resolution_failed">এই YouTube ভিডিওটি লোড করা যায়নি।</string>
     <string name="library_sort_released_asc">পুরনো রিলিজ আগে</string>
     <string name="library_sort_released_desc">সম্প্রতি রিলিজ হওয়া</string>
-    <string name="stream_info_server">সার্ভার</string>
     <plurals name="details_season_count">
         <item quantity="one">%1$dটি সিজন</item>
         <item quantity="other">%1$dটি সিজন</item>

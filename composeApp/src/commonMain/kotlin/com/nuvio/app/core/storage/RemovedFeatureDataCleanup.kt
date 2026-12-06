@@ -3,13 +3,19 @@ package com.nuvio.app.core.storage
 import co.touchlab.kermit.Logger
 
 /**
- * One-time removal of what the removed debrid, cloud library and Usenet features left on the
- * device (API keys, Usenet credentials, caches). The platforms supply the storage operations;
- * this object holds the shared guard and key rules.
+ * One-time removal of what removed features left on the device. The platforms supply the storage
+ * operations; this object holds the shared guard and key rules.
+ *
+ * - v1: debrid, cloud library and Usenet (API keys, Usenet credentials, caches).
+ * - v2: the direct media-server integration (Jellyfin, Emby, Plex, Silo): server accounts, their
+ *   tokens and pending sign-ins. It has its own flag, so devices that already finished v1 run it too.
  */
 internal object RemovedFeatureDataCleanup {
-    /** Set once every step succeeded; a failed run is retried on the next start. */
+    /** Set once every v1 step succeeded; a failed run is retried on the next start. */
     const val DONE_FLAG_KEY = "removed_features_cleanup_v1_done"
+
+    /** Set once every v2 (media servers) step succeeded; a failed run is retried on the next start. */
+    const val MEDIA_SERVERS_DONE_FLAG_KEY = "removed_features_cleanup_v2_done"
 
     /**
      * Still read by the stream-badge migration (StreamBadgeSettingsStorage

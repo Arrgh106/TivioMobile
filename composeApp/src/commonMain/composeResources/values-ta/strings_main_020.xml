@@ -57,7 +57,6 @@
     <string name="library_error_sort_failed">வரிசையை ஏற்ற முடியவில்லை. வழங்குநரின் வரிசை காட்டப்படுகிறது.</string>
     <string name="library_sort_title_desc">தலைப்பு ஔ–அ</string>
     <string name="library_sort_provider_order">கண்காணிப்பு சேவை வரிசை</string>
-    <string name="library_source_saved">சேமிக்கப்பட்டவை</string>
     <string name="library_title">நூலகம்</string>
     <string name="library_trakt_empty_message">Trakt-ஐ இணைத்து, பார்க்கும் பட்டியல் அல்லது தனிப்பட்ட பட்டியல்களில் தலைப்புகளைச் சேமிக்கவும்.</string>
     <string name="library_trakt_empty_title">உங்கள் Trakt நூலகம் காலியாக உள்ளது</string>

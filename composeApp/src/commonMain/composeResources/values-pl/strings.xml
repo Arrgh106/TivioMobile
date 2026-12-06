@@ -1265,7 +1265,6 @@
     <string name="library_remove_from_list_message">Usunąć %1$s z %2$s?</string>
     <string name="library_remove_message">Usunąć %1$s z biblioteki?</string>
     <string name="library_remove_title">Usunąć z biblioteki?</string>
-    <string name="library_source_saved">Zapisane</string>
     <string name="media_movie">Film</string>
     <string name="notifications_channel_episode_releases_description">Alerty o premierach nowych odcinków zapisanych seriali.</string>
     <string name="notifications_test_preview_body">Podgląd alertu o premierze odcinka.</string>
@@ -2333,7 +2332,6 @@
     <string name="player_engine_switching_automatic_message">Odtwarzanie nie powiodło się – przełączanie na %1$s...</string>
     <string name="player_engine_switch_title">Przełączyć na %1$s?</string>
     <string name="player_engine_switch_message">Wideo załaduje się ponownie od bieżącego miejsca.</string>
-    <string name="stream_info_server">Serwer</string>
     <string name="settings_group_you">Ty</string>
     <string name="settings_group_look">Wygląd</string>
     <string name="settings_group_watch">Media</string>

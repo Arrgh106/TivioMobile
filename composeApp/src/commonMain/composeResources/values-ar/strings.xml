@@ -1908,7 +1908,6 @@
     <string name="library_error_sort_failed">تعذر تحميل ترتيب الفرز. يتم عرض ترتيب المزود.</string>
     <string name="library_sort_title_desc">العنوان ي–أ</string>
     <string name="library_sort_provider_order">ترتيب خدمة التتبع</string>
-    <string name="library_source_saved">محفوظ</string>
     <string name="library_title">المكتبة</string>
     <string name="library_trakt_empty_message">اربط Trakt واحفظ العناوين في قائمة المشاهدة أو قوائمك الشخصية.</string>
     <string name="library_trakt_empty_title">مكتبة Trakt فارغة</string>
@@ -2310,7 +2309,6 @@
     <string name="stream_info_subtitle_source_addon">إضافة</string>
     <string name="stream_info_subtitle_source_embedded">مدمج</string>
     <string name="stream_info_player_engine">المشغل</string>
-    <string name="stream_info_server">الخادم</string>
     <string name="settings_group_you">أنت</string>
     <string name="settings_group_look">المظهر</string>
     <string name="settings_group_watch">الوسائط</string>

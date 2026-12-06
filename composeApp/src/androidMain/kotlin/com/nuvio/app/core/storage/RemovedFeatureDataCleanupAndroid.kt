@@ -7,8 +7,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
 /**
- * Deletes, once, the Android storage of the removed debrid, cloud library and Usenet features.
- * Runs on a background thread so it never delays startup.
+ * Deletes, once, the Android storage of removed features: debrid, cloud library and Usenet (v1)
+ * and the direct media-server integration (v2). Runs on a background thread so it never delays
+ * startup.
  */
 internal object RemovedFeatureDataCleanupAndroid {
     private const val FLAG_PREFERENCES = "nuvio_removed_features_cleanup"
@@ -34,6 +35,15 @@ internal object RemovedFeatureDataCleanupAndroid {
 
     /** NZB cache of the Usenet engine, under cacheDir. */
     private const val USENET_NZB_CACHE_DIR = "usenet-nzb"
+
+    /**
+     * SharedPreferences file of the removed media servers: server accounts, encrypted tokens, sync
+     * state and pending Plex/Silo sign-ins. Deleted whole.
+     */
+    private const val MEDIA_SERVER_PREFERENCES = "nuvio_servers"
+
+    /** Android Keystore key that encrypted the media server tokens. */
+    private const val MEDIA_SERVER_KEYSTORE_ALIAS = "com.nuvio.media.servers.credentials.v1"
 
     private val started = AtomicBoolean(false)
 
@@ -74,6 +84,25 @@ internal object RemovedFeatureDataCleanupAndroid {
                 RemovedFeatureDataCleanup.Step("usenet nzb cache") {
                     val dir = File(context.cacheDir, USENET_NZB_CACHE_DIR)
                     if (dir.exists()) check(dir.deleteRecursively())
+                },
+            ),
+        )
+        RemovedFeatureDataCleanup.runOnce(
+            isDone = { flags.value.getBoolean(RemovedFeatureDataCleanup.MEDIA_SERVERS_DONE_FLAG_KEY, false) },
+            markDone = {
+                check(
+                    flags.value.edit()
+                        .putBoolean(RemovedFeatureDataCleanup.MEDIA_SERVERS_DONE_FLAG_KEY, true)
+                        .commit(),
+                )
+            },
+            steps = listOf(
+                RemovedFeatureDataCleanup.Step("media server preferences") {
+                    check(context.deleteSharedPreferences(MEDIA_SERVER_PREFERENCES))
+                },
+                RemovedFeatureDataCleanup.Step("media server keystore") {
+                    val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+                    if (store.containsAlias(MEDIA_SERVER_KEYSTORE_ALIAS)) store.deleteEntry(MEDIA_SERVER_KEYSTORE_ALIAS)
                 },
             ),
         )

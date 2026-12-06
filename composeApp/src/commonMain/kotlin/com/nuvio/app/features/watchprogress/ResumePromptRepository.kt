@@ -1,5 +1,6 @@
 package com.nuvio.app.features.watchprogress
 
+import com.nuvio.app.core.storage.RemovedMediaServerItems
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.details.nextReleasedEpisodeAfter
 import com.nuvio.app.features.shuffle.EpisodeShuffleRepository
@@ -34,6 +35,8 @@ object ResumePromptRepository {
 
         WatchProgressRepository.ensureLoaded()
         val entry = WatchProgressRepository.progressForVideo(videoId) ?: return null
+        // Titles of the removed media-server integration can no longer be played.
+        if (RemovedMediaServerItems.isServerId(entry.parentMetaId) || RemovedMediaServerItems.isServerId(entry.videoId)) return null
 
         if (entry.isResumable) {
             return entry.toContinueWatchingItem()

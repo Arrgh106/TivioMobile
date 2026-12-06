@@ -1,6 +1,5 @@
 package com.nuvio.app.features.search
 
-import com.nuvio.app.features.catalog.CatalogTarget
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.HomeCatalogSection
 
@@ -35,7 +34,6 @@ data class DiscoverCatalogOption(
     val genreOptions: List<String> = emptyList(),
     val genreRequired: Boolean = false,
     val supportsPagination: Boolean = false,
-    val server: CatalogTarget.Server? = null,
 )
 
 data class DiscoverUiState(

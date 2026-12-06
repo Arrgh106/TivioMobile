@@ -35,8 +35,6 @@ import com.nuvio.app.features.player.skip.segmentCategory
 import com.nuvio.app.features.player.skip.shouldAutoSkip
 import com.nuvio.app.features.player.skip.internalSkipAction
 import com.nuvio.app.features.player.skip.intervalsAtSeekPositions
-import com.nuvio.app.features.servers.ServerPlayback
-import com.nuvio.app.features.servers.ServerStreams
 import com.nuvio.app.features.streams.BingeGroupCacheRepository
 import com.nuvio.app.features.streams.StreamLinkCacheRepository
 import com.nuvio.app.features.streams.StreamItem
@@ -347,11 +345,6 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
         }
     }
 
-    LaunchedEffect(activeSourceUrl, preferredAudioLanguageTargets) {
-        refreshServerTracks()
-        applyPreferredServerAudioTrack()
-    }
-
     LaunchedEffect(playbackSnapshot.isLoading, playerController, preferredAudioLanguageTargets) {
         if (!playbackSnapshot.isLoading && playerController != null) {
             refreshTracks()
@@ -445,13 +438,6 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
     BindPlayerUiVisibilityEffects()
     BindPlayerMetadataAndSkipEffects()
     BindPartyEffects()
-
-    DisposableEffect(activeSourceUrl) {
-        val effectSourceUrl = activeSourceUrl
-        onDispose {
-            ServerPlayback.stop(effectSourceUrl)
-        }
-    }
 
     DisposableEffect(playbackSession.videoId, activeSourceUrl, activeSourceAudioUrl) {
         val effectVideoId = playbackSession.videoId
@@ -551,8 +537,7 @@ private fun PlayerScreenRuntime.BindPlayerUiVisibilityEffects() {
         pausedOverlayVisible = true
     }
 
-    // Keyed on the position in whole seconds: the work below (server progress reporting, the
-    // scrobble state machine and the 60s persist tick) does not need the 250ms resolution of
+    // Keyed on the position in whole seconds: the work below (the scrobble state machine and the 60s persist tick) does not need the 250ms resolution of
     // the engine snapshot, and restarting it that often steals time from the decoder.
     LaunchedEffect(
         snapshotSignals.positionSeconds,
@@ -561,13 +546,6 @@ private fun PlayerScreenRuntime.BindPlayerUiVisibilityEffects() {
         snapshotSignals.isEnded,
         snapshotSignals.durationMs,
     ) {
-        ServerPlayback.onPlaybackSnapshot(
-            url = activeSourceUrl,
-            positionMs = playbackSnapshot.positionMs,
-            isPlaying = playbackSnapshot.isPlaying,
-            isLoading = playbackSnapshot.isLoading,
-            isEnded = playbackSnapshot.isEnded,
-        )
         if (playbackSnapshot.isEnded) {
             flushWatchProgress(TrackingScrobbleAction.STOP)
             previousIsPlaying = false
@@ -966,7 +944,6 @@ internal fun PlayerScreenRuntime.removeFailedStreamFromCache() {
  * Each failed URL is refreshed at most once.
  */
 internal fun PlayerScreenRuntime.tryRefreshExpiredLinkAfterError(message: String?): Boolean {
-    if (ServerStreams.isServerSourceId(activeProviderAddonId)) return retryServerSourceAfterError(message)
     if (credentialRefreshJob?.isActive == true) return true
     val failedUrl = activeSourceUrl
     if (failedUrl.isBlank()) return false
@@ -1044,29 +1021,6 @@ internal fun PlayerScreenRuntime.tryRefreshExpiredLinkAfterError(message: String
         } finally {
             PlayerStreamsRepository.stopSourcesLoading()
         }
-    }
-    return true
-}
-
-private fun PlayerScreenRuntime.retryServerSourceAfterError(message: String?): Boolean {
-    if (credentialRefreshJob?.isActive == true) return true
-    val failedUrl = activeSourceUrl
-    if (credentialRefreshAttemptedSourceUrl == failedUrl) return false
-    credentialRefreshAttemptedSourceUrl = failedUrl
-    val savedPositionMs = playbackSnapshot.positionMs.coerceAtLeast(0L)
-    errorMessage = null
-    credentialRefreshJob = scope.launch {
-        val playback = ServerPlayback.fallback(failedUrl)
-        if (playback == null) {
-            errorMessage = message
-            controlsVisible = !playerControlsLocked
-            return@launch
-        }
-        externalSubtitles = playback.subtitles
-        activeSourceUrl = playback.url
-        activeSourceHeaders = playback.headers
-        activeInitialPositionMs = savedPositionMs
-        activeInitialProgressFraction = null
     }
     return true
 }

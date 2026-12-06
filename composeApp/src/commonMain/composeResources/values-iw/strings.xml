@@ -1933,7 +1933,6 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <string name="library_error_sort_failed">לא ניתן היה לטעון את סדר המיון. מוצג סדר הספק.</string>
     <string name="library_sort_title_desc">כותרת ת׳–א׳</string>
     <string name="library_sort_provider_order">סדר המעקב</string>
-    <string name="library_source_saved">נשמר</string>
     <string name="library_title">ספרייה</string>
     <string name="library_trakt_empty_message">יש לחבר את Trakt ולשמור כותרות ברשימת הצפייה או ברשימות האישיות.</string>
     <string name="library_trakt_empty_title">ספריית Trakt שלך ריקה</string>
@@ -2338,7 +2337,6 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <string name="stream_info_subtitle_source_addon">תוסף</string>
     <string name="stream_info_subtitle_source_embedded">מוטמע</string>
     <string name="stream_info_player_engine">מנוע נגן</string>
-    <string name="stream_info_server">שרת</string>
     <string name="settings_group_you">אני</string>
     <string name="settings_group_look">מראה</string>
     <string name="settings_group_watch">מדיה</string>

@@ -1944,7 +1944,6 @@
     <string name="library_error_sort_failed">Não foi possível carregar a ordenação. Mostrando a ordem do provedor.</string>
     <string name="library_sort_title_desc">Título Z–A</string>
     <string name="library_sort_provider_order">Ordem do rastreador</string>
-    <string name="library_source_saved">Salvo</string>
     <string name="library_title">Biblioteca</string>
     <string name="library_trakt_empty_message">Conecte o Trakt e salve títulos na sua lista ou nas suas listas pessoais.</string>
     <string name="library_trakt_empty_title">Biblioteca do Trakt vazia</string>
@@ -2352,7 +2351,6 @@
     <string name="stream_info_subtitle_source_addon">Addon</string>
     <string name="stream_info_subtitle_source_embedded">Embutida</string>
     <string name="stream_info_player_engine">Mecanismo do player</string>
-    <string name="stream_info_server">Servidor</string>
     <string name="subtitle_font_serif">Com serifa</string>
     <string name="settings_playback_page_video_description">Decodificação, saída de vídeo e HDR</string>
     <string name="subtitle_appearance">Aparência</string>

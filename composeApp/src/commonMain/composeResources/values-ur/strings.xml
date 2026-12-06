@@ -1822,7 +1822,6 @@
     <string name="library_error_sort_failed">ترتیب لوڈ نہیں ہو سکی۔ Provider کی ترتیب دکھائی جا رہی ہے۔</string>
     <string name="library_sort_title_desc">عنوان Z–A</string>
     <string name="library_sort_provider_order">Tracker کی ترتیب</string>
-    <string name="library_source_saved">محفوظ شدہ</string>
     <string name="library_title">لائبریری</string>
     <string name="library_trakt_empty_message">Trakt کنیکٹ کریں اور عنوانات اپنی Watchlist یا ذاتی فہرستوں میں محفوظ کریں۔</string>
     <string name="library_trakt_empty_title">آپ کی Trakt لائبریری خالی ہے</string>

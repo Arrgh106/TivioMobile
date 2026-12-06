@@ -12,7 +12,6 @@ import com.nuvio.app.features.player.PlayerSettingsRepository
 import com.nuvio.app.features.plugins.PluginRepository
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.plugins.PluginsUiState
-import com.nuvio.app.features.servers.ServerStreams
 import com.nuvio.app.features.watching.domain.stableEpisodeId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -159,13 +158,10 @@ object StreamsRepository {
             return
         }
 
-        // Media servers and plugins count episodes as aired; a Tivio list may show another order.
+        // Plugins count episodes as aired; a Tivio list may show another order.
         val outside = resolveOutsideEpisodeNumbers(type, parentMetaId, videoId, season, episode)
-        val isNativeServerRequest = ServerStreams.isNativeRequest(videoId)
-        val serverSources = ServerStreams.sources(type, videoId, outside.season, outside.episode, forceRefresh)
-        val preferredGroupIds = serverSources.filter { it.preferred }.mapTo(mutableSetOf()) { it.addonId }
-        val installedAddons = if (isNativeServerRequest) emptyList() else AddonRepository.uiState.value.addons.enabledAddons()
-        val pluginScrapers = if (AppFeaturePolicy.pluginsEnabled && !isNativeServerRequest && !outside.skipsNumberedSources) {
+        val installedAddons = AddonRepository.uiState.value.addons.enabledAddons()
+        val pluginScrapers = if (AppFeaturePolicy.pluginsEnabled && !outside.skipsNumberedSources) {
             PluginRepository.getEnabledScrapersForType(type)
         } else {
             emptyList()
@@ -175,7 +171,7 @@ object StreamsRepository {
             groupByRepository = pluginUiState.groupStreamsByRepository,
         )
 
-        if (installedAddons.isEmpty() && pluginProviderGroups.isEmpty() && serverSources.isEmpty()) {
+        if (installedAddons.isEmpty() && pluginProviderGroups.isEmpty()) {
             _uiState.value = StreamsUiState(
                 requestToken = requestToken,
                 isAnyLoading = false,
@@ -199,7 +195,7 @@ object StreamsRepository {
 
         log.d { "Found ${streamAddons.size} addons for stream type=$type id=$videoId" }
 
-        if (streamAddons.isEmpty() && pluginProviderGroups.isEmpty() && serverSources.isEmpty()) {
+        if (streamAddons.isEmpty() && pluginProviderGroups.isEmpty()) {
             _uiState.value = StreamsUiState(
                 requestToken = requestToken,
                 isAnyLoading = false,
@@ -216,7 +212,6 @@ object StreamsRepository {
             season = outside.season,
             episode = outside.episode,
             streamAddons = streamAddons,
-            serverSources = serverSources,
             pluginProviderGroups = pluginProviderGroups,
         )
         val installedAddonOrder = streamAddons.map { it.addonName }
@@ -234,8 +229,7 @@ object StreamsRepository {
                 streams = emptyList(),
                 isLoading = true,
             )
-        } + serverSources.map { it.loadingGroup() },
-            installedAddonOrder, preferredGroupIds)
+        }, installedAddonOrder)
         val isInitiallyLoading = initialGroups.any { it.isLoading }
         _uiState.value = StreamsUiState(
             requestToken = requestToken,
@@ -253,8 +247,6 @@ object StreamsRepository {
                 .associate { it.addonId to it.scrapers.size }
                 .toMutableMap()
             val pluginFirstErrorByAddonId = mutableMapOf<String, String>()
-                pluginProviderGroups.sumOf { it.scrapers.size } +
-                serverSources.size
 
             val installedAddonNames = installedAddonOrder.toSet()
             val installedAddonIds = streamAddons.map { it.addonId }.toSet()
@@ -366,7 +358,6 @@ object StreamsRepository {
                             if (currentGroup.addonId == group.addonId) group else currentGroup
                         },
                         installedOrder = installedAddonOrder,
-                        preferredGroupIds = preferredGroupIds,
                     )
                     val anyLoading = updated.any { it.isLoading }
                     current.copy(
@@ -461,7 +452,6 @@ object StreamsRepository {
                                     }
                                 },
                                 installedOrder = installedAddonOrder,
-                                preferredGroupIds = preferredGroupIds,
                             )
                             val anyLoading = updated.any { it.isLoading }
                             current.copy(
@@ -561,7 +551,7 @@ object StreamsRepository {
 }
 
 /**
- * An episode's season and episode as outside services (media servers, plugins) count
+ * An episode's season and episode as outside services (plugins) count
  * them (null when unknown), and whether the episode has an own id of a stable (Tivio) list.
  */
 internal data class OutsideEpisodeNumbers(
@@ -569,7 +559,7 @@ internal data class OutsideEpisodeNumbers(
     val episode: Int?,
     val fromStableList: Boolean,
 ) {
-    /** Number-based outside sources (servers, plugins) cannot look this episode up. */
+    /** Number-based outside sources (plugins) cannot look this episode up. */
     val skipsNumberedSources: Boolean
         get() = fromStableList && (season == null || episode == null)
 }

@@ -1919,7 +1919,6 @@
     <string name="library_error_sort_failed">De sorteervolgorde kon niet worden geladen. De volgorde van de aanbieder wordt gebruikt.</string>
     <string name="library_sort_title_desc">Titel Z–A</string>
     <string name="library_sort_provider_order">Trackervolgorde</string>
-    <string name="library_source_saved">Opgeslagen</string>
     <string name="library_title">Bibliotheek</string>
     <string name="library_trakt_empty_message">Verbind Trakt en sla titels op in je kijklijst of persoonlijke lijsten.</string>
     <string name="library_trakt_empty_title">Je Trakt-bibliotheek is leeg</string>
@@ -2324,7 +2323,6 @@
     <string name="stream_info_subtitle_source_addon">Add-on</string>
     <string name="stream_info_subtitle_source_embedded">Ingesloten</string>
     <string name="stream_info_player_engine">Spelerengine</string>
-    <string name="stream_info_server">Server</string>
     <string name="settings_group_you">Jij</string>
     <string name="settings_group_look">Vormgeving</string>
     <string name="settings_group_watch">Media</string>

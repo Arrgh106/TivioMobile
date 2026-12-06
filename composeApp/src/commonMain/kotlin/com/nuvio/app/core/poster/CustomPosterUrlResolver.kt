@@ -1,6 +1,5 @@
 package com.nuvio.app.core.poster
 
-import com.nuvio.app.features.servers.ServerItemRef
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 
@@ -70,7 +69,7 @@ object CustomPosterUrlResolver {
         type: String,
         shape: String = "poster"
     ): String? {
-        if (pattern.isBlank() || ServerItemRef.isServerId(ids.id)) return null
+        if (pattern.isBlank()) return null
         val prepared = preparedFor(pattern)
         if (prepared.tokens.isEmpty()) return prepared.decoded
 

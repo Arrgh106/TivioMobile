@@ -1,7 +1,6 @@
 package com.nuvio.app.features.streams
 
 import com.nuvio.app.core.build.AppFeaturePolicy
-import com.nuvio.app.features.servers.ServerPlaybackTarget
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -31,7 +30,6 @@ data class StreamItem(
     val clientResolve: StreamClientResolve? = null,
     val externalSubtitles: List<StreamSubtitle> = emptyList(),
     val badges: List<StreamBadge> = emptyList(),
-    val serverTarget: ServerPlaybackTarget? = null,
     /**
      * Set for a Tivio request entry (`behaviorHints.tivioRequest`): a button or status to show,
      * never a stream. It has no playable source, so autoplay and source fallback skip it.
@@ -120,11 +118,7 @@ data class StreamItem(
             .toList()
 
     val hasPlayableSource: Boolean
-        get() = url != null || infoHash != null || externalUrl != null || clientResolve != null || ytId != null ||
-            serverTarget != null
-
-    val needsServerPreparation: Boolean
-        get() = serverTarget != null && playableDirectUrl == null
+        get() = url != null || infoHash != null || externalUrl != null || clientResolve != null || ytId != null
 }
 
 @Serializable
@@ -188,7 +182,6 @@ private fun String?.extractBtihInfoHash(): String? {
 
 fun StreamItem.isSelectableForPlayback(): Boolean =
     playableDirectUrl != null ||
-        serverTarget != null ||
         shouldOpenExternally ||
         youTubeIdToResolve != null ||
         (AppFeaturePolicy.p2pEnabled && needsTorrentResolve && p2pInfoHash != null)

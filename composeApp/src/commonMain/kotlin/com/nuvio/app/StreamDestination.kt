@@ -29,8 +29,6 @@ import com.nuvio.app.features.player.SubtitleRequestExtras
 import com.nuvio.app.features.player.resolveContentLanguage
 import com.nuvio.app.features.player.sanitizePlaybackHeaders
 import com.nuvio.app.features.player.sanitizePlaybackResponseHeaders
-import com.nuvio.app.features.servers.ServerPlayback
-import com.nuvio.app.features.servers.serverPlaybackMessage
 import com.nuvio.app.features.streams.StreamBehaviorHints
 import com.nuvio.app.features.streams.StreamItem
 import com.nuvio.app.features.streams.StreamLaunchStore
@@ -41,9 +39,7 @@ import com.nuvio.app.features.streams.shouldShowAutoPlayLoading
 import com.nuvio.app.features.streams.shouldUseLandscapeAutoPlayLoading
 import com.nuvio.app.features.streams.StreamsUiState
 import com.nuvio.app.features.streams.YouTubeStreamResolver
-import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import com.nuvio.app.navigation.*
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -88,7 +84,6 @@ internal fun StreamDestination(
     val streamRouteScope = rememberCoroutineScope()
     var autoPlayNavigationStarted by remember(route.launchId) { mutableStateOf(false) }
     var resolvingYouTubeStream by rememberSaveable(route.launchId) { mutableStateOf(false) }
-    var preparingServerStream by remember(route.launchId) { mutableStateOf(false) }
     var pendingP2pStreamOpen by remember { mutableStateOf<PendingP2pStreamOpen?>(null) }
     // An episode with its own id (Tivio lists) is already exact; only ids built from numbers are
     // looked up in the meta's episode list.
@@ -168,17 +163,6 @@ internal fun StreamDestination(
             language = meta?.language?.takeIf { it.isNotBlank() } ?: fallbackLanguage,
             country = meta?.country,
         )
-    }
-
-    suspend fun serverResumePositionMs(stream: StreamItem): Long? {
-        if (stream.serverTarget == null || launch.startFromBeginning) return null
-        val saved = WatchProgressRepository.progressForVideo(
-            videoId = effectiveVideoId,
-            parentMetaId = launch.parentMetaId,
-            seasonNumber = launch.seasonNumber,
-            episodeNumber = launch.episodeNumber,
-        )
-        return ServerPlayback.newerResumePositionMs(stream.playableDirectUrl, saved?.lastUpdatedEpochMs)
     }
 
     fun openP2pStream(
@@ -420,7 +404,7 @@ internal fun StreamDestination(
         episode = launch.episodeNumber,
         manualSelection = launch.manualSelection,
     )
-    val showLoadingScreen = autoPlayNavigationStarted || resolvingYouTubeStream || preparingServerStream || streamsUiState.shouldShowAutoPlayLoading(
+    val showLoadingScreen = autoPlayNavigationStarted || resolvingYouTubeStream || streamsUiState.shouldShowAutoPlayLoading(
         expectedRequestToken = expectedStreamsRequestToken,
         settings = playerSettings,
         manualSelection = launch.manualSelection,
@@ -446,20 +430,7 @@ internal fun StreamDestination(
         if (reuseNavigated) return@LaunchedEffect
         if (autoPlayHandled) return@LaunchedEffect
         if (streamsUiState.requestToken != expectedStreamsRequestToken) return@LaunchedEffect
-        val selectedStream = streamsUiState.autoPlayStream ?: return@LaunchedEffect
-        val stream = if (selectedStream.needsServerPreparation) {
-            StreamsRepository.setOverlayVisible(true, getString(Res.string.player_loading_preparing))
-            runCatching { ServerPlayback.prepare(selectedStream) }
-                .onFailure { if (it is CancellationException) throw it }
-                .getOrElse { error ->
-                    if (!StreamsRepository.skipAutoPlayStream(selectedStream)) {
-                        NuvioToastController.show(error.serverPlaybackMessage())
-                    }
-                    return@LaunchedEffect
-                }
-        } else {
-            selectedStream
-        }
+        val stream = streamsUiState.autoPlayStream ?: return@LaunchedEffect
         val sourceUrl = stream.playableDirectUrl
         if (sourceUrl == null && stream.needsTorrentResolve && stream.p2pInfoHash != null) {
             autoPlayHandled = true
@@ -475,12 +446,11 @@ internal fun StreamDestination(
             return@LaunchedEffect
         }
         if (sourceUrl == null) {
-            StreamsRepository.skipAutoPlayStream(selectedStream)
+            StreamsRepository.skipAutoPlayStream(stream)
             return@LaunchedEffect
         }
         autoPlayHandled = true
-        val serverResumeMs = serverResumePositionMs(stream)
-        if (playerSettings.streamReuseLastLinkEnabled && stream.serverTarget == null) {
+        if (playerSettings.streamReuseLastLinkEnabled) {
             val cacheKey = StreamLinkCacheRepository.contentKey(
                 type = launch.type,
                 videoId = effectiveVideoId,
@@ -533,15 +503,15 @@ internal fun StreamDestination(
             videoId = effectiveVideoId,
             parentMetaId = launch.parentMetaId ?: effectiveVideoId,
             parentMetaType = launch.parentMetaType ?: launch.type,
-            initialPositionMs = serverResumeMs ?: launch.resumePositionMs ?: 0L,
-            initialProgressFraction = launch.resumeProgressFraction.takeIf { serverResumeMs == null },
+            initialPositionMs = launch.resumePositionMs ?: 0L,
+            initialProgressFraction = launch.resumeProgressFraction,
             subtitleExtras = SubtitleRequestExtras.from(stream.behaviorHints, sourceUrl),
             contentLanguage = resolveLaunchContentLanguage(),
             sourceFilename = stream.behaviorHints.filename,
             stream = stream,
             sourceAutoSelected = true,
         )
-        if (playerSettings.externalPlayerEnabled && stream.serverTarget == null) {
+        if (playerSettings.externalPlayerEnabled) {
             openExternalPlayback(playerLaunch)
             StreamsRepository.consumeAutoPlay()
             StreamsRepository.cancelLoading()
@@ -583,29 +553,6 @@ internal fun StreamDestination(
         forceInternal: Boolean,
         saveForReuse: Boolean = true,
     ) {
-        if (stream.needsServerPreparation) {
-            if (preparingServerStream) return
-            streamRouteScope.launch {
-                preparingServerStream = true
-                val prepared = runCatching { ServerPlayback.prepare(stream) }
-                    .onFailure { if (it is CancellationException) throw it }
-                    .getOrElse { error ->
-                        preparingServerStream = false
-                        NuvioToastController.show(error.serverPlaybackMessage())
-                        return@launch
-                    }
-                val serverResumeMs = serverResumePositionMs(prepared)
-                preparingServerStream = false
-                openSelectedStream(
-                    stream = prepared,
-                    resolvedResumePositionMs = serverResumeMs ?: resolvedResumePositionMs,
-                    resolvedResumeProgressFraction = resolvedResumeProgressFraction.takeIf { serverResumeMs == null },
-                    forceExternal = false,
-                    forceInternal = true,
-                )
-            }
-            return
-        }
         if (stream.needsTorrentResolve && stream.p2pInfoHash != null) {
             requestOrOpenP2pStream(
                 stream = stream,
@@ -647,7 +594,7 @@ internal fun StreamDestination(
             return
         }
         val sourceUrl = stream.playableDirectUrl ?: return
-        if (saveForReuse && playerSettings.streamReuseLastLinkEnabled && stream.serverTarget == null) {
+        if (saveForReuse && playerSettings.streamReuseLastLinkEnabled) {
             val cacheKey = StreamLinkCacheRepository.contentKey(
                 type = launch.type,
                 videoId = effectiveVideoId,
@@ -826,7 +773,6 @@ internal fun StreamDestination(
                 showStatus = playerSettings.showPlayerLoadingStatus,
                 resolvingYouTubeStream = resolvingYouTubeStream,
                 onBack = onBack,
-                preparingPlayback = preparingServerStream,
             )
         }
     }

@@ -1903,7 +1903,6 @@
     <string name="library_error_sort_failed">No se ha podido cargar el orden. Se muestra el orden del proveedor.</string>
     <string name="library_sort_title_desc">Título Z–A</string>
     <string name="library_sort_provider_order">Orden del proveedor</string>
-    <string name="library_source_saved">Guardado</string>
     <string name="library_title">Biblioteca</string>
     <string name="library_trakt_empty_message">Conecta Trakt y guarda títulos en tu lista de seguimiento o listas personales.</string>
     <string name="library_trakt_empty_title">Tu biblioteca de Trakt está vacía</string>
@@ -2293,7 +2292,6 @@
     <string name="stream_info_subtitle_source_addon">Complemento</string>
     <string name="stream_info_subtitle_source_embedded">Integrado</string>
     <string name="stream_info_player_engine">Motor de reproducción</string>
-    <string name="stream_info_server">Servidor</string>
     <string name="settings_group_you">Tú</string>
     <string name="settings_group_look">Personalización</string>
     <string name="settings_group_watch">Multimedia</string>

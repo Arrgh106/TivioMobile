@@ -1891,7 +1891,6 @@
     <string name="library_error_sort_failed">Nije uspjelo učitavanje redoslijeda sortiranja. Prikazuje se redoslijed pružatelja.</string>
     <string name="library_sort_title_desc">Naslov Ž–A</string>
     <string name="library_sort_provider_order">Redoslijed servisa za praćenje</string>
-    <string name="library_source_saved">Spremljeno</string>
     <string name="library_title">Medijateka</string>
     <string name="library_trakt_empty_message">Povežite Trakt i spremite naslove na svoj popis za gledanje ili osobne popise.</string>
     <string name="library_trakt_empty_title">Vaša Trakt medijateka je prazna</string>
@@ -2300,5 +2299,4 @@
     <string name="stream_info_subtitle_source_addon">Dodatak</string>
     <string name="stream_info_subtitle_source_embedded">Ugrađeno</string>
     <string name="stream_info_player_engine">Pogon reprodukcije</string>
-    <string name="stream_info_server">Poslužitelj</string>
 </resources>

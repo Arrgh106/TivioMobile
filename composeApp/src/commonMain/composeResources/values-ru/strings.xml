@@ -1749,7 +1749,6 @@
     <string name="library_sort_title_asc">Название А–Я</string>
     <string name="library_sort_title_desc">Название Z – A</string>
     <string name="library_sort_provider_order">Трекер заказа</string>
-    <string name="library_source_saved">Сохранено</string>
     <string name="library_title">Библиотека</string>
     <string name="library_trakt_empty_message">Подключите Trakt и сохраняйте названия в свой список наблюдения или личные списки.</string>
     <string name="library_trakt_empty_title">Ваша библиотека Trakt пуста.</string>

@@ -1,5 +1,6 @@
 package com.nuvio.app.features.watchprogress
 
+import com.nuvio.app.core.storage.RemovedMediaServerItems
 import com.nuvio.app.features.watching.domain.DefaultContinueWatchingLimit
 import com.nuvio.app.features.watching.domain.WatchingContentRef
 import com.nuvio.app.features.watching.domain.WatchingProgressRecord
@@ -143,8 +144,12 @@ private fun WatchProgressEntry.isRemovedCloudLibraryEntry(): Boolean =
     contentType.equals(RemovedCloudLibraryContentType, ignoreCase = true) ||
         parentMetaType.equals(RemovedCloudLibraryContentType, ignoreCase = true)
 
+/** Progress of a title from the removed media-server integration, which can no longer be played. */
+private fun WatchProgressEntry.isRemovedMediaServerEntry(): Boolean =
+    RemovedMediaServerItems.isServerId(parentMetaId) || RemovedMediaServerItems.isServerId(videoId)
+
 internal fun WatchProgressEntry.shouldTreatAsInProgressForContinueWatching(): Boolean {
-    if (isRemovedCloudLibraryEntry()) return false
+    if (isRemovedCloudLibraryEntry() || isRemovedMediaServerEntry()) return false
     val entry = normalizedCompletion()
     if (entry.isEffectivelyCompleted) return false
 
@@ -157,6 +162,7 @@ internal fun WatchProgressEntry.shouldTreatAsInProgressForContinueWatching(): Bo
 }
 
 internal fun WatchProgressEntry.shouldUseAsCompletedSeedForContinueWatching(): Boolean {
+    if (isRemovedMediaServerEntry()) return false
     val entry = normalizedCompletion()
     if (isMalformedNextUpSeedContentId(entry.parentMetaId)) return false
     return entry.isEffectivelyCompleted

@@ -3,8 +3,6 @@ package com.nuvio.app.features.player
 import com.nuvio.app.features.addons.AddonEventDispatcher
 import com.nuvio.app.features.addons.AddonPlayerAction
 import com.nuvio.app.features.addons.AddonPlayerEventTarget
-import com.nuvio.app.features.servers.ServerItemRef
-import com.nuvio.app.features.servers.ServerStreams
 import com.nuvio.app.features.tmdb.TmdbService
 import com.nuvio.app.features.tracking.TrackingMediaReference
 import com.nuvio.app.features.tracking.TrackingScrobbleAction
@@ -102,7 +100,7 @@ internal val PlayerScreenRuntime.playbackSession: WatchProgressPlaybackSession
         lastStreamTitle = activeStreamTitle,
         lastStreamSubtitle = activeStreamSubtitle,
         pauseDescription = activePauseDescription,
-        lastSourceUrl = activeSourceUrl.takeUnless { ServerStreams.isServerSourceId(activeProviderAddonId) },
+        lastSourceUrl = activeSourceUrl,
     )
 
 internal fun PlayerScreenRuntime.currentLaunch(launch: PlayerLaunch): PlayerLaunch {
@@ -206,8 +204,8 @@ internal data class TrackingScrobbleItemInputs(
     val episodeTitle: String?,
 )
 
-internal fun PlayerScreenRuntime.snapshotTrackingScrobbleItemInputs(): TrackingScrobbleItemInputs {
-    val inputs = TrackingScrobbleItemInputs(
+internal fun PlayerScreenRuntime.snapshotTrackingScrobbleItemInputs(): TrackingScrobbleItemInputs =
+    TrackingScrobbleItemInputs(
         contentType = contentType ?: parentMetaType,
         parentMetaId = parentMetaId,
         videoId = activeVideoId,
@@ -216,13 +214,6 @@ internal fun PlayerScreenRuntime.snapshotTrackingScrobbleItemInputs(): TrackingS
         episodeNumber = activeEpisodeNumber,
         episodeTitle = activeEpisodeTitle,
     )
-    if (!ServerItemRef.isServerId(parentMetaId)) return inputs
-    val imdbId = (metaUiState.meta ?: playerMeta)
-        ?.takeIf { it.id == parentMetaId }
-        ?.imdbId
-        ?.takeIf { it.startsWith("tt") }
-    return if (imdbId != null) inputs.copy(parentMetaId = imdbId, videoId = null) else inputs.copy(title = "")
-}
 
 private fun TrackingScrobbleItemInputs.buildMedia(): TrackingMediaReference =
     buildTrackingMediaReference(

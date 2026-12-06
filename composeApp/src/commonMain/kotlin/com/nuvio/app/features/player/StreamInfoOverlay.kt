@@ -37,7 +37,6 @@ internal fun StreamInfoOverlay(
     streamName: String,
     streamDescription: String?,
     playbackEngine: AndroidPlaybackEngine?,
-    serverPlayback: String?,
     mediaInfo: PlayerMediaInfo,
     audioTrack: AudioTrack?,
     subtitleTrack: SubtitleTrack?,
@@ -85,11 +84,10 @@ internal fun StreamInfoOverlay(
                 if (!streamDescription.isNullOrBlank()) {
                     StreamInfoSecondaryText(streamDescription, Modifier.padding(top = 2.dp))
                 }
-                if (playbackEngine != null || serverPlayback != null) {
+                if (playbackEngine != null) {
                     Spacer(Modifier.height(6.dp))
                     StreamInfoRow {
-                        StreamInfoItem(stringResource(Res.string.stream_info_player_engine), playbackEngine?.label)
-                        StreamInfoItem(stringResource(Res.string.stream_info_server), serverPlayback)
+                        StreamInfoItem(stringResource(Res.string.stream_info_player_engine), playbackEngine.label)
                     }
                 }
             }

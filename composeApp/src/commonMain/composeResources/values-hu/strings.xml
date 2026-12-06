@@ -1958,7 +1958,6 @@
     <string name="library_error_sort_failed">Nem sikerült betölteni a rendezési sorrendet. A szolgáltatói sorrend látható.</string>
     <string name="library_sort_title_desc">Cím szerint Z–A</string>
     <string name="library_sort_provider_order">Szolgáltató szerinti sorrend</string>
-    <string name="library_source_saved">Mentett</string>
     <string name="library_title">Könyvtár</string>
     <string name="library_trakt_empty_message">Csatlakoztasd a Traktot, és ments címeket a megnézendők listájára vagy a személyes listáidra.</string>
     <string name="library_trakt_empty_title">A Trakt-könyvtárad üres</string>
@@ -2363,7 +2362,6 @@
     <string name="stream_info_subtitle_source_addon">Kiegészítő</string>
     <string name="stream_info_subtitle_source_embedded">Beágyazott</string>
     <string name="stream_info_player_engine">Lejátszómotor</string>
-    <string name="stream_info_server">Szerver</string>
     <string name="settings_group_you">Te</string>
     <string name="settings_group_look">Kinézet</string>
     <string name="settings_group_watch">Média</string>

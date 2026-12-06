@@ -1946,7 +1946,6 @@
     <string name="library_error_sort_failed">無法載入排序方式。顯示提供者順序。</string>
     <string name="library_sort_title_desc">標題 Z–A</string>
     <string name="library_sort_provider_order">追蹤器順序</string>
-    <string name="library_source_saved">已儲存</string>
     <string name="library_title">媒體庫</string>
     <string name="library_trakt_empty_message">連接 Trakt 並將標題儲存至你的願望清單或個人清單。</string>
     <string name="library_trakt_empty_title">你的 Trakt 媒體庫是空的</string>
@@ -2352,7 +2351,6 @@
     <string name="stream_info_subtitle_source_addon">附加元件</string>
     <string name="stream_info_subtitle_source_embedded">內嵌</string>
     <string name="stream_info_player_engine">播放器引擎</string>
-    <string name="stream_info_server">伺服器</string>
     <string name="settings_group_you">你</string>
     <string name="settings_group_look">外觀</string>
     <string name="settings_group_watch">媒體</string>

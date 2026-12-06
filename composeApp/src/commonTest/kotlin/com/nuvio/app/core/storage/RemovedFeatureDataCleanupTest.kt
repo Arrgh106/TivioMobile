@@ -3,6 +3,7 @@ package com.nuvio.app.core.storage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class RemovedFeatureDataCleanupTest {
@@ -60,6 +61,34 @@ class RemovedFeatureDataCleanupTest {
     }
 
     @Test
+    fun mediaServerCleanupRunsOnDevicesThatFinishedV1() {
+        assertNotEquals(RemovedFeatureDataCleanup.DONE_FLAG_KEY, RemovedFeatureDataCleanup.MEDIA_SERVERS_DONE_FLAG_KEY)
+        val flags = mutableMapOf(RemovedFeatureDataCleanup.DONE_FLAG_KEY to true)
+        var v1Runs = 0
+        var v2Runs = 0
+
+        fun runBoth() {
+            RemovedFeatureDataCleanup.runOnce(
+                isDone = { flags[RemovedFeatureDataCleanup.DONE_FLAG_KEY] == true },
+                markDone = { flags[RemovedFeatureDataCleanup.DONE_FLAG_KEY] = true },
+                steps = listOf(RemovedFeatureDataCleanup.Step("v1") { v1Runs++ }),
+            )
+            RemovedFeatureDataCleanup.runOnce(
+                isDone = { flags[RemovedFeatureDataCleanup.MEDIA_SERVERS_DONE_FLAG_KEY] == true },
+                markDone = { flags[RemovedFeatureDataCleanup.MEDIA_SERVERS_DONE_FLAG_KEY] = true },
+                steps = listOf(RemovedFeatureDataCleanup.Step("v2") { v2Runs++ }),
+            )
+        }
+
+        runBoth()
+        runBoth()
+
+        assertEquals(0, v1Runs)
+        assertEquals(1, v2Runs)
+        assertTrue(flags[RemovedFeatureDataCleanup.MEDIA_SERVERS_DONE_FLAG_KEY] == true)
+    }
+
+    @Test
     fun matchesProfileScopedDebridKeys() {
         listOf(
             "debrid_enabled_1",
@@ -82,6 +111,7 @@ class RemovedFeatureDataCleanupTest {
             "debrid_enabled",
             "mdblist_api_key_1",
             RemovedFeatureDataCleanup.DONE_FLAG_KEY,
+            RemovedFeatureDataCleanup.MEDIA_SERVERS_DONE_FLAG_KEY,
         ).forEach { assertFalse(RemovedFeatureDataCleanup.isObsoleteDebridKey(it), it) }
     }
 }

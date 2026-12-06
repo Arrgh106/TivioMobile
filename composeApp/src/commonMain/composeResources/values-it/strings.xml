@@ -1406,7 +1406,6 @@
   <string name="external_player_unavailable">Nessun lettore esterno disponibile</string>
   <string name="library_remove_from_list_message">Rimuovere %1$s da %2$s?</string>
   <string name="collections_import_error_trakt_list_id">Alla sorgente %1$d nella cartella '%2$s' manca l'ID della lista Trakt.</string>
-  <string name="library_source_saved">Salvati</string>
   <string name="parental_alcohol">Alcol/Droghe</string>
   <string name="parental_frightening">Paura</string>
   <string name="parental_nudity">Nudità</string>
@@ -2283,7 +2282,6 @@
     <string name="compose_player_show_remaining_time">Mostra il tempo rimanente</string>
     <string name="compose_player_volume">Volume</string>
     <string name="shuffle_unwatched">Episodi non visti</string>
-    <string name="stream_info_server">Server</string>
 
     <string name="compose_player_chapters">Capitoli</string>
     <string name="compose_player_panel_chapters">Capitoli (%1$d)</string>

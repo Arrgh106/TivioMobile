@@ -5,7 +5,6 @@ import com.nuvio.app.features.addons.buildAddonResourceUrl
 import com.nuvio.app.features.addons.fetchAddonResponseText
 import com.nuvio.app.features.plugins.PluginRepository
 import com.nuvio.app.features.plugins.pluginContentId
-import com.nuvio.app.features.servers.ServerStreamSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -37,24 +36,22 @@ internal data class StreamSearchKey(
     val sourceConfiguration: String,
 )
 
-/** The addons, servers and plugin scrapers one search queries. */
+/** The addons and plugin scrapers one search queries. */
 internal class StreamSearchTargets(
     val type: String,
     val videoId: String,
     val season: Int?,
     val episode: Int?,
     val streamAddons: List<InstalledStreamAddonTarget>,
-    val serverSources: List<ServerStreamSource>,
     val pluginProviderGroups: List<PluginProviderGroup>,
 ) {
     val totalTasks: Int
-        get() = streamAddons.size + serverSources.size + pluginProviderGroups.sumOf { it.scrapers.size }
+        get() = streamAddons.size + pluginProviderGroups.sumOf { it.scrapers.size }
 
     /** Changes whenever the queried sources change, so a search for an older setup is not reused. */
     val sourceConfiguration: String
         get() = buildList {
             streamAddons.forEach { add("addon:${it.addonId}") }
-            serverSources.forEach { add("server:${it.addonId}") }
             pluginProviderGroups.forEach { group ->
                 add("plugin:${group.addonId}:${group.scrapers.joinToString(",") { it.id }}")
             }
@@ -221,7 +218,7 @@ internal object StreamSearchSessions {
     }
 }
 
-/** Queries every addon, server and plugin scraper of [targets] in parallel and reports each result. */
+/** Queries every addon and plugin scraper of [targets] in parallel and reports each result. */
 private fun CoroutineScope.launchStreamSearchTasks(
     targets: StreamSearchTargets,
     forceRefresh: Boolean,
@@ -257,10 +254,6 @@ private fun CoroutineScope.launchStreamSearchTasks(
             )
             onCompletion(StreamLoadCompletion.Addon(group))
         }
-    }
-
-    targets.serverSources.forEach { source ->
-        launch { onCompletion(StreamLoadCompletion.Addon(source.load())) }
     }
 
     targets.pluginProviderGroups.forEach { providerGroup ->

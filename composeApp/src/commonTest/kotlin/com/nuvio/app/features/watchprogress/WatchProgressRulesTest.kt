@@ -149,6 +149,28 @@ class WatchProgressRulesTest {
     }
 
     @Test
+    fun `continue watching leaves out entries of the removed media servers`() {
+        val server = WatchProgressEntry(
+            contentType = "movie",
+            parentMetaId = "srv1:abc123:item42",
+            parentMetaType = "movie",
+            videoId = "srv1:abc123:item42",
+            title = "Server movie",
+            lastPositionMs = 120_000L,
+            durationMs = 1_000_000L,
+            lastUpdatedEpochMs = 20L,
+        )
+        val completedServer = server.copy(
+            lastPositionMs = 1_000_000L,
+            isCompleted = true,
+        )
+        val movie = entry(videoId = "movie-a", parentMetaId = "movie-a", lastUpdatedEpochMs = 10L)
+
+        assertEquals(listOf(movie.videoId), listOf(server, movie).continueWatchingEntries().map { it.videoId })
+        assertEquals(false, completedServer.shouldUseAsCompletedSeedForContinueWatching())
+    }
+
+    @Test
     fun `continue watching excludes explicit 100 percent entries even when completion flag is false`() {
         val completedByPercent = entry(
             videoId = "movie-complete",

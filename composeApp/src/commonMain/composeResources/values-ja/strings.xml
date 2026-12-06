@@ -1918,7 +1918,6 @@
     <string name="library_error_sort_failed">並び順を読み込めませんでした。プロバイダーの順序で表示します。</string>
     <string name="library_sort_title_desc">タイトル Z–A</string>
     <string name="library_sort_provider_order">トラッカー順</string>
-    <string name="library_source_saved">保存済み</string>
     <string name="library_title">ライブラリ</string>
     <string name="library_trakt_empty_message">Traktに連携してウォッチリストや個人リストにタイトルを保存してください。</string>
     <string name="library_trakt_empty_title">Traktライブラリは空です</string>
@@ -2323,7 +2322,6 @@
     <string name="stream_info_subtitle_source_addon">Addon</string>
     <string name="stream_info_subtitle_source_embedded">Embedded</string>
     <string name="stream_info_player_engine">Player Engine</string>
-    <string name="stream_info_server">サーバー</string>
     <string name="settings_group_you">あなた</string>
     <string name="settings_group_look">外観</string>
     <string name="settings_group_watch">メディア</string>

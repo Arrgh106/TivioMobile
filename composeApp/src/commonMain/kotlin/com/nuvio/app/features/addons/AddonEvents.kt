@@ -1,7 +1,6 @@
 package com.nuvio.app.features.addons
 
 import co.touchlab.kermit.Logger
-import com.nuvio.app.features.servers.ServerItemRef
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -107,7 +106,7 @@ object AddonEventDispatcher {
         id: String,
         extra: List<Pair<String, String>>,
     ) {
-        if (type.isBlank() || id.isBlank() || ServerItemRef.isServerId(id)) return
+        if (type.isBlank() || id.isBlank()) return
         events.trySend(AddonEvent(resource, type, id, extra))
     }
 

@@ -1958,7 +1958,6 @@
     <string name="library_error_sort_failed">Không thể tải thứ tự sắp xếp. Đang hiển thị theo thứ tự của nhà cung cấp.</string>
     <string name="library_sort_title_desc">Tên Z–A</string>
     <string name="library_sort_provider_order">Thứ tự nguồn theo dõi</string>
-    <string name="library_source_saved">Đã lưu</string>
     <string name="library_title">Thư viện</string>
     <string name="library_trakt_empty_message">Kết nối Trakt và lưu nội dung vào Danh sách theo dõi hoặc danh sách cá nhân</string>
     <string name="library_trakt_empty_title">Thư viện Trakt đang trống</string>
@@ -2363,7 +2362,6 @@
     <string name="stream_info_subtitle_source_addon">Tiện ích</string>
     <string name="stream_info_subtitle_source_embedded">Nhúng</string>
     <string name="stream_info_player_engine">Lõi trình phát</string>
-    <string name="stream_info_server">Máy chủ</string>
     <string name="settings_group_you">Bạn</string>
     <string name="settings_group_look">Giao diện</string>
     <string name="settings_group_watch">Phương tiện</string>

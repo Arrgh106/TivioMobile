@@ -4,8 +4,6 @@ import androidx.compose.ui.text.intl.Locale
 import com.nuvio.app.features.addons.ManagedAddon
 import com.nuvio.app.features.collection.Collection
 import com.nuvio.app.features.collection.CollectionRepository
-import com.nuvio.app.features.servers.ServerCatalog
-import com.nuvio.app.features.servers.ServerRepository
 import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -145,7 +143,7 @@ object HomeCatalogSettingsRepository {
     ) {
         ensureLoaded()
         val collections = CollectionRepository.collections.value
-        val syncInput = CatalogSyncInput(addons, collections, Locale.current.toLanguageTag(), ServerRepository.uiState.value.revision)
+        val syncInput = CatalogSyncInput(addons, collections, Locale.current.toLanguageTag())
         if (lastCatalogSync == syncInput) return
         definitions = catalogDefinitions ?: buildHomeCatalogDefinitions(addons)
         collectionDefinitions = buildCollectionDefinitions(collections)
@@ -480,7 +478,7 @@ object HomeCatalogSettingsRepository {
         ensureLoaded()
         val catalogDefinitionsByKey = definitions.associateBy { it.key }
         val collectionDefinitionsByKey = collectionDefinitions.associateBy { it.key }
-        val items = preferences.values.filterNot { ServerCatalog.isServerKey(it.key) }.sortedBy { it.order }.map { pref ->
+        val items = preferences.values.filterNot { it.key.startsWith(LEGACY_SERVER_CATALOG_KEY_PREFIX) }.sortedBy { it.order }.map { pref ->
             val catalogDefinition = catalogDefinitionsByKey[pref.key]
             val collectionDefinition = collectionDefinitionsByKey[pref.key]
             val isCollection = collectionDefinition != null || pref.key.startsWith("collection_")
@@ -646,5 +644,10 @@ private data class CatalogSyncInput(
     val addons: List<ManagedAddon>,
     val collections: List<Collection>,
     val locale: String,
-    val serverRevision: Int,
 )
+
+/**
+ * Home rows of the removed media-server integration (`server:<connection>:<library>`). Old
+ * preferences may still hold them; they are local only and never pushed.
+ */
+private const val LEGACY_SERVER_CATALOG_KEY_PREFIX = "server:"

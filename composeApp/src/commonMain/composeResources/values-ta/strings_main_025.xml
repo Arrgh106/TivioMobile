@@ -87,7 +87,6 @@
     <string name="stream_info_subtitle_source_addon">துணைநிரல்</string>
     <string name="stream_info_subtitle_source_embedded">உட்பொதிக்கப்பட்டது</string>
     <string name="stream_info_player_engine">பிளேயர் இயந்திரம்</string>
-    <string name="stream_info_server">சேவையகம்</string>
     <string name="settings_group_you">நீங்கள்</string>
     <string name="settings_group_look">தோற்றம்</string>
     <string name="settings_group_watch">ஊடகம்</string>
