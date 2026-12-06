@@ -1270,4 +1270,6 @@
     <string name="tivio_request_downloading">Wird geladen – %1$s</string>
     <string name="tivio_request_time_left">noch %1$s</string>
     <string name="tivio_request_retrying">Keine Verbindung – neuer Versuch …</string>
+    <string name="settings_licenses_attributions_thetvdb_title">TheTVDB</string>
+    <string name="settings_licenses_attributions_thetvdb_body">Folgenlisten, Folgenreihenfolge und Folgendetails von Serien kommen über den Tivio-Server von TheTVDB. Metadaten bereitgestellt von TheTVDB. Fehlende Informationen kannst du dort ergänzen oder TheTVDB mit einem Abo unterstützen.</string>
 </resources>
