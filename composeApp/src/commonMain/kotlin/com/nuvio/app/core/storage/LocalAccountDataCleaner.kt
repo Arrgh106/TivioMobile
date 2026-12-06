@@ -1,6 +1,5 @@
 package com.nuvio.app.core.storage
 
-import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.core.sync.SyncManager
 import com.nuvio.app.core.sync.ProfileSettingsSync
 import com.nuvio.app.core.tracking.ensureTrackingProvidersRegistered
@@ -19,7 +18,6 @@ import com.nuvio.app.features.notifications.EpisodeReleaseNotificationsRepositor
 import com.nuvio.app.features.player.PlayerLaunchStore
 import com.nuvio.app.features.player.PlayerSettingsRepository
 import com.nuvio.app.features.p2p.P2pSettingsRepository
-import com.nuvio.app.features.plugins.PluginRepository
 import com.nuvio.app.features.player.SubtitleRepository
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.profiles.MAX_PROFILES
@@ -56,9 +54,6 @@ internal object LocalAccountDataCleaner {
         ProfileRepository.clearInMemory()
         MemberAccessRepository.clearLocalState()
         AddonRepository.clearLocalState()
-        if (AppFeaturePolicy.pluginsEnabled) {
-            PluginRepository.clearLocalState()
-        }
         HomeRepository.clear()
         HomeCatalogSettingsRepository.clearLocalState()
         MetaScreenSettingsRepository.clearLocalState()

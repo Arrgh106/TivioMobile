@@ -406,7 +406,6 @@
     <string name="settings_appearance_section_detail_page">HALAMAN DETAIL</string>
     <string name="compose_settings_page_notifications">Notifikasi</string>
     <string name="compose_settings_page_playback">Pemutaran</string>
-    <string name="compose_settings_page_plugins">Plugin</string>
     <string name="compose_settings_page_poster_customization">Gaya Kartu Poster</string>
     <string name="compose_settings_page_root">Pengaturan</string>
     <string name="compose_settings_page_supporters_contributors">Kontributor &amp; Donatur</string>
@@ -601,7 +600,6 @@
     <string name="settings_content_discovery_section_sources">SUMBER</string>
     <string name="settings_content_discovery_addons_description">Pasang, hapus, perbarui, dan urutkan sumber konten Anda.</string>
     <string name="settings_content_discovery_addons_description_appstore">Tambahkan dan kelola addon yang Anda gunakan dengan Nuvio.</string>
-    <string name="settings_content_discovery_plugins_description">Pasang repositori scraper JavaScript dan uji penyedia secara internal.</string>
     <string name="settings_content_discovery_homescreen_description">Sesuaikan tata letak beranda, visibilitas konten, dan poster</string>
     <string name="settings_content_discovery_meta_screen_description">Pengaturan untuk layar detail dan episode.</string>
     <string name="settings_content_discovery_collections_description">Buat pengelompokan katalog kustom dengan folder yang ditampilkan di Beranda.</string>
@@ -699,9 +697,7 @@
     <string name="community_month_dec">Des</string>
     <string name="community_date_format">%1$s %2$s, %3$s</string>
     <string name="settings_playback_all_addons">Semua addon terpasang</string>
-    <string name="settings_playback_all_plugins">Semua plugin yang diaktifkan</string>
     <string name="settings_playback_allowed_addons">Addon yang Diizinkan</string>
-    <string name="settings_playback_allowed_plugins">Plugin yang Diizinkan</string>
     <string name="settings_playback_anime_skip">Anime Skip</string>
     <string name="settings_playback_anime_skip_client_id">ID Klien AnimeSkip</string>
     <string name="settings_playback_anime_skip_client_id_description">Masukkan ID klien API AnimeSkip Anda. Dapatkan di anime-skip.com.</string>
@@ -810,10 +806,6 @@
     <string name="settings_playback_source_scope">Cakupan Sumber Putar Otomatis</string>
     <string name="settings_playback_source_scope_all_addons">Semua addon terpasang</string>
     <string name="settings_playback_source_scope_all_addons_description">Putar otomatis hanya mempertimbangkan stream dari addon yang terpasang.</string>
-    <string name="settings_playback_source_scope_all_sources">Semua sumber</string>
-    <string name="settings_playback_source_scope_all_sources_description">Putar otomatis dapat menggunakan addon terpasang maupun plugin yang diaktifkan.</string>
-    <string name="settings_playback_source_scope_enabled_plugins_only">Hanya plugin yang diaktifkan</string>
-    <string name="settings_playback_source_scope_enabled_plugins_only_description">Putar otomatis hanya mempertimbangkan stream dari plugin yang diaktifkan.</string>
     <string name="settings_playback_source_scope_installed_addons_only">Hanya addon terpasang</string>
     <string name="settings_playback_source_scope_installed_addons_only_description">Putar otomatis hanya mempertimbangkan stream dari addon yang terpasang.</string>
     <string name="settings_playback_stream_selection_mode">Pemilihan Stream Otomatis</string>
@@ -1228,7 +1220,6 @@
     <string name="profile_pin_set_failed">Tidak dapat mengatur PIN. Coba lagi.</string>
     <string name="profile_pin_set_requires_internet">Hubungkan ke internet untuk mengatur PIN.</string>
     <string name="profile_primary_addons_required">Profil ini menggunakan addon utama.</string>
-    <string name="streams_failed_to_load_scraper">Gagal memuat %1$s</string>
     <string name="stream_default_name">Stream</string>
     <string name="source_embedded">Tertanam</string>
     <string name="trakt_authorization_denied">Otorisasi ditolak</string>

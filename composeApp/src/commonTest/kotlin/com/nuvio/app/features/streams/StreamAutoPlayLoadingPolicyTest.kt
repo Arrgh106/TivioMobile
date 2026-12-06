@@ -146,10 +146,10 @@ class StreamAutoPlayLoadingPolicyTest {
     }
 
     @Test
-    fun `installed addons are loaded while plugins are still loading`() {
+    fun `installed addons are loaded while other sources are still loading`() {
         val groups = listOf(
             group(addonId = "addon:torrentio", isLoading = false),
-            group(addonId = "plugin:comet", isLoading = true),
+            group(addonId = "other:comet", isLoading = true),
         )
 
         assertTrue(
@@ -165,7 +165,7 @@ class StreamAutoPlayLoadingPolicyTest {
         val groups = listOf(
             group(addonId = "addon:torrentio", isLoading = false),
             group(addonId = "addon:comet", isLoading = true),
-            group(addonId = "plugin:mediafusion", isLoading = false),
+            group(addonId = "other:mediafusion", isLoading = false),
         )
 
         assertFalse(
@@ -177,25 +177,10 @@ class StreamAutoPlayLoadingPolicyTest {
     }
 
     @Test
-    fun `enabled plugins are loaded while addons are still loading`() {
-        val groups = listOf(
-            group(addonId = "addon:torrentio", isLoading = true),
-            group(addonId = "plugin:comet", isLoading = false),
-        )
-
-        assertTrue(
-            groups.areAutoPlaySourcesLoaded(
-                source = StreamAutoPlaySource.ENABLED_PLUGINS_ONLY,
-                installedAddonIds = setOf("addon:torrentio"),
-            ),
-        )
-    }
-
-    @Test
-    fun `all sources wait for addons and plugins`() {
+    fun `all sources wait for addons and other sources`() {
         val groups = listOf(
             group(addonId = "addon:torrentio", isLoading = false),
-            group(addonId = "plugin:comet", isLoading = true),
+            group(addonId = "other:comet", isLoading = true),
         )
 
         assertFalse(

@@ -137,7 +137,6 @@ class StreamBackgroundSettingsTest {
             NuvioTheme {
                 entries = settingsSearchEntries(
                     isTablet = isTablet.value,
-                    pluginsEnabled = false,
                     supportersContributorsPageEnabled = false,
                     accountDeletionEnabled = false,
                     personalMediaAddonCopyEnabled = false,

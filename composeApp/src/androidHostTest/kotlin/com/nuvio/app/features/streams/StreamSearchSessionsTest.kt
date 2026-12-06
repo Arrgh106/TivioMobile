@@ -107,7 +107,6 @@ class StreamSearchSessionsTest {
                 ),
             ),
         ),
-        pluginProviderGroups = emptyList(),
     )
 
     private companion object {

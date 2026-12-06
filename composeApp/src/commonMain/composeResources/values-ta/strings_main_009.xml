@@ -46,7 +46,6 @@
     <string name="settings_content_discovery_recent_searches_description">சமீபத்திய தேடல்களைச் சேமித்து, தேடல் பட்டியைத் தேர்ந்தெடுக்கும்போது காட்டவும்.</string>
     <string name="settings_content_discovery_addons_description">உள்ளடக்க ஆதாரங்களை நிறுவவும், அகற்றவும், புதுப்பிக்கவும் மற்றும் வரிசைப்படுத்தவும்.</string>
     <string name="settings_content_discovery_addons_description_appstore">Nuvio-வில் நீங்கள் பயன்படுத்தும் துணைநிரல்களைச் சேர்த்து நிர்வகிக்கவும்.</string>
-    <string name="settings_content_discovery_plugins_description">JavaScript scraper repository-களை நிறுவி வழங்குநர்களை உள்நாட்டில் சோதிக்கவும்.</string>
     <string name="settings_content_discovery_homescreen_description">முகப்பு அமைப்பு, உள்ளடக்கக் காட்சி மற்றும் போஸ்டர் நடத்தை ஆகியவற்றைச் சரிசெய்யவும்</string>
     <string name="settings_content_discovery_meta_screen_description">விவர மற்றும் எபிசோடு திரைகளுக்கான அமைப்புகள்.</string>
     <string name="settings_content_discovery_collections_description">முகப்பில் காட்டப்படும் கோப்புறைகளுடன் தனிப்பயன் பட்டியல் குழுக்களை உருவாக்கவும்.</string>

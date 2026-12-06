@@ -6,7 +6,6 @@ enum class TrailerPlaybackMode {
 }
 
 expect object AppFeaturePolicy {
-    val pluginsEnabled: Boolean
     val supportersContributorsPageEnabled: Boolean
     val donationActionsEnabled: Boolean
     val donationProgressEnabled: Boolean

@@ -18,10 +18,8 @@ class SyncManagerTest {
 
         runOrderedProfileSync(
             profileId = 7,
-            pluginsEnabled = true,
             operations = ProfileSyncOperations(
                 pullAddons = { events += "addons" },
-                pullPlugins = { events += "plugins" },
                 pullProfileSettings = {
                     events += "settings:start"
                     yield()
@@ -51,7 +49,6 @@ class SyncManagerTest {
 
         val lastPrerequisite = events.indexOf("settings:end")
         assertTrue(events.indexOf("addons") > lastPrerequisite)
-        assertTrue(events.indexOf("plugins") > lastPrerequisite)
         assertTrue(events.indexOf("credentials") > lastPrerequisite)
         assertTrue(events.indexOf("library") > lastPrerequisite)
         assertTrue(events.indexOf("active-watch-source") > lastPrerequisite)
@@ -59,17 +56,15 @@ class SyncManagerTest {
     }
 
     @Test
-    fun `disabled plugins are skipped without changing sync ordering`() = runBlocking {
+    fun `settings and credentials are pulled before source dependent pulls`() = runBlocking {
         val events = mutableListOf<String>()
 
         runOrderedProfileSync(
             profileId = 2,
-            pluginsEnabled = false,
             operations = recordingOperations(events),
             onFailure = { _, error -> throw error },
         )
 
-        assertTrue("plugins" !in events)
         assertTrue(events.indexOf("settings") < events.indexOf("library"))
         assertTrue(events.indexOf("credentials") < events.indexOf("library"))
         assertTrue(events.indexOf("settings") < events.indexOf("active-watch-source"))
@@ -186,7 +181,6 @@ class SyncManagerTest {
     fun `failed step is reported by ordered sync result`() = runBlocking {
         val result = runOrderedProfileSync(
             profileId = 3,
-            pluginsEnabled = false,
             operations = recordingOperations(mutableListOf()).copy(
                 refreshActiveWatchSource = { error("source refresh failed") },
             ),
@@ -232,7 +226,6 @@ class SyncManagerTest {
     private fun recordingOperations(events: MutableList<String>): ProfileSyncOperations =
         ProfileSyncOperations(
             pullAddons = { events += "addons" },
-            pullPlugins = { events += "plugins" },
             pullProfileSettings = { events += "settings" },
             syncProviderCredentials = { events += "credentials" },
             pullLibrary = { events += "library" },

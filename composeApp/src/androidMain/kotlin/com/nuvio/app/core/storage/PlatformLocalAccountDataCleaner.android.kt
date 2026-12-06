@@ -37,7 +37,6 @@ internal actual object PlatformLocalAccountDataCleaner {
         "nuvio_discover_selection",
         "nuvio_collection_mobile_settings",
         "nuvio_collections",
-        "nuvio_plugins",
         "nuvio_member_access",
     )
 
@@ -55,6 +54,5 @@ internal actual object PlatformLocalAccountDataCleaner {
                 .clear()
                 .apply()
         }
-        context.filesDir.resolve("nuvio_plugin_scrapers").deleteRecursively()
     }
 }

@@ -24,7 +24,6 @@ import com.nuvio.app.features.mdblist.MdbListSettingsRepository
 import com.nuvio.app.features.notifications.EpisodeReleaseNotificationsRepository
 import com.nuvio.app.features.p2p.P2pSettingsRepository
 import com.nuvio.app.features.player.PlayerSettingsRepository
-import com.nuvio.app.features.plugins.PluginRepository
 import com.nuvio.app.features.search.SearchHistoryRepository
 import com.nuvio.app.features.search.SearchRepository
 import com.nuvio.app.features.settings.ThemeSettingsRepository
@@ -154,9 +153,6 @@ object ProfileRepository {
         coroutineScope {
             launch { runCatching { WatchedRepository.preload(profileIndex) } }
             launch { runCatching { WatchProgressRepository.preload(profileIndex) } }
-            if (com.nuvio.app.core.build.AppFeaturePolicy.pluginsEnabled) {
-                launch { runCatching { PluginRepository.preload(profileIndex) } }
-            }
         }
     }
 
@@ -177,9 +173,6 @@ object ProfileRepository {
         LibraryDisplaySettingsRepository.onProfileChanged()
         WatchProgressRepository.onProfileChanged(profileIndex)
         AddonRepository.onProfileChanged(profileIndex)
-        if (com.nuvio.app.core.build.AppFeaturePolicy.pluginsEnabled) {
-            PluginRepository.onProfileChanged(profileIndex)
-        }
         ThemeSettingsRepository.onProfileChanged()
         PosterCardStyleRepository.onProfileChanged()
         CardDepthStyleRepository.onProfileChanged()

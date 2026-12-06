@@ -3,8 +3,6 @@ package com.nuvio.app.features.streams
 import co.touchlab.kermit.Logger
 import com.nuvio.app.features.addons.buildAddonResourceUrl
 import com.nuvio.app.features.addons.fetchAddonResponseText
-import com.nuvio.app.features.plugins.PluginRepository
-import com.nuvio.app.features.plugins.pluginContentId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -22,9 +20,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import nuvio.composeapp.generated.resources.Res
-import nuvio.composeapp.generated.resources.streams_failed_to_load_scraper
-import org.jetbrains.compose.resources.getString
 
 /** One source search: the same title, episode and source setup for the same profile. */
 internal data class StreamSearchKey(
@@ -36,26 +31,17 @@ internal data class StreamSearchKey(
     val sourceConfiguration: String,
 )
 
-/** The addons and plugin scrapers one search queries. */
+/** The addons one search queries. */
 internal class StreamSearchTargets(
     val type: String,
     val videoId: String,
     val season: Int?,
     val episode: Int?,
     val streamAddons: List<InstalledStreamAddonTarget>,
-    val pluginProviderGroups: List<PluginProviderGroup>,
 ) {
-    val totalTasks: Int
-        get() = streamAddons.size + pluginProviderGroups.sumOf { it.scrapers.size }
-
     /** Changes whenever the queried sources change, so a search for an older setup is not reused. */
     val sourceConfiguration: String
-        get() = buildList {
-            streamAddons.forEach { add("addon:${it.addonId}") }
-            pluginProviderGroups.forEach { group ->
-                add("plugin:${group.addonId}:${group.scrapers.joinToString(",") { it.id }}")
-            }
-        }.joinToString("|")
+        get() = streamAddons.joinToString("|") { "addon:${it.addonId}" }
 }
 
 /**
@@ -74,11 +60,11 @@ internal object StreamSearchSessions {
     private val sessions = LinkedHashMap<StreamSearchKey, Session>()
 
     private data class Progress(
-        val completions: List<StreamLoadCompletion> = emptyList(),
+        val completions: List<AddonStreamGroup> = emptyList(),
         val isComplete: Boolean = false,
     )
 
-    private class Session(val totalTasks: Int) {
+    private class Session {
         val progress = MutableStateFlow(Progress())
         var job: Job? = null
         var completedAtMs: Long? = null
@@ -94,7 +80,7 @@ internal object StreamSearchSessions {
         profileId: Int,
         targets: StreamSearchTargets,
         forceRefresh: Boolean,
-    ): Flow<StreamLoadCompletion> = flow {
+    ): Flow<AddonStreamGroup> = flow {
         val key = StreamSearchKey(
             profileId = profileId,
             type = targets.type,
@@ -135,7 +121,7 @@ internal object StreamSearchSessions {
                     return@withLock existing
                 }
             }
-            Session(targets.totalTasks).also { session ->
+            Session().also { session ->
                 session.job = scope.launch(start = CoroutineStart.LAZY) {
                     try {
                         coroutineScope {
@@ -161,12 +147,7 @@ internal object StreamSearchSessions {
         if (session.invalidated) return
         mutex.withLock {
             if (sessions[key] !== session) return@withLock
-            val hasResults = session.progress.value.completions.any { completion ->
-                when (completion) {
-                    is StreamLoadCompletion.Addon -> completion.group.streams.isNotEmpty()
-                    is StreamLoadCompletion.PluginScraper -> completion.streams.isNotEmpty()
-                }
-            }
+            val hasResults = session.progress.value.completions.any { group -> group.streams.isNotEmpty() }
             if (hasResults) session.completedAtMs = epochMs() else sessions.remove(key)
         }
     }
@@ -218,11 +199,11 @@ internal object StreamSearchSessions {
     }
 }
 
-/** Queries every addon and plugin scraper of [targets] in parallel and reports each result. */
+/** Queries every addon of [targets] in parallel and reports each result. */
 private fun CoroutineScope.launchStreamSearchTasks(
     targets: StreamSearchTargets,
     forceRefresh: Boolean,
-    onCompletion: (StreamLoadCompletion) -> Unit,
+    onCompletion: (AddonStreamGroup) -> Unit,
 ) {
     val log = Logger.withTag("StreamSearch")
     targets.streamAddons.forEach { addon ->
@@ -252,49 +233,7 @@ private fun CoroutineScope.launchStreamSearchTasks(
                     AddonStreamGroup(addon.addonName, addon.addonId, emptyList(), isLoading = false, error = error.message)
                 },
             )
-            onCompletion(StreamLoadCompletion.Addon(group))
-        }
-    }
-
-    targets.pluginProviderGroups.forEach { providerGroup ->
-        providerGroup.scrapers.forEach { scraper ->
-            launch {
-                val completion = PluginRepository.executeScraper(
-                    scraper = scraper,
-                    tmdbId = pluginContentId(
-                        videoId = targets.videoId,
-                        season = targets.season,
-                        episode = targets.episode,
-                    ),
-                    mediaType = targets.type,
-                    season = targets.season,
-                    episode = targets.episode,
-                ).fold(
-                    onSuccess = { results ->
-                        StreamLoadCompletion.PluginScraper(
-                            addonId = providerGroup.addonId,
-                            streams = results.map { result ->
-                                result.toStreamItem(
-                                    scraper = scraper,
-                                    addonName = providerGroup.addonName,
-                                    addonId = providerGroup.addonId,
-                                    includeScraperNameInSubtitle = false,
-                                )
-                            },
-                            error = null,
-                        )
-                    },
-                    onFailure = { error ->
-                        log.w(error) { "Plugin scraper failed: ${scraper.name}" }
-                        StreamLoadCompletion.PluginScraper(
-                            addonId = providerGroup.addonId,
-                            streams = emptyList(),
-                            error = error.message ?: getString(Res.string.streams_failed_to_load_scraper, scraper.name),
-                        )
-                    },
-                )
-                onCompletion(completion)
-            }
+            onCompletion(group)
         }
     }
 }

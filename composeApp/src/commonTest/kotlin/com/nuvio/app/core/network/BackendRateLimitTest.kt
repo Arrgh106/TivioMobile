@@ -29,7 +29,7 @@ class BackendRateLimitTest {
 
     @Test
     fun `automatic retries are limited to reads`() {
-        assertTrue(isSafeBackendRetryRequest("GET", "/rest/v1/plugins"))
+        assertTrue(isSafeBackendRetryRequest("GET", "/rest/v1/addons"))
         assertTrue(isSafeBackendRetryRequest("POST", "/rest/v1/rpc/sync_pull_library_delta"))
         assertTrue(isSafeBackendRetryRequest("POST", "/rest/v1/rpc/get_my_member_access"))
         assertFalse(isSafeBackendRetryRequest("POST", "/rest/v1/rpc/sync_push_watch_progress"))

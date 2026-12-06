@@ -16,10 +16,6 @@
     <string name="settings_playback_source_scope">தானியங்கி இயக்க ஆதார வரம்பு</string>
     <string name="settings_playback_source_scope_all_addons">நிறுவப்பட்ட அனைத்து துணைநிரல்களும்</string>
     <string name="settings_playback_source_scope_all_addons_description">நிறுவப்பட்ட துணைநிரல்களிலிருந்து வரும் ஸ்ட்ரீம்களை மட்டுமே தானியங்கி இயக்கம் கருத்தில் கொள்ளும்.</string>
-    <string name="settings_playback_source_scope_all_sources">அனைத்து ஆதாரங்களும்</string>
-    <string name="settings_playback_source_scope_all_sources_description">நிறுவப்பட்ட துணைநிரல்களையும் இயக்கப்பட்ட செருகுநிரல்களையும் தானியங்கி இயக்கம் பயன்படுத்தலாம்.</string>
-    <string name="settings_playback_source_scope_enabled_plugins_only">இயக்கப்பட்ட செருகுநிரல்கள் மட்டும்</string>
-    <string name="settings_playback_source_scope_enabled_plugins_only_description">இயக்கப்பட்ட செருகுநிரல்களிலிருந்து வரும் ஸ்ட்ரீம்களை மட்டுமே தானியங்கி இயக்கம் கருத்தில் கொள்ளும்.</string>
     <string name="settings_playback_source_scope_installed_addons_only">நிறுவப்பட்ட துணைநிரல்கள் மட்டும்</string>
     <string name="settings_playback_source_scope_installed_addons_only_description">நிறுவப்பட்ட துணைநிரல்களிலிருந்து வரும் ஸ்ட்ரீம்களை மட்டுமே தானியங்கி இயக்கம் கருத்தில் கொள்ளும்.</string>
     <string name="settings_playback_stream_selection_mode">தானியங்கி ஸ்ட்ரீம் தேர்வு</string>

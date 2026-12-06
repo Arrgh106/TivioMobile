@@ -9,6 +9,8 @@ import platform.CoreFoundation.CFStringCreateWithCString
 import platform.CoreFoundation.kCFStringEncodingUTF8
 import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
 import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSHomeDirectory
 import platform.Foundation.NSUserDefaults
 import platform.Security.SecItemDelete
 import platform.Security.errSecItemNotFound
@@ -26,10 +28,16 @@ import platform.Security.kSecClassGenericPassword
  * - v2: the keychain items of the removed media-server integration (server accounts, tokens and
  *   pending Plex/Silo sign-ins), all stored under one keychain service. It stored nothing in
  *   NSUserDefaults.
+ * - v3: the removed JavaScript plugins: plugin state and per-scraper settings in NSUserDefaults,
+ *   the auto-play plugin selection of the player settings and the downloaded scraper code under
+ *   Application Support.
  */
 internal object RemovedFeatureDataCleanupIos {
     /** Keychain service (kSecAttrService) every media server item was stored under. */
     private const val MEDIA_SERVER_KEYCHAIN_SERVICE = "com.nuvio.media.servers"
+
+    /** Directory of the downloaded scraper code, under Library/Application Support. */
+    private const val PLUGIN_SCRAPER_CODE_DIR = "nuvio_plugin_scrapers"
 
     private var started = false
 
@@ -57,6 +65,31 @@ internal object RemovedFeatureDataCleanupIos {
                 RemovedFeatureDataCleanup.Step("media server keychain") { deleteMediaServerKeychainItems() },
             ),
         )
+        RemovedFeatureDataCleanup.runOnce(
+            isDone = { defaults.boolForKey(RemovedFeatureDataCleanup.PLUGINS_DONE_FLAG_KEY) },
+            markDone = { defaults.setBool(true, forKey = RemovedFeatureDataCleanup.PLUGINS_DONE_FLAG_KEY) },
+            steps = listOf(
+                RemovedFeatureDataCleanup.Step("plugin defaults") {
+                    defaults.dictionaryRepresentation().keys
+                        .mapNotNull { it as? String }
+                        .filter { key ->
+                            RemovedFeatureDataCleanup.isObsoletePluginKey(key) ||
+                                RemovedFeatureDataCleanup.isObsoletePluginSelectionKey(key)
+                        }
+                        .forEach(defaults::removeObjectForKey)
+                },
+                RemovedFeatureDataCleanup.Step("plugin scraper code") { deletePluginScraperCode() },
+            ),
+        )
+    }
+
+    /** Deletes the downloaded scraper code; a missing directory counts as done. */
+    @OptIn(ExperimentalForeignApi::class)
+    private fun deletePluginScraperCode() {
+        val manager = NSFileManager.defaultManager
+        val path = "${NSHomeDirectory()}/Library/Application Support/$PLUGIN_SCRAPER_CODE_DIR"
+        if (!manager.fileExistsAtPath(path)) return
+        check(manager.removeItemAtPath(path, null)) { "Unable to delete scraper code" }
     }
 
     /** Deletes every generic-password item of the media server service; none left counts as done. */

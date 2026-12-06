@@ -1,7 +1,6 @@
 package com.nuvio.app.features.settings
 
 import com.nuvio.app.core.ui.Slider
-import com.nuvio.app.core.build.AppFeaturePolicy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,8 +36,6 @@ import com.nuvio.app.features.player.SOURCE_FALLBACK_MAX_SOURCES_RANGE
 import com.nuvio.app.features.player.SOURCE_STARTUP_TIMEOUT_SECONDS_RANGE
 import com.nuvio.app.features.player.SOURCE_STARTUP_TIMEOUT_SECONDS_STEP
 import com.nuvio.app.features.player.STREAM_AUTO_PLAY_TIMEOUT_VALUES
-import com.nuvio.app.features.plugins.PluginsUiState
-import com.nuvio.app.features.plugins.PluginRepository
 import com.nuvio.app.features.streams.StreamAutoPlayMode
 import com.nuvio.app.features.streams.StreamAutoPlaySource
 import nuvio.composeapp.generated.resources.*
@@ -55,16 +52,8 @@ internal fun PlaybackStreamSettings(
     var showAutoPlayModeDialog by remember { mutableStateOf(false) }
     var showAutoPlaySourceDialog by remember { mutableStateOf(false) }
     var showAutoPlayAddonSelectionDialog by remember { mutableStateOf(false) }
-    var showAutoPlayPluginSelectionDialog by remember { mutableStateOf(false) }
     var showAutoPlayRegexDialog by remember { mutableStateOf(false) }
-    val pluginsEnabled = AppFeaturePolicy.pluginsEnabled
     val addonUiState by AddonRepository.uiState.collectAsStateWithLifecycle()
-    val pluginUiState = if (pluginsEnabled) {
-        val state by PluginRepository.uiState.collectAsStateWithLifecycle()
-        state
-    } else {
-        PluginsUiState(pluginsEnabled = false)
-    }
     val hapticFeedback = LocalHapticFeedback.current
     Column(verticalArrangement = Arrangement.spacedBy(if (isTablet) 18.dp else 12.dp)) {
         SettingsSection(
@@ -215,44 +204,25 @@ internal fun PlaybackStreamSettings(
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsNavigationRow(
                     title = stringResource(Res.string.settings_playback_source_scope),
-                    description = stringResource(settings.streamAutoPlaySource.labelRes(pluginsEnabled)),
+                    description = stringResource(settings.streamAutoPlaySource.labelRes),
                     isTablet = isTablet,
                     onClick = { showAutoPlaySourceDialog = true },
                 )
-                if (settings.streamAutoPlaySource != StreamAutoPlaySource.ENABLED_PLUGINS_ONLY) {
-                    SettingsGroupDivider(isTablet = isTablet)
-                    val addonSubtitle = if (settings.streamAutoPlaySelectedAddons.isEmpty()) {
-                        stringResource(Res.string.settings_playback_all_addons)
-                    } else {
-                        stringResource(
-                            Res.string.settings_playback_selected_count,
-                            settings.streamAutoPlaySelectedAddons.size,
-                        )
-                    }
-                    SettingsNavigationRow(
-                        title = stringResource(Res.string.settings_playback_allowed_addons),
-                        description = addonSubtitle,
-                        isTablet = isTablet,
-                        onClick = { showAutoPlayAddonSelectionDialog = true },
+                SettingsGroupDivider(isTablet = isTablet)
+                val addonSubtitle = if (settings.streamAutoPlaySelectedAddons.isEmpty()) {
+                    stringResource(Res.string.settings_playback_all_addons)
+                } else {
+                    stringResource(
+                        Res.string.settings_playback_selected_count,
+                        settings.streamAutoPlaySelectedAddons.size,
                     )
                 }
-                if (pluginsEnabled && settings.streamAutoPlaySource != StreamAutoPlaySource.INSTALLED_ADDONS_ONLY) {
-                    SettingsGroupDivider(isTablet = isTablet)
-                    val pluginSubtitle = if (settings.streamAutoPlaySelectedPlugins.isEmpty()) {
-                        stringResource(Res.string.settings_playback_all_plugins)
-                    } else {
-                        stringResource(
-                            Res.string.settings_playback_selected_count,
-                            settings.streamAutoPlaySelectedPlugins.size,
-                        )
-                    }
-                    SettingsNavigationRow(
-                        title = stringResource(Res.string.settings_playback_allowed_plugins),
-                        description = pluginSubtitle,
-                        isTablet = isTablet,
-                        onClick = { showAutoPlayPluginSelectionDialog = true },
-                    )
-                }
+                SettingsNavigationRow(
+                    title = stringResource(Res.string.settings_playback_allowed_addons),
+                    description = addonSubtitle,
+                    isTablet = isTablet,
+                    onClick = { showAutoPlayAddonSelectionDialog = true },
+                )
             }
         }
     }
@@ -281,7 +251,6 @@ internal fun PlaybackStreamSettings(
 
     if (showAutoPlaySourceDialog) {
         StreamAutoPlaySourceDialog(
-            pluginsEnabled = pluginsEnabled,
             selectedSource = settings.streamAutoPlaySource,
             onSourceSelected = {
                 PlayerSettingsRepository.setStreamAutoPlaySource(it)
@@ -309,25 +278,6 @@ internal fun PlaybackStreamSettings(
                 showAutoPlayAddonSelectionDialog = false
             },
             onDismiss = { showAutoPlayAddonSelectionDialog = false },
-        )
-    }
-
-    if (pluginsEnabled && showAutoPlayPluginSelectionDialog) {
-        val pluginNames = pluginUiState.scrapers
-            .filter { it.enabled }
-            .map { it.name }
-            .distinct()
-            .sorted()
-        StreamAutoPlayProviderSelectionDialog(
-            title = stringResource(Res.string.settings_playback_allowed_plugins),
-            allLabel = stringResource(Res.string.settings_playback_all_plugins),
-            items = pluginNames,
-            selectedItems = settings.streamAutoPlaySelectedPlugins,
-            onSelectionSaved = {
-                PlayerSettingsRepository.setStreamAutoPlaySelectedPlugins(it)
-                showAutoPlayPluginSelectionDialog = false
-            },
-            onDismiss = { showAutoPlayPluginSelectionDialog = false },
         )
     }
 
@@ -391,13 +341,11 @@ private fun ReuseCacheDurationDialog(
     }
 }
 
-internal fun StreamAutoPlaySource.labelRes(pluginsEnabled: Boolean): StringResource = when (this) {
-    StreamAutoPlaySource.ALL_SOURCES ->
-        if (pluginsEnabled) Res.string.settings_playback_source_scope_all_sources
-        else Res.string.settings_playback_source_scope_all_addons
-    StreamAutoPlaySource.INSTALLED_ADDONS_ONLY -> Res.string.settings_playback_source_scope_installed_addons_only
-    StreamAutoPlaySource.ENABLED_PLUGINS_ONLY -> Res.string.settings_playback_source_scope_enabled_plugins_only
-}
+internal val StreamAutoPlaySource.labelRes: StringResource
+    get() = when (this) {
+        StreamAutoPlaySource.ALL_SOURCES -> Res.string.settings_playback_source_scope_all_addons
+        StreamAutoPlaySource.INSTALLED_ADDONS_ONLY -> Res.string.settings_playback_source_scope_installed_addons_only
+    }
 
 internal val StreamAutoPlayMode.labelRes: StringResource
     get() = when (this) {

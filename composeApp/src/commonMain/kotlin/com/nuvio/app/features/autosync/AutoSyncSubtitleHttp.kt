@@ -7,7 +7,7 @@ import com.nuvio.app.features.addons.RawHttpResponse
  *
  * Uses the platform's subtitle client through [autoSyncHttpGet], so cancelling an AutoSync
  * coroutine immediately cancels the underlying network call. This deliberately does not modify
- * Nuvio's shared httpRequestRaw() behavior used by plugins and other features.
+ * Nuvio's shared httpRequestRaw() behavior used by other features.
  */
 internal object AutoSyncSubtitleHttp {
     private const val READ_BUFFER_BYTES = 32 * 1024

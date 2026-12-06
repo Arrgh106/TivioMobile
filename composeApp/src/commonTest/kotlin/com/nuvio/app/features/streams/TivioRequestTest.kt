@@ -716,7 +716,6 @@ class TivioRequestTest {
             source = StreamAutoPlaySource.ALL_SOURCES,
             installedAddonNames = setOf("Tivio"),
             selectedAddons = emptySet(),
-            selectedPlugins = emptySet(),
         )
 
     private fun parseSingle(entry: String): StreamItem =

@@ -17,7 +17,6 @@ internal actual object PlatformLocalAccountDataCleaner {
     private val profilePinCachePrefixes = listOf("profile_pin_cache_")
     private val profileIndexedPrefixes = listOf(
         "installed_manifest_urls_",
-        "plugins_state_",
         "library_payload_",
         "watched_payload_",
         "watch_progress_payload_",
@@ -98,10 +97,6 @@ internal actual object PlatformLocalAccountDataCleaner {
             }
         }
 
-        val scraperCodePath = "${NSHomeDirectory()}/Library/Application Support/nuvio_plugin_scrapers"
-        if (NSFileManager.defaultManager.fileExistsAtPath(scraperCodePath)) {
-            NSFileManager.defaultManager.removeItemAtPath(scraperCodePath, null)
-        }
         val membershipPath = "${NSHomeDirectory()}/Library/Application Support/NuvioMembership"
         if (NSFileManager.defaultManager.fileExistsAtPath(membershipPath)) {
             NSFileManager.defaultManager.removeItemAtPath(membershipPath, null)

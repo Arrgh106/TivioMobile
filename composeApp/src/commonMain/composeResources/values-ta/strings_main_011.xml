@@ -62,9 +62,7 @@
     <string name="community_month_dec">டிச</string>
     <string name="community_date_format">%1$s %2$s, %3$s</string>
     <string name="settings_playback_all_addons">நிறுவப்பட்ட அனைத்து துணைநிரல்களும்</string>
-    <string name="settings_playback_all_plugins">இயக்கப்பட்ட அனைத்து செருகுநிரல்களும்</string>
     <string name="settings_playback_allowed_addons">அனுமதிக்கப்பட்ட துணைநிரல்கள்</string>
-    <string name="settings_playback_allowed_plugins">அனுமதிக்கப்பட்ட செருகுநிரல்கள்</string>
     <string name="settings_playback_anime_skip">Anime Skip</string>
     <string name="settings_playback_anime_skip_client_id">AnimeSkip Client ID</string>
     <string name="settings_playback_anime_skip_client_id_description">உங்கள் AnimeSkip API client ID-ஐ உள்ளிடவும். anime-skip.com-இல் பெறலாம்.</string>

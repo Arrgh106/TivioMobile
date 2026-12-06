@@ -7,9 +7,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
 /**
- * Deletes, once, the Android storage of removed features: debrid, cloud library and Usenet (v1)
- * and the direct media-server integration (v2). Runs on a background thread so it never delays
- * startup.
+ * Deletes, once, the Android storage of removed features: debrid, cloud library and Usenet (v1),
+ * the direct media-server integration (v2) and the JavaScript plugins (v3). Runs on a background
+ * thread so it never delays startup.
  */
 internal object RemovedFeatureDataCleanupAndroid {
     private const val FLAG_PREFERENCES = "nuvio_removed_features_cleanup"
@@ -44,6 +44,21 @@ internal object RemovedFeatureDataCleanupAndroid {
 
     /** Android Keystore key that encrypted the media server tokens. */
     private const val MEDIA_SERVER_KEYSTORE_ALIAS = "com.nuvio.media.servers.credentials.v1"
+
+    /**
+     * SharedPreferences file only the removed plugins used: plugin state per profile and the
+     * per-scraper settings. Deleted whole.
+     */
+    private const val PLUGIN_PREFERENCES = "nuvio_plugins"
+
+    /** Downloaded scraper code of the removed plugins, under filesDir. */
+    private const val PLUGIN_SCRAPER_CODE_DIR = "nuvio_plugin_scrapers"
+
+    /**
+     * Kept as a file: the player settings still live there, so only the auto-play plugin selection
+     * is removed (see [RemovedFeatureDataCleanup.isObsoletePluginSelectionKey]).
+     */
+    private const val PLAYER_SETTINGS_PREFERENCES = "nuvio_player_settings"
 
     private val started = AtomicBoolean(false)
 
@@ -103,6 +118,34 @@ internal object RemovedFeatureDataCleanupAndroid {
                 RemovedFeatureDataCleanup.Step("media server keystore") {
                     val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
                     if (store.containsAlias(MEDIA_SERVER_KEYSTORE_ALIAS)) store.deleteEntry(MEDIA_SERVER_KEYSTORE_ALIAS)
+                },
+            ),
+        )
+        RemovedFeatureDataCleanup.runOnce(
+            isDone = { flags.value.getBoolean(RemovedFeatureDataCleanup.PLUGINS_DONE_FLAG_KEY, false) },
+            markDone = {
+                check(
+                    flags.value.edit()
+                        .putBoolean(RemovedFeatureDataCleanup.PLUGINS_DONE_FLAG_KEY, true)
+                        .commit(),
+                )
+            },
+            steps = listOf(
+                RemovedFeatureDataCleanup.Step("plugin preferences") {
+                    check(context.deleteSharedPreferences(PLUGIN_PREFERENCES))
+                },
+                RemovedFeatureDataCleanup.Step("plugin scraper code") {
+                    val dir = File(context.filesDir, PLUGIN_SCRAPER_CODE_DIR)
+                    if (dir.exists()) check(dir.deleteRecursively())
+                },
+                RemovedFeatureDataCleanup.Step("plugin auto-play selection") {
+                    val preferences = context.getSharedPreferences(PLAYER_SETTINGS_PREFERENCES, Context.MODE_PRIVATE)
+                    val obsolete = preferences.all.keys.filter(RemovedFeatureDataCleanup::isObsoletePluginSelectionKey)
+                    if (obsolete.isNotEmpty()) {
+                        val editor = preferences.edit()
+                        obsolete.forEach { key -> editor.remove(key) }
+                        check(editor.commit())
+                    }
                 },
             ),
         )

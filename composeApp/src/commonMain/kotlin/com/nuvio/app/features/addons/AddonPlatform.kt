@@ -17,7 +17,7 @@ data class RawHttpResponse(
     val bodyBytes: ByteArray = body.encodeToByteArray(),
 )
 
-/** Default safety limit for generic and plugin-provided HTTP responses. */
+/** Default safety limit for generic HTTP responses. */
 internal const val DefaultRawHttpResponseMaxBytes = 1024 * 1024
 
 expect suspend fun httpGetText(url: String): String

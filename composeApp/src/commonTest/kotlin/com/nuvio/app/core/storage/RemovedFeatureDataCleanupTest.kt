@@ -114,4 +114,63 @@ class RemovedFeatureDataCleanupTest {
             RemovedFeatureDataCleanup.MEDIA_SERVERS_DONE_FLAG_KEY,
         ).forEach { assertFalse(RemovedFeatureDataCleanup.isObsoleteDebridKey(it), it) }
     }
+
+    @Test
+    fun pluginCleanupHasItsOwnFlagAndRunsAfterEarlierCleanups() {
+        val flagKeys = setOf(
+            RemovedFeatureDataCleanup.DONE_FLAG_KEY,
+            RemovedFeatureDataCleanup.MEDIA_SERVERS_DONE_FLAG_KEY,
+            RemovedFeatureDataCleanup.PLUGINS_DONE_FLAG_KEY,
+        )
+        assertEquals(3, flagKeys.size)
+        assertEquals("removed_features_cleanup_v3_done", RemovedFeatureDataCleanup.PLUGINS_DONE_FLAG_KEY)
+
+        val flags = mutableMapOf(
+            RemovedFeatureDataCleanup.DONE_FLAG_KEY to true,
+            RemovedFeatureDataCleanup.MEDIA_SERVERS_DONE_FLAG_KEY to true,
+        )
+        var v3Runs = 0
+        repeat(2) {
+            RemovedFeatureDataCleanup.runOnce(
+                isDone = { flags[RemovedFeatureDataCleanup.PLUGINS_DONE_FLAG_KEY] == true },
+                markDone = { flags[RemovedFeatureDataCleanup.PLUGINS_DONE_FLAG_KEY] = true },
+                steps = listOf(RemovedFeatureDataCleanup.Step("v3") { v3Runs++ }),
+            )
+        }
+
+        assertEquals(1, v3Runs)
+        assertTrue(flags[RemovedFeatureDataCleanup.PLUGINS_DONE_FLAG_KEY] == true)
+    }
+
+    @Test
+    fun matchesStoredPluginKeys() {
+        listOf(
+            "plugins_state_1",
+            "plugins_state_8",
+            "settings_https://example.com/manifest.json:provider",
+            "settings_http://192.168.1.5:3000/manifest.json:local",
+        ).forEach { assertTrue(RemovedFeatureDataCleanup.isObsoletePluginKey(it), it) }
+        listOf(
+            "stream_auto_play_selected_plugins_1",
+            "stream_auto_play_selected_plugins_12",
+        ).forEach { assertTrue(RemovedFeatureDataCleanup.isObsoletePluginSelectionKey(it), it) }
+    }
+
+    @Test
+    fun keepsKeysOfRemainingFeatures() {
+        listOf(
+            "plugins_state",
+            "plugins_state_1_backup",
+            "settings_json",
+            "catalog_settings_payload_1",
+            "trakt_settings_payload_1",
+            "installed_manifest_urls_1",
+            "stream_auto_play_selected_addons_1",
+            "stream_auto_play_source_1",
+            RemovedFeatureDataCleanup.PLUGINS_DONE_FLAG_KEY,
+        ).forEach { key ->
+            assertFalse(RemovedFeatureDataCleanup.isObsoletePluginKey(key), key)
+            assertFalse(RemovedFeatureDataCleanup.isObsoletePluginSelectionKey(key), key)
+        }
+    }
 }

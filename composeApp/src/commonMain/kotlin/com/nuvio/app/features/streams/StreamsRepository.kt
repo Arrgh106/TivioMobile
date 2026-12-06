@@ -1,7 +1,6 @@
 package com.nuvio.app.features.streams
 
 import co.touchlab.kermit.Logger
-import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.details.MetaDetails
@@ -9,9 +8,7 @@ import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.details.outsideSeasonEpisode
 import com.nuvio.app.features.details.videoById
 import com.nuvio.app.features.player.PlayerSettingsRepository
-import com.nuvio.app.features.plugins.PluginRepository
 import com.nuvio.app.features.profiles.ProfileRepository
-import com.nuvio.app.features.plugins.PluginsUiState
 import com.nuvio.app.features.watching.domain.stableEpisodeId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,7 +40,6 @@ object StreamsRepository {
         "$type::$videoId::$season::$episode::$manualSelection"
 
     fun load(type: String, videoId: String, parentMetaId: String? = null, season: Int? = null, episode: Int? = null, manualSelection: Boolean = false) {
-        PluginRepository.setLocalPluginSearchPaused(false)
         load(
             type = type,
             videoId = videoId,
@@ -56,7 +52,6 @@ object StreamsRepository {
     }
 
     fun reload(type: String, videoId: String, parentMetaId: String? = null, season: Int? = null, episode: Int? = null, manualSelection: Boolean = false) {
-        PluginRepository.setLocalPluginSearchPaused(false)
         load(
             type = type,
             videoId = videoId,
@@ -69,12 +64,6 @@ object StreamsRepository {
     }
 
     private fun load(type: String, videoId: String, parentMetaId: String?, season: Int?, episode: Int?, manualSelection: Boolean, forceRefresh: Boolean) {
-        val pluginUiState = if (AppFeaturePolicy.pluginsEnabled) {
-            PluginRepository.initialize()
-            PluginRepository.uiState.value
-        } else {
-            PluginsUiState(pluginsEnabled = false)
-        }
         val requestToken = requestToken(
             type = type,
             videoId = videoId,
@@ -82,18 +71,17 @@ object StreamsRepository {
             episode = episode,
             manualSelection = manualSelection,
         )
-        val requestKey = "$requestToken::pluginsGrouped=${pluginUiState.groupStreamsByRepository}"
         val currentState = _uiState.value
         if (
             !forceRefresh &&
-            activeRequestKey == requestKey &&
+            activeRequestKey == requestToken &&
             (currentState.groups.isNotEmpty() || currentState.emptyStateReason != null || currentState.isAnyLoading)
         ) {
             log.d { "Skipping stream reload for unchanged request type=$type id=$videoId" }
             return
         }
 
-        activeRequestKey = requestKey
+        activeRequestKey = requestToken
         activeJob?.cancel()
         _uiState.value = StreamsUiState(requestToken = requestToken)
 
@@ -158,20 +146,11 @@ object StreamsRepository {
             return
         }
 
-        // Plugins count episodes as aired; a Tivio list may show another order.
+        // Outside services count episodes as aired; a Tivio list may show another order.
         val outside = resolveOutsideEpisodeNumbers(type, parentMetaId, videoId, season, episode)
         val installedAddons = AddonRepository.uiState.value.addons.enabledAddons()
-        val pluginScrapers = if (AppFeaturePolicy.pluginsEnabled && !outside.skipsNumberedSources) {
-            PluginRepository.getEnabledScrapersForType(type)
-        } else {
-            emptyList()
-        }
-        val pluginProviderGroups = pluginScrapers.toPluginProviderGroups(
-            repositories = pluginUiState.repositories,
-            groupByRepository = pluginUiState.groupStreamsByRepository,
-        )
 
-        if (installedAddons.isEmpty() && pluginProviderGroups.isEmpty()) {
+        if (installedAddons.isEmpty()) {
             _uiState.value = StreamsUiState(
                 requestToken = requestToken,
                 isAnyLoading = false,
@@ -195,7 +174,7 @@ object StreamsRepository {
 
         log.d { "Found ${streamAddons.size} addons for stream type=$type id=$videoId" }
 
-        if (streamAddons.isEmpty() && pluginProviderGroups.isEmpty()) {
+        if (streamAddons.isEmpty()) {
             _uiState.value = StreamsUiState(
                 requestToken = requestToken,
                 isAnyLoading = false,
@@ -212,20 +191,12 @@ object StreamsRepository {
             season = outside.season,
             episode = outside.episode,
             streamAddons = streamAddons,
-            pluginProviderGroups = pluginProviderGroups,
         )
         val installedAddonOrder = streamAddons.map { it.addonName }
         val initialGroups = StreamAutoPlaySelector.orderAddonStreams(streamAddons.map { addon ->
             AddonStreamGroup(
                 addonName = addon.addonName,
                 addonId = addon.addonId,
-                streams = emptyList(),
-                isLoading = true,
-            )
-        } + pluginProviderGroups.map { providerGroup ->
-            AddonStreamGroup(
-                addonName = providerGroup.addonName,
-                addonId = providerGroup.addonId,
                 streams = emptyList(),
                 isLoading = true,
             )
@@ -243,11 +214,6 @@ object StreamsRepository {
         )
 
         activeJob = scope.launch {
-            val pluginRemainingByAddonId = pluginProviderGroups
-                .associate { it.addonId to it.scrapers.size }
-                .toMutableMap()
-            val pluginFirstErrorByAddonId = mutableMapOf<String, String>()
-
             val installedAddonNames = installedAddonOrder.toSet()
             val installedAddonIds = streamAddons.map { it.addonId }.toSet()
             var autoSelectTriggered = false
@@ -260,7 +226,6 @@ object StreamsRepository {
                     source = playerSettings.streamAutoPlaySource,
                     installedAddonNames = installedAddonNames,
                     selectedAddons = playerSettings.streamAutoPlaySelectedAddons,
-                    selectedPlugins = playerSettings.streamAutoPlaySelectedPlugins,
                     preferredBingeGroup = persistedBingeGroup,
                     preferBingeGroupInSelection = persistedBingeGroup != null,
                     bingeGroupOnly = bingeGroupOnly,
@@ -413,57 +378,8 @@ object StreamsRepository {
                 profileId = ProfileRepository.activeProfileId,
                 targets = searchTargets,
                 forceRefresh = forceRefresh,
-            ).collect { completion ->
-                when (completion) {
-                    is StreamLoadCompletion.Addon -> {
-                        val result = completion.group
-                        publishAddonGroup(presentStreamGroup(result))
-                    }
-
-                    is StreamLoadCompletion.PluginScraper -> {
-                        val remaining = (pluginRemainingByAddonId[completion.addonId] ?: 1) - 1
-                        pluginRemainingByAddonId[completion.addonId] = remaining.coerceAtLeast(0)
-                        if (!completion.error.isNullOrBlank() && pluginFirstErrorByAddonId[completion.addonId].isNullOrBlank()) {
-                            pluginFirstErrorByAddonId[completion.addonId] = completion.error
-                        }
-
-                        _uiState.update { current ->
-                            val updated = StreamAutoPlaySelector.orderAddonStreams(
-                                groups = current.groups.map { group ->
-                                    if (group.addonId != completion.addonId) {
-                                        group
-                                    } else {
-                                        val mergedStreams = if (completion.streams.isEmpty()) {
-                                            group.streams
-                                        } else {
-                                            (group.streams + completion.streams).sortedForGroupedDisplay()
-                                        }
-                                        val stillLoading = remaining > 0
-                                        val finalError = if (mergedStreams.isEmpty() && !stillLoading) {
-                                            pluginFirstErrorByAddonId[completion.addonId]
-                                        } else {
-                                            null
-                                        }
-                                        group.copy(
-                                            streams = mergedStreams,
-                                            isLoading = stillLoading,
-                                            error = finalError,
-                                        )
-                                    }
-                                },
-                                installedOrder = installedAddonOrder,
-                            )
-                            val anyLoading = updated.any { it.isLoading }
-                            current.copy(
-                                groups = updated,
-                                isAnyLoading = anyLoading,
-                                emptyStateReason = updated.toEmptyStateReason(anyLoading),
-                            )
-                        }
-                        updateAutoPlayAfterStreamsChanged()
-                    }
-
-                }
+            ).collect { group ->
+                publishAddonGroup(presentStreamGroup(group))
             }
 
             // A search dropped before it finished leaves its remaining sources without a result.
@@ -514,7 +430,6 @@ object StreamsRepository {
     }
 
     fun cancelLoading() {
-        PluginRepository.setLocalPluginSearchPaused(true)
         activeJob?.cancel()
         activeJob = null
         _uiState.update { current ->
@@ -538,7 +453,6 @@ object StreamsRepository {
     }
 
     fun clear() {
-        PluginRepository.setLocalPluginSearchPaused(true)
         activeJob?.cancel()
         activeJob = null
         activeRequestKey = null
@@ -551,18 +465,14 @@ object StreamsRepository {
 }
 
 /**
- * An episode's season and episode as outside services (plugins) count
+ * An episode's season and episode as outside services count
  * them (null when unknown), and whether the episode has an own id of a stable (Tivio) list.
  */
 internal data class OutsideEpisodeNumbers(
     val season: Int?,
     val episode: Int?,
     val fromStableList: Boolean,
-) {
-    /** Number-based outside sources (plugins) cannot look this episode up. */
-    val skipsNumberedSources: Boolean
-        get() = fromStableList && (season == null || episode == null)
-}
+)
 
 /**
  * Episodes with an own id (Tivio's `tt…:tvdb:N`) belong to a list that may show another order

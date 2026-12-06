@@ -146,8 +146,8 @@ data class MetaDetailsUiState(
 )
 
 /**
- * Season and episode of [video] (an episode of this list) as outside services (IMDb, TMDB,
- * plugins) count them: by original airing.
+ * Season and episode of [video] (an episode of this list) as outside services (IMDb, TMDB)
+ * count them: by original airing.
  *
  * - Lists with stable episode ids (Tivio) may display another order (DVD, absolute) and send the
  *   aired numbers beside it: those, else the displayed numbers only when the list is in aired

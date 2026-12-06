@@ -5,8 +5,6 @@ import com.nuvio.app.features.details.MetaVideo
 import com.nuvio.app.features.details.TivioSeriesInfo
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 class OutsideEpisodeNumbersTest {
     private val tivioSeries = MetaDetails(
@@ -43,7 +41,6 @@ class OutsideEpisodeNumbersTest {
         val result = outsideEpisodeNumbers(tivioSeries, "tt1", "tt1:tvdb:104", season = 2, episode = 4)
 
         assertEquals(OutsideEpisodeNumbers(season = null, episode = null, fromStableList = true), result)
-        assertTrue(result.skipsNumberedSources)
     }
 
     @Test
@@ -69,7 +66,6 @@ class OutsideEpisodeNumbersTest {
         val result = outsideEpisodeNumbers(null, "tt1", "tt1:tvdb:103", season = 1, episode = 3)
 
         assertEquals(OutsideEpisodeNumbers(season = null, episode = null, fromStableList = true), result)
-        assertTrue(result.skipsNumberedSources)
     }
 
     @Test
@@ -96,7 +92,6 @@ class OutsideEpisodeNumbersTest {
         val result = outsideEpisodeNumbers(ordinary, "tt0903747", "tt0903747:1:2", season = 1, episode = 2)
 
         assertEquals(OutsideEpisodeNumbers(season = 1, episode = 2, fromStableList = false), result)
-        assertFalse(result.skipsNumberedSources)
     }
 
     @Test

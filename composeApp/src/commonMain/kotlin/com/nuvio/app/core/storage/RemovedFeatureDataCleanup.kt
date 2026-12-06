@@ -9,6 +9,8 @@ import co.touchlab.kermit.Logger
  * - v1: debrid, cloud library and Usenet (API keys, Usenet credentials, caches).
  * - v2: the direct media-server integration (Jellyfin, Emby, Plex, Silo): server accounts, their
  *   tokens and pending sign-ins. It has its own flag, so devices that already finished v1 run it too.
+ * - v3: the JavaScript plugins (scraper repositories): stored plugin state, downloaded scraper code,
+ *   per-scraper settings (which may hold API keys) and the auto-play plugin selection. Own flag too.
  */
 internal object RemovedFeatureDataCleanup {
     /** Set once every v1 step succeeded; a failed run is retried on the next start. */
@@ -16,6 +18,9 @@ internal object RemovedFeatureDataCleanup {
 
     /** Set once every v2 (media servers) step succeeded; a failed run is retried on the next start. */
     const val MEDIA_SERVERS_DONE_FLAG_KEY = "removed_features_cleanup_v2_done"
+
+    /** Set once every v3 (plugins) step succeeded; a failed run is retried on the next start. */
+    const val PLUGINS_DONE_FLAG_KEY = "removed_features_cleanup_v3_done"
 
     /**
      * Still read by the stream-badge migration (StreamBadgeSettingsStorage
@@ -25,6 +30,18 @@ internal object RemovedFeatureDataCleanup {
 
     /** Debrid settings were always profile scoped: `debrid_<name>_<profileId>`. */
     private val debridKeyPattern = Regex("^debrid_[a-z0-9_]+_-?\\d+$")
+
+    /** Plugin state per profile: `plugins_state_<profileId>`. */
+    private val pluginStateKeyPattern = Regex("^plugins_state_-?[0-9]+$")
+
+    /**
+     * Settings of one scraper: `settings_<scraperId>`. The id starts with the repository's
+     * lower-cased manifest URL, so the key always continues with an http(s) URL.
+     */
+    private val pluginScraperSettingsKeyPattern = Regex("^settings_https?://")
+
+    /** The auto-play plugin selection, profile scoped: `stream_auto_play_selected_plugins_<profileId>`. */
+    private val pluginAutoPlaySelectionKeyPattern = Regex("^stream_auto_play_selected_plugins_-?[0-9]+$")
 
     private val log = Logger.withTag("RemovedFeatureCleanup")
 
@@ -36,6 +53,14 @@ internal object RemovedFeatureDataCleanup {
     /** True for a key the removed debrid settings stored, except the legacy stream-badge rules. */
     fun isObsoleteDebridKey(key: String): Boolean =
         debridKeyPattern.matches(key) && !isLegacyBadgeRulesKey(key)
+
+    /** True for a stored plugin state or scraper settings key. */
+    fun isObsoletePluginKey(key: String): Boolean =
+        pluginStateKeyPattern.matches(key) || pluginScraperSettingsKeyPattern.containsMatchIn(key)
+
+    /** True for the removed auto-play plugin selection of the player settings. */
+    fun isObsoletePluginSelectionKey(key: String): Boolean =
+        pluginAutoPlaySelectionKeyPattern.matches(key)
 
     /**
      * Runs every step unless [isDone] says the cleanup already finished. Each step runs even when an
