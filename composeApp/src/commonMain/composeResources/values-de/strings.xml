@@ -1048,6 +1048,7 @@
     <string name="updates_title_status">Update-Status</string>
     <string name="addon_already_installed">Dieses Addon ist bereits installiert.</string>
     <string name="addons_managed_by_tivio">Add-ons werden für dieses Konto von Tivio verwaltet.</string>
+    <string name="addon_tivio_untrusted_origin">Dieses Add-on gibt sich als Tivio aus, stammt aber nicht von deinem Server. Es wurde nicht installiert.</string>
     <string name="addon_invalid_url">Gib eine gültige Addon-URL ein</string>
     <string name="addon_load_manifest_failed">Manifest konnte nicht geladen werden</string>
     <string name="app_brand_name">Nuvio</string>

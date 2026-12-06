@@ -49,13 +49,13 @@ class OnlyTivioTest {
 
     @Test
     fun `only tivio needs exactly the tivio add-on with the hint`() {
-        assertTrue(isOnlyTivioAddonList(listOf(tivio(onlyTivio = true))))
-        assertFalse(isOnlyTivioAddonList(listOf(tivio(onlyTivio = false))))
-        assertFalse(isOnlyTivioAddonList(emptyList()))
-        assertFalse(isOnlyTivioAddonList(listOf(tivio(onlyTivio = true), foreign())))
-        assertFalse(isOnlyTivioAddonList(listOf(foreign(onlyTivio = true))))
+        assertTrue(isOnlyTivioAddonList(listOf(tivio(onlyTivio = true)), BACKEND))
+        assertFalse(isOnlyTivioAddonList(listOf(tivio(onlyTivio = false)), BACKEND))
+        assertFalse(isOnlyTivioAddonList(emptyList(), BACKEND))
+        assertFalse(isOnlyTivioAddonList(listOf(tivio(onlyTivio = true), foreign()), BACKEND))
+        assertFalse(isOnlyTivioAddonList(listOf(foreign(onlyTivio = true)), BACKEND))
         assertFalse(
-            isOnlyTivioAddonList(listOf(ManagedAddon(manifestUrl = TIVIO_URL, isRefreshing = true))),
+            isOnlyTivioAddonList(listOf(ManagedAddon(manifestUrl = TIVIO_URL, isRefreshing = true)), BACKEND),
         )
     }
 
@@ -63,19 +63,19 @@ class OnlyTivioTest {
     fun `only tivio rule drops leftovers and keeps tivio enabled`() {
         val pending = ManagedAddon(manifestUrl = "https://pending.example/manifest.json", isRefreshing = true)
         val pruned = listOf(foreign(), tivio(onlyTivio = true, enabled = false), pending)
-            .withOnlyTivioRuleApplied()
+            .withOnlyTivioRuleApplied(BACKEND)
 
         assertEquals(1, pruned.size)
         assertTrue(pruned.single().manifest!!.isTivio)
         assertTrue(pruned.single().enabled)
-        assertTrue(isOnlyTivioAddonList(pruned))
+        assertTrue(isOnlyTivioAddonList(pruned, BACKEND))
     }
 
     @Test
     fun `only tivio rule leaves the list alone without the hint`() {
         val addons = listOf(foreign(), tivio(onlyTivio = false, enabled = false))
-        assertEquals(addons, addons.withOnlyTivioRuleApplied())
-        assertFalse(addons.tivioRequiresOnlyTivio())
+        assertEquals(addons, addons.withOnlyTivioRuleApplied(BACKEND))
+        assertFalse(addons.tivioRequiresOnlyTivio(BACKEND))
     }
 
     @Test
@@ -133,20 +133,20 @@ class OnlyTivioTest {
     @Test
     fun `install stays blocked while the tivio manifest failed and only tivio was last known`() {
         val failedTivio = ManagedAddon(manifestUrl = TIVIO_URL, errorMessage = "HTTP 503")
-        assertTrue(isAddonInstallBlockedFor(listOf(failedTivio), lastKnownOnlyTivio = true))
-        assertFalse(isAddonInstallBlockedFor(listOf(failedTivio), lastKnownOnlyTivio = false))
-        assertFalse(isAddonInstallBlockedFor(listOf(failedTivio), lastKnownOnlyTivio = null))
+        assertTrue(isAddonInstallBlockedFor(listOf(failedTivio), lastKnownOnlyTivio = true, backendUrl = BACKEND))
+        assertFalse(isAddonInstallBlockedFor(listOf(failedTivio), lastKnownOnlyTivio = false, backendUrl = BACKEND))
+        assertFalse(isAddonInstallBlockedFor(listOf(failedTivio), lastKnownOnlyTivio = null, backendUrl = BACKEND))
         // A loaded manifest is the current truth.
-        assertTrue(isAddonInstallBlockedFor(listOf(tivio(onlyTivio = true)), lastKnownOnlyTivio = null))
-        assertFalse(isAddonInstallBlockedFor(listOf(tivio(onlyTivio = false)), lastKnownOnlyTivio = true))
+        assertTrue(isAddonInstallBlockedFor(listOf(tivio(onlyTivio = true)), lastKnownOnlyTivio = null, backendUrl = BACKEND))
+        assertFalse(isAddonInstallBlockedFor(listOf(tivio(onlyTivio = false)), lastKnownOnlyTivio = true, backendUrl = BACKEND))
     }
 
     @Test
     fun `loaded tivio only tivio is read from the tivio manifest only`() {
-        assertEquals(true, listOf(foreign(), tivio(onlyTivio = true)).loadedTivioOnlyTivio())
-        assertEquals(false, listOf(tivio(onlyTivio = false)).loadedTivioOnlyTivio())
-        assertEquals(null, listOf(foreign(onlyTivio = true)).loadedTivioOnlyTivio())
-        assertEquals(null, listOf(ManagedAddon(manifestUrl = TIVIO_URL)).loadedTivioOnlyTivio())
+        assertEquals(true, listOf(foreign(), tivio(onlyTivio = true)).loadedTivioOnlyTivio(BACKEND))
+        assertEquals(false, listOf(tivio(onlyTivio = false)).loadedTivioOnlyTivio(BACKEND))
+        assertEquals(null, listOf(foreign(onlyTivio = true)).loadedTivioOnlyTivio(BACKEND))
+        assertEquals(null, listOf(ManagedAddon(manifestUrl = TIVIO_URL)).loadedTivioOnlyTivio(BACKEND))
     }
 
     private fun manifestJson(behaviorHints: String?): String = buildString {
@@ -184,5 +184,6 @@ class OnlyTivioTest {
 
     private companion object {
         const val TIVIO_URL = "https://tivio.example/addon/key/manifest.json"
+        const val BACKEND = "https://tivio.example"
     }
 }

@@ -4,6 +4,7 @@ import com.nuvio.app.features.streams.redactedForLogs
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
+import com.nuvio.app.core.network.ServerConfigurationRepository
 import com.nuvio.app.core.network.SupabaseProvider
 import com.nuvio.app.core.sync.putSyncOriginClientId
 import com.nuvio.app.features.profiles.ProfileRepository
@@ -24,7 +25,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -114,18 +114,42 @@ internal fun isAddonProvisioningPlausible(
 /**
  * Whether add-on installs are refused. True when the loaded list is "only Tivio" (see
  * [isOnlyTivioAddonList] / [tivioRequiresOnlyTivio]), and also when the profile's last known
- * `only_tivio` was true and no loaded Tivio manifest says otherwise right now (its manifest failed
- * or is still loading): a failed manifest must not reopen installs.
+ * `only_tivio` was true and no loaded trusted Tivio manifest says otherwise right now (its manifest
+ * failed or is still loading): a failed manifest must not reopen installs. Only the trusted Tivio
+ * add-on (served by [backendUrl]) counts; with no configured backend nothing is blocked.
  */
-internal fun isAddonInstallBlockedFor(addons: List<ManagedAddon>, lastKnownOnlyTivio: Boolean?): Boolean {
-    if (isOnlyTivioAddonList(addons) || addons.tivioRequiresOnlyTivio()) return true
+internal fun isAddonInstallBlockedFor(
+    addons: List<ManagedAddon>,
+    lastKnownOnlyTivio: Boolean?,
+    backendUrl: String?,
+): Boolean {
+    if (!isUsableTivioBackendUrl(backendUrl)) return false
+    if (isOnlyTivioAddonList(addons, backendUrl) || addons.tivioRequiresOnlyTivio(backendUrl)) return true
     if (lastKnownOnlyTivio != true) return false
-    return addons.none { addon -> addon.manifest?.isTivio == true }
+    return addons.none { addon -> addon.isTrustedTivio(backendUrl) }
 }
 
-/** The `only_tivio` of the first loaded Tivio manifest in [addons], or null when none is loaded. */
-internal fun List<ManagedAddon>.loadedTivioOnlyTivio(): Boolean? =
-    firstNotNullOfOrNull { addon -> addon.manifest?.takeIf { it.isTivio } }?.behaviorHints?.onlyTivio
+/**
+ * The `only_tivio` of the first loaded trusted Tivio manifest in [addons] (see [isTrustedTivio]), or
+ * null when none is loaded. An add-on that only claims the Tivio id is ignored.
+ */
+internal fun List<ManagedAddon>.loadedTivioOnlyTivio(backendUrl: String?): Boolean? =
+    firstOrNull { addon -> addon.isTrustedTivio(backendUrl) }?.manifest?.behaviorHints?.onlyTivio
+
+/**
+ * Whether [removeAddon] must refuse to remove [manifestUrl]: only while the account is "only Tivio"
+ * and only for the trusted Tivio add-on itself. Any other add-on (also one that merely claims the
+ * Tivio id) can always be removed.
+ */
+internal fun isAddonRemovalBlockedFor(
+    addons: List<ManagedAddon>,
+    manifestUrl: String,
+    backendUrl: String?,
+): Boolean {
+    val onlyTivio = isOnlyTivioAddonList(addons, backendUrl) || addons.tivioRequiresOnlyTivio(backendUrl)
+    if (!onlyTivio) return false
+    return addons.any { addon -> addon.manifestUrl == manifestUrl && addon.isTrustedTivio(backendUrl) }
+}
 
 internal fun shouldPushAddonsToServer(authState: AuthState): Boolean =
     authState is AuthState.Authenticated && !authState.isAnonymous
@@ -143,14 +167,16 @@ object AddonRepository {
     private val pushJobsByProfile = mutableMapOf<Int, Job>()
 
     /**
-     * True when the add-on list is exactly the Tivio add-on (manifest id `org.tivio.sources`) and its
-     * manifest reports `behaviorHints.tivio.only_tivio = true`. Then add-on management is hidden,
-     * installs are refused and add-on install deep links are ignored.
+     * True when the add-on list is exactly the trusted Tivio add-on (manifest id `org.tivio.sources`
+     * served by the configured backend, see [isTrustedTivio]) and its manifest reports
+     * `behaviorHints.tivio.only_tivio = true`. Then add-on management is hidden, installs are
+     * refused and add-on install deep links are ignored.
      */
-    val isOnlyTivio: StateFlow<Boolean> = _uiState
-        .map { state -> isOnlyTivioAddonList(state.addons) }
+    val isOnlyTivio: StateFlow<Boolean> = combine(_uiState, ServerConfigurationRepository.active) { state, server ->
+        isOnlyTivioAddonList(state.addons, server.takeIf { it.isConfigured }?.backendUrl)
+    }
         .distinctUntilChanged()
-        .stateIn(scope, SharingStarted.Eagerly, isOnlyTivioAddonList(_uiState.value.addons))
+        .stateIn(scope, SharingStarted.Eagerly, isOnlyTivioAddonList(_uiState.value.addons, configuredTivioBackendUrl()))
 
     /** Registered account + the server list was pulled successfully for the current profile. */
     private val provisioningEligible = MutableStateFlow(false)
@@ -364,6 +390,9 @@ object AddonRepository {
     suspend fun installWithTrackingConsent(manifest: AddonManifest): AddAddonResult {
         _pendingTrackingConsent.value = null
         if (isInstallBlockedNow()) return onlyTivioBlockedResult()
+        if (isTivioImpersonation(manifest, manifest.transportUrl, configuredTivioBackendUrl())) {
+            return tivioImpersonationResult()
+        }
         if (_uiState.value.addons.any { it.manifestUrl == manifest.transportUrl }) {
             return AddAddonResult.Error(getString(Res.string.addon_already_installed))
         }
@@ -410,11 +439,18 @@ object AddonRepository {
             return AddAddonResult.Error(error.message ?: getString(Res.string.addon_load_manifest_failed))
         }
 
+        if (isTivioImpersonation(manifest, manifestUrl, configuredTivioBackendUrl())) {
+            log.w { "addAddon() — refused: add-on claims the Tivio id but is not served by the configured server" }
+            return tivioImpersonationResult()
+        }
         if (manifest.isTrackingAddon) {
             return AddAddonResult.TrackingConsentRequired(manifest)
         }
         return installManifest(manifestUrl, manifest)
     }
+
+    private suspend fun tivioImpersonationResult(): AddAddonResult =
+        AddAddonResult.Error(getString(Res.string.addon_tivio_untrusted_origin))
 
     private suspend fun onlyTivioBlockedResult(): AddAddonResult =
         AddAddonResult.Error(
@@ -424,6 +460,9 @@ object AddonRepository {
 
     private suspend fun installManifest(manifestUrl: String, manifest: AddonManifest): AddAddonResult {
         if (isInstallBlockedNow()) return onlyTivioBlockedResult()
+        if (isTivioImpersonation(manifest, manifestUrl, configuredTivioBackendUrl())) {
+            return tivioImpersonationResult()
+        }
         _uiState.update { current ->
             current.copy(
                 addons = current.addons + ManagedAddon(
@@ -440,7 +479,9 @@ object AddonRepository {
     }
 
     fun removeAddon(manifestUrl: String) {
-        if (isOnlyTivioNow()) return
+        // Only the trusted Tivio add-on of an "only Tivio" account is protected; anything else
+        // (also an add-on that merely claims the Tivio id) can always be removed.
+        if (isAddonRemovalBlockedFor(_uiState.value.addons, manifestUrl, configuredTivioBackendUrl())) return
         log.i { "removeAddon() — ${manifestUrl.redactedForLogs()}" }
         var changed = false
         _uiState.update { current ->
@@ -623,7 +664,7 @@ object AddonRepository {
         rememberOnlyTivio()
         var changed = false
         _uiState.update { current ->
-            val pruned = current.addons.withOnlyTivioRuleApplied()
+            val pruned = current.addons.withOnlyTivioRuleApplied(configuredTivioBackendUrl())
             if (pruned == current.addons) {
                 current
             } else {
@@ -640,16 +681,21 @@ object AddonRepository {
     /** "Only Tivio" right now, read synchronously (the [isOnlyTivio] flow may lag a dispatch). */
     private fun isOnlyTivioNow(): Boolean {
         val addons = _uiState.value.addons
-        return isOnlyTivioAddonList(addons) || addons.tivioRequiresOnlyTivio()
+        val backendUrl = configuredTivioBackendUrl()
+        return isOnlyTivioAddonList(addons, backendUrl) || addons.tivioRequiresOnlyTivio(backendUrl)
     }
 
     /** [isAddonInstallBlockedFor] with the current list and this profile's last known `only_tivio`. */
     private fun isInstallBlockedNow(): Boolean =
-        isAddonInstallBlockedFor(_uiState.value.addons, lastKnownOnlyTivioByProfile.value[currentProfileId])
+        isAddonInstallBlockedFor(
+            addons = _uiState.value.addons,
+            lastKnownOnlyTivio = lastKnownOnlyTivioByProfile.value[currentProfileId],
+            backendUrl = configuredTivioBackendUrl(),
+        )
 
-    /** Records what the loaded Tivio manifest of the current profile says about `only_tivio`. */
+    /** Records what the loaded trusted Tivio manifest of the current profile says about `only_tivio`. */
     private fun rememberOnlyTivio() {
-        val onlyTivio = _uiState.value.addons.loadedTivioOnlyTivio() ?: return
+        val onlyTivio = _uiState.value.addons.loadedTivioOnlyTivio(configuredTivioBackendUrl()) ?: return
         val profileId = currentProfileId
         lastKnownOnlyTivioByProfile.update { current ->
             if (current[profileId] == onlyTivio) current else current + (profileId to onlyTivio)

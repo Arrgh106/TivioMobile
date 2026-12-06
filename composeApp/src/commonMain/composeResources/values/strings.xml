@@ -1753,6 +1753,7 @@
     <string name="updates_title_status">Update status</string>
     <string name="addon_already_installed">That addon is already installed.</string>
     <string name="addons_managed_by_tivio">Add-ons are managed by Tivio for this account.</string>
+    <string name="addon_tivio_untrusted_origin">This add-on calls itself Tivio but does not come from your server. It was not installed.</string>
     <string name="addon_invalid_url">Enter a valid addon URL</string>
     <string name="addon_load_manifest_failed">Unable to load manifest</string>
     <string name="app_brand_name">Nuvio</string>
