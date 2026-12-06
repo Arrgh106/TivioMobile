@@ -70,7 +70,7 @@
     <string name="party_open_seat">Convidar um amigo</string>
     <string name="party_host_hint">Para ser o anfitrião, inicie uma sessão pelo player.</string>
     <string name="party_share_title">Compartilhar minha stream</string>
-    <string name="party_share_description">Amigos podem reproduzir seu link em vez de escolher o deles. Pode incluir sua chave Debrid.</string>
+    <string name="party_share_description">Amigos podem reproduzir seu link em vez de escolher o deles.</string>
     <string name="party_share_unavailable">Esta stream não pode ser compartilhada.</string>
     <string name="party_shared_by">Compartilhado por %1$s</string>
     <string name="party_tab_party">Sessão</string>

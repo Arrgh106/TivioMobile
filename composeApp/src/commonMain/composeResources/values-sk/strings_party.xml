@@ -70,7 +70,7 @@
     <string name="party_open_seat">Pozvať priateľa</string>
     <string name="party_host_hint">Ak chcete byť hostiteľom, spustite spoločné sledovanie priamo z prehrávača.</string>
     <string name="party_share_title">Zdieľať môj stream</string>
-    <string name="party_share_description">Priatelia môžu prehrávať váš odkaz namiesto výberu vlastného. Môže obsahovať aj váš debrid kľúč.</string>
+    <string name="party_share_description">Priatelia môžu prehrávať váš odkaz namiesto výberu vlastného.</string>
     <string name="party_share_unavailable">Tento stream nemožno zdieľať.</string>
     <string name="party_shared_by">Zdieľal používateľ %1$s</string>
     <string name="party_tab_party">Skupina</string>

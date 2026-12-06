@@ -1,6 +1,5 @@
 package com.nuvio.app.features.watching.application
 
-import com.nuvio.app.features.cloud.CloudLibraryContentType
 import com.nuvio.app.features.watchprogress.ContinueWatchingItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -53,11 +52,6 @@ class ContinueWatchingMarkWatchedTest {
     @Test
     fun upcomingNextUpCannotBeMarked() {
         assertFalse(item(isNextUp = true, released = "2999-01-01").canMarkWatched(today))
-    }
-
-    @Test
-    fun cloudLibraryItemsCannotBeMarked() {
-        assertFalse(item(type = CloudLibraryContentType).canMarkWatched(today))
     }
 
     @Test

@@ -503,7 +503,6 @@
     <string name="compose_settings_page_appearance">Izgled</string>
     <string name="compose_settings_page_content_discovery">Sadržaj i otkrivanje</string>
     <string name="compose_settings_page_continue_watching">Nastavi gledati</string>
-    <string name="compose_settings_page_debrid">Povezane usluge</string>
     <string name="compose_settings_page_homescreen">Izgled početnog zaslona</string>
     <string name="compose_settings_page_integrations">Integracije</string>
     <string name="compose_settings_page_licenses_attributions">Licence i zasluge</string>
@@ -588,10 +587,6 @@
     <string name="settings_licenses_attributions_trakt_body">Nuvio se povezuje s Traktom radi provjere autentičnosti računa, povijesti gledanja, sinkronizacije napretka, podataka medijateke, ocjena, popisa i komentara. Nuvio nije povezan s Traktom niti ga Trakt podržava.</string>
     <string name="settings_licenses_attributions_simkl_title">Simkl</string>
     <string name="settings_licenses_attributions_simkl_body">Nuvio se povezuje sa Simklom radi provjere autentičnosti računa, popisa za gledanje, povijesti gledanja, napretka reprodukcije i scrobblanja. Podatke o praćenju filmova, serija i animea pruža Simkl. Nuvio nije povezan sa Simklom niti ga Simkl podržava.</string>
-    <string name="settings_licenses_attributions_premiumize_title">Premiumize</string>
-    <string name="settings_licenses_attributions_premiumize_body">Nuvio se povezuje s Premiumizeom radi provjere autentičnosti računa, pristupa medijateci u oblaku, provjere predmemorije i značajki reprodukcije u oblaku. Nuvio nije povezan s Premiumizeom niti ga Premiumize podržava.</string>
-    <string name="settings_licenses_attributions_torbox_title">TorBox</string>
-    <string name="settings_licenses_attributions_torbox_body">Nuvio se povezuje s TorBoxom radi provjere autentičnosti računa, pristupa medijateci u oblaku, provjere predmemorije i značajki reprodukcije u oblaku. Nuvio nije povezan s TorBoxom niti ga TorBox podržava.</string>
     <string name="settings_licenses_attributions_mdblist_title">MDBList</string>
     <string name="settings_licenses_attributions_mdblist_body">Nuvio koristi MDBList za ocjene, povijest gledanja i praćenje reprodukcije. Nuvio nije povezan s MDBListom niti ga MDBList podržava.</string>
     <string name="settings_licenses_attributions_introdb_title">IntroDB</string>
@@ -847,50 +842,6 @@
     <string name="settings_integrations_section_title">INTEGRACIJE</string>
     <string name="settings_integrations_tmdb_description">Kontrole obogaćivanja metapodataka</string>
     <string name="settings_integrations_mdblist_description">Vanjski pružatelji ocjena</string>
-    <string name="settings_integrations_debrid_description">Povežite račune za poveznice i pristup medijateci</string>
-    <string name="settings_debrid_section_title">POVEZANE USLUGE</string>
-    <string name="settings_debrid_experimental_notice">Ove su integracije eksperimentalne i mogu se promijeniti ili ukloniti kasnije.</string>
-    <string name="settings_debrid_cloud_library">Medijateka u oblaku</string>
-    <string name="settings_debrid_cloud_library_description">Pregledavajte i reproducirajte datoteke koje se već nalaze na vašim povezanim računima.</string>
-    <string name="settings_debrid_enable">Razrješenje poveznica za reprodukciju</string>
-    <string name="settings_debrid_enable_description">Zatraži poveznicu za reprodukciju od povezane usluge kada je to potrebno. To može dodati stavku na tu uslugu.</string>
-    <string name="settings_debrid_resolve_with">Razriješi pomoću</string>
-    <string name="settings_debrid_resolve_with_description">Odaberite koji povezani račun obrađuje poveznice za reprodukciju.</string>
-    <string name="settings_debrid_add_key_first">Prvo povežite račun.</string>
-    <string name="settings_debrid_section_providers">RAČUNI</string>
-    <string name="settings_debrid_provider_description">Povežite svoj %1$s račun.</string>
-    <string name="settings_debrid_provider_device_description">Povežite svoj %1$s račun u pregledniku.</string>
-    <string name="settings_debrid_dialog_title">%1$s API ključ</string>
-    <string name="settings_debrid_dialog_subtitle">Unesite svoj %1$s API ključ.</string>
-    <string name="settings_debrid_dialog_placeholder">Unesite %1$s API ključ</string>
-    <string name="settings_debrid_not_set">Nije postavljeno</string>
-    <string name="settings_debrid_connected">Povezano</string>
-    <string name="settings_debrid_connect_provider">Poveži %1$s</string>
-    <string name="settings_debrid_disconnect_provider">Prekini vezu s %1$s</string>
-    <string name="settings_debrid_disconnect">Prekini vezu</string>
-    <string name="settings_debrid_device_auth_connected">%1$s je povezan na ovom uređaju.</string>
-    <string name="settings_debrid_device_auth_starting">Pokretanje sigurne prijave...</string>
-    <string name="settings_debrid_device_auth_instructions">Otvorite poveznicu i unesite ovaj kôd za odobrenje aplikacije Nuvio.</string>
-    <string name="settings_debrid_device_auth_code_copied">Kôd je kopiran.</string>
-    <string name="settings_debrid_device_auth_open">Otvori poveznicu</string>
-    <string name="settings_debrid_device_auth_waiting">Čeka se odobrenje...</string>
-    <string name="settings_debrid_device_auth_failed">Nije uspjelo pokretanje prijave.</string>
-    <string name="settings_debrid_device_auth_missing_configuration">Ovaj način prijave nije konfiguriran u ovoj verziji.</string>
-    <string name="settings_debrid_device_auth_expired">Ovaj je kôd istekao. Pokušajte ponovno.</string>
-    <string name="settings_debrid_section_instant_playback">PRIPREMA POVEZNICA</string>
-    <string name="settings_debrid_prepare_instant_playback">Pripremi poveznice</string>
-    <string name="settings_debrid_prepare_instant_playback_description">Razriješi poveznice za reprodukciju prije početka reprodukcije.</string>
-    <string name="settings_debrid_prepare_stream_count">Poveznice za pripremu</string>
-    <string name="settings_debrid_prepare_stream_count_warning">Koristite manji broj kad god je moguće. Povezane usluge mogu ograničiti broj poveznica koje se mogu razriješiti u određenom vremenu. Otvaranje filma ili epizode može se ubrojiti u ta ograničenja čak i ako ne pritisnete Gledaj, jer se poveznice pripremaju unaprijed.</string>
-    <string name="settings_debrid_prepare_count_one">1 poveznica</string>
-    <string name="settings_debrid_prepare_count_many">%1$d poveznica</string>
-    <string name="settings_debrid_section_formatting">OBLIKOVANJE</string>
-    <string name="settings_debrid_name_template">Predložak naziva</string>
-    <string name="settings_debrid_name_template_description">Određuje kako se prikazuju nazivi rezultata. Ostavite prazno za izvorni naziv rezultata.</string>
-    <string name="settings_debrid_description_template">Predložak opisa</string>
-    <string name="settings_debrid_description_template_description">Određuje metapodatke prikazane ispod svakog rezultata. Ostavite prazno za izvorne pojedinosti.</string>
-    <string name="settings_debrid_formatter_reset_title">Vrati izvorno oblikovanje</string>
-    <string name="settings_debrid_formatter_reset_subtitle">Vrati zadano oblikovanje rezultata.</string>
     <string name="settings_stream_badges_section">FUSION STIL</string>
     <string name="settings_stream_size_badges_title">Oznake veličine</string>
     <string name="settings_stream_size_badges_description">Prikaži oznake veličine datoteke u rezultatima streama i pločama izvora reproduktora.</string>
@@ -930,8 +881,6 @@
     <string name="settings_fusion_badge_preview_empty">Nema slika oznaka u stilu Fusion na ovom URL-u.</string>
     <string name="settings_fusion_badge_group_title">Grupa %1$d</string>
     <string name="settings_fusion_badge_other_group_title">Ostale Fusion oznake</string>
-    <string name="settings_debrid_key_valid">API ključ je potvrđen.</string>
-    <string name="settings_debrid_key_invalid">Nije moguće potvrditi ovaj API ključ.</string>
     <string name="settings_mdb_add_api_key_first">Dodajte svoj MDBList API ključ u nastavku prije uključivanja ocjena.</string>
     <string name="settings_mdb_api_key_description">Potrebno za dohvaćanje ocjena s usluge MDBList</string>
     <string name="settings_mdb_api_key_label">API ključ</string>
@@ -1688,7 +1637,6 @@
     <string name="player_loading_building">Izgradnja reproduktora…</string>
     <string name="player_loading_starting">Pokretanje streama…</string>
     <string name="player_loading_buffering">Međuspremanje…</string>
-    <string name="debrid_resolving_stream">Razrješenje debrid streama</string>
     <string name="youtube_resolving_stream">Učitavanje YouTube videa</string>
     <string name="youtube_resolution_failed">Učitavanje ovog YouTube videa nije uspjelo.</string>
     <string name="streams_loading_subtitles">Učitavanje titlova iz dodataka…</string>
@@ -1702,10 +1650,6 @@
     <string name="streams_resume_from_time">Nastavi od %1$s</string>
     <string name="streams_size">VELIČINA %1$s</string>
     <string name="streams_torrent_not_supported">Ova vrsta streama nije podržana</string>
-    <string name="debrid_missing_api_key">Povežite račun u Postavkama.</string>
-    <string name="debrid_not_cached">Nije predmemorirano na TorBoxu.</string>
-    <string name="debrid_stream_stale">Ova je poveznica istekla. Osvježavanje rezultata.</string>
-    <string name="debrid_resolve_failed">Nije uspjelo otvaranje ove poveznice.</string>
     <string name="external_player_failed">Otvaranje vanjskog reproduktora nije uspjelo</string>
     <string name="external_player_not_configured">Prvo odaberite vanjski reproduktor u postavkama</string>
     <string name="external_player_unavailable">Nema dostupnog vanjskog reproduktora</string>
@@ -1947,7 +1891,6 @@
     <string name="library_error_sort_failed">Nije uspjelo učitavanje redoslijeda sortiranja. Prikazuje se redoslijed pružatelja.</string>
     <string name="library_sort_title_desc">Naslov Ž–A</string>
     <string name="library_sort_provider_order">Redoslijed servisa za praćenje</string>
-    <string name="library_source_cloud">Oblak</string>
     <string name="library_source_saved">Spremljeno</string>
     <string name="library_title">Medijateka</string>
     <string name="library_trakt_empty_message">Povežite Trakt i spremite naslove na svoj popis za gledanje ili osobne popise.</string>
@@ -1958,38 +1901,6 @@
     <string name="library_simkl_empty_title">Vaš Simkl popis za gledanje je prazan</string>
     <string name="library_simkl_load_failed">Nije uspjelo učitavanje Simkl popisa za gledanje</string>
     <string name="library_simkl_title">Simkl popis za gledanje</string>
-    <string name="cloud_library_connect_action">Poveži račun</string>
-    <string name="cloud_library_connect_message">Povežite račun u postavkama Povezanih usluga kako biste pregledavali datoteke iz svoje medijateke u oblaku.</string>
-    <string name="cloud_library_connect_title">Nijedan račun u oblaku nije povezan</string>
-    <string name="cloud_library_disabled_action">Otvori Povezane usluge</string>
-    <string name="cloud_library_disabled_message">Uključite Medijateku u oblaku u postavkama Povezanih usluga kako biste pregledavali datoteke s povezanih računa.</string>
-    <string name="cloud_library_disabled_title">Medijateka u oblaku je isključena</string>
-    <string name="cloud_library_empty_message">Nisu pronađene datoteke za reprodukciju na vašim povezanim računima u oblaku.</string>
-    <string name="cloud_library_empty_title">Ovdje još nema ničega</string>
-    <string name="cloud_library_file_picker_title">Odaberite datoteku za reprodukciju</string>
-    <string name="cloud_library_load_failed">Nije uspjelo učitavanje %1$s medijateke u oblaku</string>
-    <string name="cloud_library_no_files_message">Ova stavka ne sadrži video datoteku za reprodukciju.</string>
-    <string name="cloud_library_no_files_title">Nema datoteka za reprodukciju</string>
-    <string name="cloud_library_no_matches_message">Nijedna datoteka u oblaku ne odgovara trenutnim filtrima.</string>
-    <string name="cloud_library_no_matches_title">Nema podudarnih datoteka</string>
-    <string name="cloud_library_no_playable_files">Nema datoteka za reprodukciju</string>
-    <string name="cloud_library_play_disabled">Medijateka u oblaku je isključena.</string>
-    <string name="cloud_library_play_failed">Nije uspjela reprodukcija ove datoteke iz oblaka.</string>
-    <string name="cloud_library_play_file">Reproduciraj datoteku</string>
-    <string name="cloud_library_play_not_connected">Usluga u oblaku nije povezana.</string>
-    <string name="cloud_library_play_provider_not_connected">%1$s nije povezan.</string>
-    <string name="cloud_library_playable_file_count">%1$d datoteka spremnih za reprodukciju</string>
-    <string name="cloud_library_provider_all">Sve</string>
-    <string name="cloud_library_refresh">Osvježi medijateku u oblaku</string>
-    <string name="cloud_library_search_label">Pretraži medijateku u oblaku</string>
-    <string name="cloud_library_select_provider">Odaberi pružatelja</string>
-    <string name="cloud_library_select_type">Odaberi vrstu</string>
-    <string name="cloud_library_status_ready">Spremno za reprodukciju</string>
-    <string name="cloud_library_type_all">Sve</string>
-    <string name="cloud_library_type_torrents">Torrenti</string>
-    <string name="cloud_library_type_usenet">Usenet</string>
-    <string name="cloud_library_type_web">Web</string>
-    <string name="cloud_library_type_files">Datoteke</string>
     <string name="media_anime">Anime</string>
     <string name="media_channels">Kanali</string>
     <string name="media_movies">Filmovi</string>
@@ -2022,7 +1933,6 @@
     <string name="player_action_submit_intro">Pošalji uvod</string>
     <string name="player_action_video_settings">Video postavke</string>
     <!-- Medijateka u oblaku -->
-    <string name="cloud_library_provider_unavailable">Medijateka u oblaku nije dostupna za %1$s.</string>
     <!-- Modalni prozor za iOS video postavke -->
     <string name="player_video_settings_title">Video</string>
     <string name="player_video_settings_reset_tuning">Poništi prilagodbe</string>
@@ -2063,94 +1973,6 @@
     <string name="settings_playback_ios_audio_output_auto_desc">Koristi AudioUnit dok je AVFoundation izlaz privremeno onemogućen.</string>
     <string name="settings_playback_ios_audio_output_avfoundation_desc">Eksperimentalna podrška za prostorni zvuk i višekanalni izlaz.</string>
     <string name="settings_playback_ios_audio_output_audiounit_desc">Koristi standardni AudioUnit izlaz.</string>
-    <!-- Debrid upravljanje rezultatima -->
-    <string name="settings_debrid_section_result_management">UPRAVLJANJE REZULTATIMA</string>
-    <string name="settings_debrid_max_results">Maksimalan broj rezultata</string>
-    <string name="settings_debrid_max_results_desc">Ograničite koliko se rezultata prikazuje.</string>
-    <string name="settings_debrid_sort_results">Poredaj rezultate</string>
-    <string name="settings_debrid_sort_results_desc">Odaberite kako se rezultati redaju.</string>
-    <string name="settings_debrid_per_resolution_limit">Ograničenje po rezoluciji</string>
-    <string name="settings_debrid_per_resolution_limit_desc">Ograniči ponavljajuće 2160p, 1080p, 720p rezultate nakon sortiranja.</string>
-    <string name="settings_debrid_per_quality_limit">Ograničenje po kvaliteti</string>
-    <string name="settings_debrid_per_quality_limit_desc">Ograniči ponavljajuće BluRay, WEB-DL, REMUX rezultate nakon sortiranja.</string>
-    <string name="settings_debrid_size_range">Raspon veličine</string>
-    <string name="settings_debrid_size_range_desc">Filtrirajte rezultate prema veličini datoteke.</string>
-    <!-- Debrid razno -->
-    <string name="settings_debrid_learn_more">Saznajte više</string>
-    <string name="settings_debrid_template_default_format">Zadani format</string>
-    <string name="settings_debrid_template_original_format">Izvorni format</string>
-    <string name="settings_debrid_release_groups_hint">Unesite jednu grupu po retku.</string>
-    <!-- Debrid profili sortiranja -->
-    <string name="settings_debrid_sort_original">Izvorni redoslijed</string>
-    <string name="settings_debrid_sort_best_quality">Najbolja kvaliteta prvo</string>
-    <string name="settings_debrid_sort_largest">Najveće prvo</string>
-    <string name="settings_debrid_sort_smallest">Najmanje prvo</string>
-    <string name="settings_debrid_sort_best_audio">Najbolji zvuk prvo</string>
-    <string name="settings_debrid_sort_language">Jezik prvo</string>
-    <!-- Debrid oznake odabira -->
-    <string name="settings_debrid_selection_any">Bilo koji</string>
-    <string name="settings_debrid_selection_count">%1$d odabrano</string>
-    <!-- Debrid oznake broja rezultata -->
-    <string name="settings_debrid_results_all">Svi rezultati</string>
-    <string name="settings_debrid_results_count">%1$d rezultata</string>
-    <!-- Debrid oznake raspona veličine -->
-    <string name="settings_debrid_size_up_to">Do %1$d GB</string>
-    <string name="settings_debrid_size_min">%1$d+ GB</string>
-    <string name="settings_debrid_size_range_value">%1$d-%2$d GB</string>
-    <!-- Debrid pravila: rezolucije -->
-    <string name="settings_debrid_rule_preferred_resolutions">Željene rezolucije</string>
-    <string name="settings_debrid_rule_preferred_resolutions_desc">Sortiraj odabrane rezolucije prve, zadanim redoslijedom.</string>
-    <string name="settings_debrid_rule_required_resolutions">Obavezne rezolucije</string>
-    <string name="settings_debrid_rule_required_resolutions_desc">Prikaži samo odabrane rezolucije.</string>
-    <string name="settings_debrid_rule_excluded_resolutions">Isključene rezolucije</string>
-    <string name="settings_debrid_rule_excluded_resolutions_desc">Sakrij odabrane rezolucije.</string>
-    <!-- Debrid pravila: kvalitete -->
-    <string name="settings_debrid_rule_preferred_qualities">Željene kvalitete</string>
-    <string name="settings_debrid_rule_preferred_qualities_desc">Sortiraj odabrane kvalitete prve, zadanim redoslijedom.</string>
-    <string name="settings_debrid_rule_required_qualities">Obavezne kvalitete</string>
-    <string name="settings_debrid_rule_required_qualities_desc">Prikaži samo odabrane kvalitete.</string>
-    <string name="settings_debrid_rule_excluded_qualities">Isključene kvalitete</string>
-    <string name="settings_debrid_rule_excluded_qualities_desc">Sakrij odabrane kvalitete.</string>
-    <!-- Debrid pravila: vizualne oznake -->
-    <string name="settings_debrid_rule_preferred_visual_tags">Željene vizualne oznake</string>
-    <string name="settings_debrid_rule_preferred_visual_tags_desc">Sortiraj DV, HDR, 10bit, IMAX i slične oznake.</string>
-    <string name="settings_debrid_rule_required_visual_tags">Obavezne vizualne oznake</string>
-    <string name="settings_debrid_rule_required_visual_tags_desc">Zahtijevaj DV, HDR, 10bit, IMAX, SDR i slične oznake.</string>
-    <string name="settings_debrid_rule_excluded_visual_tags">Isključene vizualne oznake</string>
-    <string name="settings_debrid_rule_excluded_visual_tags_desc">Sakrij DV, HDR, 10bit, 3D i slične oznake.</string>
-    <!-- Debrid pravila: audio oznake -->
-    <string name="settings_debrid_rule_preferred_audio_tags">Željene audio oznake</string>
-    <string name="settings_debrid_rule_preferred_audio_tags_desc">Sortiraj Atmos, TrueHD, DTS, AAC i slične oznake.</string>
-    <string name="settings_debrid_rule_required_audio_tags">Obavezne audio oznake</string>
-    <string name="settings_debrid_rule_required_audio_tags_desc">Zahtijevaj Atmos, TrueHD, DTS, AAC i slične oznake.</string>
-    <string name="settings_debrid_rule_excluded_audio_tags">Isključene audio oznake</string>
-    <string name="settings_debrid_rule_excluded_audio_tags_desc">Sakrij odabrane audio oznake.</string>
-    <!-- Debrid pravila: kanali -->
-    <string name="settings_debrid_rule_preferred_channels">Željeni kanali</string>
-    <string name="settings_debrid_rule_preferred_channels_desc">Sortiraj željene rasporede kanala prve.</string>
-    <string name="settings_debrid_rule_required_channels">Obavezni kanali</string>
-    <string name="settings_debrid_rule_required_channels_desc">Prikaži samo odabrane rasporede kanala.</string>
-    <string name="settings_debrid_rule_excluded_channels">Isključeni kanali</string>
-    <string name="settings_debrid_rule_excluded_channels_desc">Sakrij odabrane rasporede kanala.</string>
-    <!-- Debrid pravila: enkoderi -->
-    <string name="settings_debrid_rule_preferred_encodes">Željeni video kodeci</string>
-    <string name="settings_debrid_rule_preferred_encodes_desc">Sortiraj AV1, HEVC, AVC i slične formate.</string>
-    <string name="settings_debrid_rule_required_encodes">Obavezni video formati</string>
-    <string name="settings_debrid_rule_required_encodes_desc">Zahtijevaj AV1, HEVC, AVC i slične formate.</string>
-    <string name="settings_debrid_rule_excluded_encodes">Isključeni video formati</string>
-    <string name="settings_debrid_rule_excluded_encodes_desc">Sakrij odabrane video formate.</string>
-    <!-- Debrid pravila: jezici -->
-    <string name="settings_debrid_rule_preferred_languages">Željeni jezici</string>
-    <string name="settings_debrid_rule_preferred_languages_desc">Sortiraj željene jezike zvuka prve.</string>
-    <string name="settings_debrid_rule_required_languages">Obavezni jezici</string>
-    <string name="settings_debrid_rule_required_languages_desc">Prikaži samo rezultate s odabranim jezicima.</string>
-    <string name="settings_debrid_rule_excluded_languages">Isključeni jezici</string>
-    <string name="settings_debrid_rule_excluded_languages_desc">Sakrij rezultate gdje je svaki jezik isključen.</string>
-    <!-- Debrid pravila: grupe izdanja -->
-    <string name="settings_debrid_rule_required_release_groups">Obavezne grupe izdanja</string>
-    <string name="settings_debrid_rule_required_release_groups_desc">Prikaži samo odabrane grupe izdanja.</string>
-    <string name="settings_debrid_rule_excluded_release_groups">Isključene grupe izdanja</string>
-    <string name="settings_debrid_rule_excluded_release_groups_desc">Sakrij odabrane grupe izdanja.</string>
     <!-- Dijaloški okvir za slanje uvoda/rekapitulacije/odjave -->
     <string name="submit_intro_title">Slanje vremenskih oznaka</string>
     <string name="submit_intro_segment_type">VRSTA SEGMENTA</string>
@@ -2184,7 +2006,6 @@
     <string name="collections_editor_media_movies_suffix">Filmovi</string>
     <string name="collections_editor_media_series_suffix">Serije</string>
     <!-- Medijateka u oblaku -->
-    <string name="cloud_library_playback_disabled">Medijateka u oblaku je onemogućena.</string>
     <!-- Postavke za IntroDB -->
     <string name="settings_playback_introdb_invalid_api_key">Nevaljani API ključ ili veza nije uspjela</string>
     <string name="addons_manifest_missing_field">U manifestu nedostaje „%1$s”</string>

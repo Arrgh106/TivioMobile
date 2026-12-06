@@ -133,7 +133,18 @@ internal fun List<WatchProgressEntry>.continueWatchingEntries(
         .sortedByDescending { it.lastUpdatedEpochMs }
 }
 
+/**
+ * The content type progress of the removed cloud library (debrid cloud files) was stored with.
+ * Such entries can no longer be played, so they are left out of Continue Watching.
+ */
+private const val RemovedCloudLibraryContentType = "cloud"
+
+private fun WatchProgressEntry.isRemovedCloudLibraryEntry(): Boolean =
+    contentType.equals(RemovedCloudLibraryContentType, ignoreCase = true) ||
+        parentMetaType.equals(RemovedCloudLibraryContentType, ignoreCase = true)
+
 internal fun WatchProgressEntry.shouldTreatAsInProgressForContinueWatching(): Boolean {
+    if (isRemovedCloudLibraryEntry()) return false
     val entry = normalizedCompletion()
     if (entry.isEffectivelyCompleted) return false
 

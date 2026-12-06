@@ -70,7 +70,7 @@
     <string name="party_open_seat">Zaproś znajomego</string>
     <string name="party_host_hint">Aby zostać gospodarzem, rozpocznij wspólne oglądanie z odtwarzacza.</string>
     <string name="party_share_title">Udostępnij mój strumień</string>
-    <string name="party_share_description">Znajomi mogą odtworzyć Twój link zamiast wybierać własny. Może on zawierać Twój klucz debrid.</string>
+    <string name="party_share_description">Znajomi mogą odtworzyć Twój link zamiast wybierać własny.</string>
     <string name="party_share_unavailable">Tego strumienia nie można udostępnić.</string>
     <string name="party_shared_by">Udostępnia: %1$s</string>
     <string name="party_tab_party">Grupa</string>

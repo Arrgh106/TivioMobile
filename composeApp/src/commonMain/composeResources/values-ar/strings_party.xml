@@ -71,7 +71,7 @@
     <string name="party_open_seat">دعوة صديق</string>
     <string name="party_host_hint">للاستضافة، ابدأ حفلة من المشغّل.</string>
     <string name="party_share_title">مشاركة البث الخاص بي</string>
-    <string name="party_share_description">يمكن للأصدقاء تشغيل رابطك بدلًا من اختيار روابطهم الخاصة. قد يتضمن الرابط مفتاح debrid الخاص بك.</string>
+    <string name="party_share_description">يمكن للأصدقاء تشغيل رابطك بدلًا من اختيار روابطهم الخاصة.</string>
     <string name="party_share_unavailable">لا يمكن مشاركة هذا البث.</string>
     <string name="party_shared_by">شاركه %1$s</string>
     <string name="party_tab_party">الحفلة</string>

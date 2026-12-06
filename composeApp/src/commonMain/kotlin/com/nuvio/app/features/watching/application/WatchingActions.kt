@@ -11,7 +11,6 @@ import com.nuvio.app.features.watched.releasedMainSeasonEpisodes
 import com.nuvio.app.features.watched.toEpisodeWatchedItem
 import com.nuvio.app.features.watched.toSeriesWatchedItem
 import com.nuvio.app.features.watched.toWatchedItem
-import com.nuvio.app.features.cloud.CloudLibraryContentType
 import com.nuvio.app.features.watchprogress.ContinueWatchingItem
 import com.nuvio.app.features.watchprogress.CurrentDateProvider
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
@@ -223,12 +222,11 @@ object WatchingActions {
     }
 }
 
-/** Cloud files have no catalog entry to track, and unreleased episodes cannot be watched yet. */
+/** Unreleased episodes cannot be watched yet. */
 internal fun ContinueWatchingItem.canMarkWatched(
     todayIsoDate: String = CurrentDateProvider.todayIsoDate(),
 ): Boolean =
-    !parentMetaType.equals(CloudLibraryContentType, ignoreCase = true) &&
-        (!isNextUp || isReleasedBy(todayIsoDate, released))
+    !isNextUp || isReleasedBy(todayIsoDate, released)
 
 /** Same shape as the details screen builds, so tracker sync takes the same path. */
 internal fun ContinueWatchingItem.toWatchedItem(markedAtEpochMs: Long = 0L): WatchedItem =

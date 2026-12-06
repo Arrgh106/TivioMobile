@@ -5,7 +5,6 @@
     <string name="player_loading_building">பிளேயரை உருவாக்குகிறது…</string>
     <string name="player_loading_starting">ஸ்ட்ரீமைத் தொடங்குகிறது…</string>
     <string name="player_loading_buffering">Buffer செய்கிறது…</string>
-    <string name="debrid_resolving_stream">Debrid ஸ்ட்ரீமைத் தீர்மானிக்கிறது</string>
     <string name="youtube_resolving_stream">YouTube வீடியோவை ஏற்றுகிறது</string>
     <string name="youtube_resolution_failed">இந்த YouTube வீடியோவை ஏற்ற முடியவில்லை.</string>
     <string name="streams_loading_subtitles">துணைநிரல்களிலிருந்து வசன வரிகளை ஏற்றுகிறது…</string>
@@ -19,10 +18,6 @@
     <string name="streams_resume_from_time">%1$s-இலிருந்து தொடரவும்</string>
     <string name="streams_size">அளவு %1$s</string>
     <string name="streams_torrent_not_supported">இந்த ஸ்ட்ரீம் வகை ஆதரிக்கப்படவில்லை</string>
-    <string name="debrid_missing_api_key">அமைப்புகளில் ஒரு கணக்கை இணைக்கவும்.</string>
-    <string name="debrid_not_cached">Torbox-இல் cache செய்யப்படவில்லை.</string>
-    <string name="debrid_stream_stale">இந்த இணைப்பு காலாவதியாகிவிட்டது. முடிவுகளைப் புதுப்பிக்கிறது.</string>
-    <string name="debrid_resolve_failed">இந்த இணைப்பைத் திறக்க முடியவில்லை.</string>
     <string name="external_player_failed">வெளிப்புற பிளேயரைத் திறக்க முடியவில்லை</string>
     <string name="external_player_not_configured">முதலில் அமைப்புகளில் வெளிப்புற பிளேயரைத் தேர்ந்தெடுக்கவும்</string>
     <string name="external_player_unavailable">வெளிப்புற பிளேயர் எதுவும் கிடைக்கவில்லை</string>

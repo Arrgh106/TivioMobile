@@ -44,10 +44,10 @@ class StreamYouTubeTest {
     }
 
     @Test
-    fun `debrid resolve takes precedence over ytId`() {
+    fun `client resolve takes precedence over ytId`() {
         val stream = stream(
             ytId = videoId,
-            clientResolve = StreamClientResolve(type = "debrid", service = "realdebrid", isCached = true),
+            clientResolve = StreamClientResolve(type = "torrent", infoHash = hexHash),
         )
         assertNull(stream.youTubeIdToResolve)
     }
@@ -60,8 +60,7 @@ class StreamYouTubeTest {
     @Test
     fun `ytId-only stream is selectable for playback`() {
         val stream = stream(ytId = videoId)
-        assertTrue(stream.isSelectableForPlayback(debridEnabled = false))
-        assertTrue(stream.isSelectableForPlayback(debridEnabled = true))
+        assertTrue(stream.isSelectableForPlayback())
     }
 
     @Test
@@ -80,7 +79,7 @@ class StreamYouTubeTest {
     @Test
     fun `stream without any source is not selectable`() {
         val stream = stream(ytId = null)
-        assertFalse(stream.isSelectableForPlayback(debridEnabled = false))
+        assertFalse(stream.isSelectableForPlayback())
         assertFalse(stream.hasPlayableSource)
     }
 

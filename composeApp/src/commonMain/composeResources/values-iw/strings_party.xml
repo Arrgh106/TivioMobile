@@ -75,7 +75,7 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <string name="party_open_seat">הזמנת חבר</string>
     <string name="party_host_hint">כדי לארח, יש לפתוח מסיבה מתוך הנגן.</string>
     <string name="party_share_title">שיתוף הזרם שלי</string>
-    <string name="party_share_description">חברים יכולים להפעיל את הקישור שלך במקום לבחור בעצמם. הוא עשוי לכלול את מפתח ה-debrid שלך.</string>
+    <string name="party_share_description">חברים יכולים להפעיל את הקישור שלך במקום לבחור בעצמם.</string>
     <string name="party_share_unavailable">לא ניתן לשתף זרם זה.</string>
     <string name="party_shared_by">שותף על ידי %1$s</string>
     <string name="party_tab_party">מסיבה</string>

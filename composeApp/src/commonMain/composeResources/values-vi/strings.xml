@@ -514,7 +514,6 @@
     <string name="compose_settings_page_appearance">Bố cục</string>
     <string name="compose_settings_page_content_discovery">Nội dung &amp; Khám phá</string>
     <string name="compose_settings_page_continue_watching">Tiếp tục xem</string>
-    <string name="compose_settings_page_debrid">Dịch vụ liên kết</string>
     <string name="compose_settings_page_homescreen">Bố cục Trang chủ</string>
     <string name="compose_settings_page_integrations">Tích hợp</string>
     <string name="compose_settings_page_licenses_attributions">Giấy phép &amp; Ghi công</string>
@@ -599,10 +598,6 @@
     <string name="settings_licenses_attributions_trakt_body">Nuvio kết nối với Trakt để xác thực tài khoản, đồng bộ lịch sử đã xem, tiến độ xem, dữ liệu thư viện, xếp hạng, danh sách và bình luận. Nuvio không có liên kết hoặc được Trakt chứng thực.</string>
     <string name="settings_licenses_attributions_simkl_title">Simkl</string>
     <string name="settings_licenses_attributions_simkl_body">Nuvio kết nối với Simkl để xác thực tài khoản, đồng bộ danh sách theo dõi, lịch sử đã xem, tiến trình phát lại và ghi nhật ký phát lại. Dữ liệu theo dõi phim, TV và anime do Simkl cung cấp. Nuvio không liên kết hoặc được xác nhận bởi Simkl.</string>
-    <string name="settings_licenses_attributions_premiumize_title">Premiumize</string>
-    <string name="settings_licenses_attributions_premiumize_body">Nuvio kết nối với Premiumize để xác thực tài khoản, truy cập thư viện đám mây, kiểm tra bộ nhớ đệm và tính năng phát từ đám mây. Nuvio không liên kết hoặc được xác nhận bởi Premiumize.</string>
-    <string name="settings_licenses_attributions_torbox_title">TorBox</string>
-    <string name="settings_licenses_attributions_torbox_body">Nuvio kết nối với TorBox để xác thực tài khoản, truy cập thư viện đám mây, kiểm tra bộ nhớ đệm và tính năng phát từ đám mây. Nuvio không liên kết hoặc được xác nhận bởi TorBox.</string>
     <string name="settings_licenses_attributions_mdblist_title">MDBList</string>
     <string name="settings_licenses_attributions_mdblist_body">Nuvio sử dụng MDBList để cung cấp điểm đánh giá và dữ liệu từ các nhà cung cấp điểm số bên ngoài. Nuvio không liên kết hoặc được xác nhận bởi MDBList.</string>
     <string name="settings_licenses_attributions_introdb_title">IntroDB</string>
@@ -879,50 +874,6 @@
     <string name="settings_integrations_section_title">TÍCH HỢP</string>
     <string name="settings_integrations_tmdb_description">Kiểm soát việc bổ sung siêu dữ liệu</string>
     <string name="settings_integrations_mdblist_description">Nhà cung cấp điểm đánh giá bên ngoài</string>
-    <string name="settings_integrations_debrid_description">Kết nối tài khoản để liên kết và truy cập thư viện</string>
-    <string name="settings_debrid_section_title">DỊCH VỤ LIÊN KẾT</string>
-    <string name="settings_debrid_experimental_notice">Các tích hợp này đang thử nghiệm và có thể được giữ lại, thay đổi hoặc gỡ bỏ sau này.</string>
-    <string name="settings_debrid_cloud_library">Thư viện đám mây</string>
-    <string name="settings_debrid_cloud_library_description">Duyệt và phát các tệp đã có sẵn trong tài khoản đã kết nối.</string>
-    <string name="settings_debrid_enable">Phân giải liên kết phát được</string>
-    <string name="settings_debrid_enable_description">Yêu cầu dịch vụ liên kết cung cấp các liên kết phát được khi kết quả tìm kiếm cần đến. Điều này có thể sẽ thêm mục đó vào dịch vụ.</string>
-    <string name="settings_debrid_resolve_with">Phân giải bằng</string>
-    <string name="settings_debrid_resolve_with_description">Chọn tài khoản đã liên kết để xử lý liên kết phát được.</string>
-    <string name="settings_debrid_add_key_first">Vui lòng kết nối tài khoản trước.</string>
-    <string name="settings_debrid_section_providers">TÀI KHOẢN</string>
-    <string name="settings_debrid_provider_description">Kết nối tài khoản %1$s của bạn</string>
-    <string name="settings_debrid_provider_device_description">Liên kết tài khoản %1$s của bạn trong trình duyệt.</string>
-    <string name="settings_debrid_dialog_title">Mã khóa API %1$s</string>
-    <string name="settings_debrid_dialog_subtitle">Nhập mã khóa API %1$s của bạn</string>
-    <string name="settings_debrid_dialog_placeholder">Nhập mã khóa API %1$s</string>
-    <string name="settings_debrid_not_set">Chưa đặt</string>
-    <string name="settings_debrid_connected">Đã kết nối</string>
-    <string name="settings_debrid_connect_provider">Kết nối %1$s</string>
-    <string name="settings_debrid_disconnect_provider">Ngắt kết nối %1$s</string>
-    <string name="settings_debrid_disconnect">Ngắt kết nối</string>
-    <string name="settings_debrid_device_auth_connected">%1$s đã được kết nối trên thiết bị này</string>
-    <string name="settings_debrid_device_auth_starting">Đang bắt đầu đăng nhập bảo mật…</string>
-    <string name="settings_debrid_device_auth_instructions">Mở liên kết và nhập mã để xác nhận Nuvio</string>
-    <string name="settings_debrid_device_auth_code_copied">Đã sao chép mã</string>
-    <string name="settings_debrid_device_auth_open">Mở liên kết</string>
-    <string name="settings_debrid_device_auth_waiting">Đang chờ phê duyệt…</string>
-    <string name="settings_debrid_device_auth_failed">Không thể đăng nhập.</string>
-    <string name="settings_debrid_device_auth_missing_configuration">Phương thức đăng nhập này chưa được cấu hình trong bản dựng này.</string>
-    <string name="settings_debrid_device_auth_expired">Mã này đã hết hạn. Vui lòng thử lại</string>
-    <string name="settings_debrid_section_instant_playback">CHUẨN BỊ LIÊN KẾT PHÁT</string>
-    <string name="settings_debrid_prepare_instant_playback">Chuẩn bị liên kết</string>
-    <string name="settings_debrid_prepare_instant_playback_description">Phân giải các liên kết phát được trước khi bắt đầu phát.</string>
-    <string name="settings_debrid_prepare_stream_count">Liên kết cần chuẩn bị</string>
-    <string name="settings_debrid_prepare_stream_count_warning">Sử dụng số lượng thấp hơn khi có thể. Các dịch vụ liên kết có thể giới hạn số liên kết được phân giải trong một khoảng thời gian. Việc mở một bộ phim hoặc tập phim có thể được tính vào giới hạn đó ngay cả khi bạn không nhấn Xem, vì các liên kết được chuẩn bị trước.</string>
-    <string name="settings_debrid_prepare_count_one">1 liên kết</string>
-    <string name="settings_debrid_prepare_count_many">%1$d liên kết</string>
-    <string name="settings_debrid_section_formatting">ĐỊNH DẠNG HIỂN THỊ</string>
-    <string name="settings_debrid_name_template">Mẫu tên</string>
-    <string name="settings_debrid_name_template_description">Tùy chỉnh tên hiển thị. Bỏ trống nếu dùng tên gốc</string>
-    <string name="settings_debrid_description_template">Mẫu tên</string>
-    <string name="settings_debrid_description_template_description">Điều chỉnh cách hiển thị tên kết quả. Để trống nếu muốn dùng tên kết quả gốc.</string>
-    <string name="settings_debrid_formatter_reset_title">Đặt lại định dạng</string>
-    <string name="settings_debrid_formatter_reset_subtitle">Khôi phục định dạng mặc định</string>
     <string name="settings_stream_badges_section">KIỂU FUSION</string>
     <string name="settings_stream_size_badges_title">Nhãn dung lượng</string>
     <string name="settings_stream_size_badges_description">Hiển thị nhãn dung lượng tệp trong kết quả luồng và bảng chọn nguồn phát.</string>
@@ -962,8 +913,6 @@
     <string name="settings_fusion_badge_preview_empty">Không có hình ảnh nhãn kiểu Fusion trong URL này</string>
     <string name="settings_fusion_badge_group_title">Nhóm %1$d</string>
     <string name="settings_fusion_badge_other_group_title">Các nhãn Fusion khác</string>
-    <string name="settings_debrid_key_valid">Mã khóa API hợp lệ</string>
-    <string name="settings_debrid_key_invalid">Không thể xác minh mã khóa API này</string>
     <string name="settings_mdb_add_api_key_first">Thêm mã khóa API MDBList trước khi bật tính năng hiển thị điểm đánh giá</string>
     <string name="settings_mdb_api_key_description">Cần thiết để lấy điểm đánh giá từ MDBList</string>
     <string name="settings_mdb_api_key_label">Mã khóa API</string>
@@ -1748,7 +1697,6 @@
     <string name="player_loading_building">Đang khởi tạo trình phát…</string>
     <string name="player_loading_starting">Bắt đầu phát…</string>
     <string name="player_loading_buffering">Đang tải bộ đệm…</string>
-    <string name="debrid_resolving_stream">Đang phân giải luồng debrid</string>
     <string name="youtube_resolving_stream">Đang tải video YouTube</string>
     <string name="youtube_resolution_failed">Không thể tải video YouTube này.</string>
     <string name="streams_loading_subtitles">Đang tải phụ đề từ tiện ích…</string>
@@ -1761,10 +1709,6 @@
     <string name="streams_resume_from_time">Xem tiếp từ %1$s</string>
     <string name="streams_size">DUNG LƯỢNG %1$s</string>
     <string name="streams_torrent_not_supported">Loại luồng này không được hỗ trợ</string>
-    <string name="debrid_missing_api_key">Vui lòng kết nối tài khoản trong Cài đặt</string>
-    <string name="debrid_not_cached">Chưa được lưu vào bộ nhớ đệm TorBox</string>
-    <string name="debrid_stream_stale">Liên kết đã hết hạn, đang làm mới</string>
-    <string name="debrid_resolve_failed">Không thể mở liên kết này</string>
     <string name="external_player_failed">Không thể mở trình phát bên ngoài</string>
     <string name="external_player_not_configured">Chọn trình phát bên ngoài trong Cài đặt trước khi tiếp tục</string>
     <string name="external_player_unavailable">Không có trình phát bên ngoài</string>
@@ -2014,7 +1958,6 @@
     <string name="library_error_sort_failed">Không thể tải thứ tự sắp xếp. Đang hiển thị theo thứ tự của nhà cung cấp.</string>
     <string name="library_sort_title_desc">Tên Z–A</string>
     <string name="library_sort_provider_order">Thứ tự nguồn theo dõi</string>
-    <string name="library_source_cloud">Đám mây</string>
     <string name="library_source_saved">Đã lưu</string>
     <string name="library_title">Thư viện</string>
     <string name="library_trakt_empty_message">Kết nối Trakt và lưu nội dung vào Danh sách theo dõi hoặc danh sách cá nhân</string>
@@ -2025,38 +1968,6 @@
     <string name="library_simkl_empty_title">Danh sách theo dõi trên Simkl của bạn đang trống</string>
     <string name="library_simkl_load_failed">Không thể tải danh sách theo dõi trên Simkl</string>
     <string name="library_simkl_title">Danh sách theo dõi Simkl</string>
-    <string name="cloud_library_connect_action">Kết nối tài khoản</string>
-    <string name="cloud_library_connect_message">Kết nối tài khoản trong Dịch vụ liên kết để duyệt tập tin phát được từ thư viện đám mây của bạn.</string>
-    <string name="cloud_library_connect_title">Không có tài khoản đám mây đã kết nối</string>
-    <string name="cloud_library_disabled_action">Mở Dịch vụ liên kết</string>
-    <string name="cloud_library_disabled_message">Bật Thư viện đám mây trong Dịch vụ liên kết để duyệt các tệp từ tài khoản đã kết nối</string>
-    <string name="cloud_library_disabled_title">Thư viện đám mây đang tắt</string>
-    <string name="cloud_library_empty_message">Không có tệp phù hợp với bộ lọc hiện tại</string>
-    <string name="cloud_library_empty_title">Chưa có nội dung</string>
-    <string name="cloud_library_file_picker_title">Chọn tệp để phát</string>
-    <string name="cloud_library_load_failed">Không thể tải thư viện đám mây %1$s</string>
-    <string name="cloud_library_no_files_message">Không tìm thấy tệp video để phát</string>
-    <string name="cloud_library_no_files_title">Không tìm thấy tệp phát được</string>
-    <string name="cloud_library_no_matches_message">Không có tệp đám mây phát được phù hợp với bộ lọc hiện tại</string>
-    <string name="cloud_library_no_matches_title">Không có tệp phù hợp</string>
-    <string name="cloud_library_no_playable_files">Không tìm thấy tệp phát được</string>
-    <string name="cloud_library_play_disabled">Thư viện đám mây đang tắt</string>
-    <string name="cloud_library_play_failed">Không thể phát tệp này</string>
-    <string name="cloud_library_play_file">Phát tệp</string>
-    <string name="cloud_library_play_not_connected">Chưa kết nối dịch vụ đám mây</string>
-    <string name="cloud_library_play_provider_not_connected">Chưa kết nối %1$s</string>
-    <string name="cloud_library_playable_file_count">%1$d tệp phát được</string>
-    <string name="cloud_library_provider_all">Tất cả</string>
-    <string name="cloud_library_refresh">Làm mới thư viện đám mây</string>
-    <string name="cloud_library_search_label">Tìm kiếm thư viện đám mây</string>
-    <string name="cloud_library_select_provider">Chọn nhà cung cấp</string>
-    <string name="cloud_library_select_type">Chọn loại</string>
-    <string name="cloud_library_status_ready">Sẵn sàng để phát</string>
-    <string name="cloud_library_type_all">Tất cả</string>
-    <string name="cloud_library_type_torrents">Torrent</string>
-    <string name="cloud_library_type_usenet">Usenet</string>
-    <string name="cloud_library_type_web">Web</string>
-    <string name="cloud_library_type_files">Tệp</string>
     <string name="media_anime">Anime</string>
     <string name="media_channels">Kênh</string>
     <string name="media_movies">Phim</string>
@@ -2088,8 +1999,6 @@
     <!-- PlayerControls a11y -->
     <string name="player_action_submit_intro">Gửi mốc Giới thiệu</string>
     <string name="player_action_video_settings">Cài đặt video</string>
-    <!-- CloudLibrary -->
-    <string name="cloud_library_provider_unavailable">Thư viện đám mây không có sẵn cho %1$s</string>
     <!-- Player iOS video settings modal -->
     <string name="player_video_settings_title">Video</string>
     <string name="player_video_settings_reset_tuning">Đặt lại tinh chỉnh</string>
@@ -2130,94 +2039,6 @@
     <string name="settings_playback_ios_audio_output_auto_desc">Dùng AudioUnit khi đầu ra AVFoundation tạm thời bị tắt.</string>
     <string name="settings_playback_ios_audio_output_avfoundation_desc">Hỗ trợ thử nghiệm cho Âm thanh Không gian và đầu ra đa kênh.</string>
     <string name="settings_playback_ios_audio_output_audiounit_desc">Dùng đầu ra AudioUnit cũ</string>
-    <!-- Debrid Result Management section -->
-    <string name="settings_debrid_section_result_management">QUẢN LÝ KẾT QUẢ</string>
-    <string name="settings_debrid_max_results">Số kết quả tối đa</string>
-    <string name="settings_debrid_max_results_desc">Giới hạn số kết quả hiển thị.</string>
-    <string name="settings_debrid_sort_results">Sắp xếp kết quả</string>
-    <string name="settings_debrid_sort_results_desc">Chọn cách sắp xếp kết quả</string>
-    <string name="settings_debrid_per_resolution_limit">Giới hạn theo từng độ phân giải</string>
-    <string name="settings_debrid_per_resolution_limit_desc">Giới hạn các kết quả 2160p, 1080p và 720p bị trùng lặp sau khi sắp xếp.</string>
-    <string name="settings_debrid_per_quality_limit">Giới hạn theo từng chất lượng</string>
-    <string name="settings_debrid_per_quality_limit_desc">Giới hạn các kết quả BluRay, WEB-DL và REMUX bị trùng lặp sau khi sắp xếp</string>
-    <string name="settings_debrid_size_range">Khoảng dung lượng</string>
-    <string name="settings_debrid_size_range_desc">Lọc kết quả theo dung lượng tệp</string>
-    <!-- Debrid misc -->
-    <string name="settings_debrid_learn_more">Tìm hiểu thêm</string>
-    <string name="settings_debrid_template_default_format">Định dạng mặc định</string>
-    <string name="settings_debrid_template_original_format">Định dạng gốc</string>
-    <string name="settings_debrid_release_groups_hint">Nhập mỗi nhóm trên một dòng</string>
-    <!-- Debrid sort profiles -->
-    <string name="settings_debrid_sort_original">Thứ tự gốc</string>
-    <string name="settings_debrid_sort_best_quality">Chất lượng cao nhất trước</string>
-    <string name="settings_debrid_sort_largest">Lớn nhất trước</string>
-    <string name="settings_debrid_sort_smallest">Nhỏ nhất trước</string>
-    <string name="settings_debrid_sort_best_audio">Âm thanh tốt nhất trước</string>
-    <string name="settings_debrid_sort_language">Ngôn ngữ trước</string>
-    <!-- Debrid selection labels -->
-    <string name="settings_debrid_selection_any">Tất cả</string>
-    <string name="settings_debrid_selection_count">Đã chọn %1$d</string>
-    <!-- Debrid result count labels -->
-    <string name="settings_debrid_results_all">Tất cả kết quả</string>
-    <string name="settings_debrid_results_count">%1$d kết quả</string>
-    <!-- Debrid size range labels -->
-    <string name="settings_debrid_size_up_to">Lên đến %1$dGB</string>
-    <string name="settings_debrid_size_min">Từ %1$dGB trở lên</string>
-    <string name="settings_debrid_size_range_value">%1$d–%2$dGB</string>
-    <!-- Debrid rule rows: resolutions -->
-    <string name="settings_debrid_rule_preferred_resolutions">Độ phân giải ưu tiên</string>
-    <string name="settings_debrid_rule_preferred_resolutions_desc">Ưu tiên sắp xếp các độ phân giải đã chọn theo thứ tự mặc định</string>
-    <string name="settings_debrid_rule_required_resolutions">Độ phân giải bắt buộc</string>
-    <string name="settings_debrid_rule_required_resolutions_desc">Chỉ hiển thị các độ phân giải đã chọn</string>
-    <string name="settings_debrid_rule_excluded_resolutions">Độ phân giải loại trừ</string>
-    <string name="settings_debrid_rule_excluded_resolutions_desc">Ẩn các độ phân giải đã chọn</string>
-    <!-- Debrid rule rows: qualities -->
-    <string name="settings_debrid_rule_preferred_qualities">Chất lượng ưu tiên</string>
-    <string name="settings_debrid_rule_preferred_qualities_desc">Ưu tiên sắp xếp các chất lượng đã chọn theo thứ tự mặc định</string>
-    <string name="settings_debrid_rule_required_qualities">Chất lượng bắt buộc</string>
-    <string name="settings_debrid_rule_required_qualities_desc">Chỉ hiển thị các chất lượng đã chọn</string>
-    <string name="settings_debrid_rule_excluded_qualities">Chất lượng loại trừ</string>
-    <string name="settings_debrid_rule_excluded_qualities_desc">Ẩn các chất lượng đã chọn</string>
-    <!-- Debrid rule rows: visual tags -->
-    <string name="settings_debrid_rule_preferred_visual_tags">Nhãn hình ảnh ưu tiên</string>
-    <string name="settings_debrid_rule_preferred_visual_tags_desc">Ưu tiên sắp xếp các thẻ như Dolby Vision, HDR, 10-bit, IMAX và các thẻ tương tự</string>
-    <string name="settings_debrid_rule_required_visual_tags">Nhãn hình ảnh bắt buộc</string>
-    <string name="settings_debrid_rule_required_visual_tags_desc">Chỉ hiển thị kết quả có các thẻ như Dolby Vision, HDR, 10-bit, IMAX, SDR và các thẻ tương tự</string>
-    <string name="settings_debrid_rule_excluded_visual_tags">Nhãn hình ảnh loại trừ</string>
-    <string name="settings_debrid_rule_excluded_visual_tags_desc">Ẩn các kết quả có thẻ như Dolby Vision, HDR, 10-bit, 3D và các thẻ tương tự</string>
-    <!-- Debrid rule rows: audio tags -->
-    <string name="settings_debrid_rule_preferred_audio_tags">Nhãn âm thanh ưu tiên</string>
-    <string name="settings_debrid_rule_preferred_audio_tags_desc">Ưu tiên sắp xếp các thẻ như Atmos, TrueHD, DTS, AAC và các thẻ tương tự</string>
-    <string name="settings_debrid_rule_required_audio_tags">Nhãn âm thanh bắt buộc</string>
-    <string name="settings_debrid_rule_required_audio_tags_desc">Chỉ hiển thị kết quả có các thẻ như Atmos, TrueHD, DTS và AAC và các thẻ tương tự</string>
-    <string name="settings_debrid_rule_excluded_audio_tags">Nhãn âm thanh loại trừ</string>
-    <string name="settings_debrid_rule_excluded_audio_tags_desc">Ẩn các kết quả có thẻ âm thanh đã chọn</string>
-    <!-- Debrid rule rows: channels -->
-    <string name="settings_debrid_rule_preferred_channels">Kênh ưu tiên</string>
-    <string name="settings_debrid_rule_preferred_channels_desc">Ưu tiên sắp xếp các kênh âm thanh đã chọn</string>
-    <string name="settings_debrid_rule_required_channels">Kênh bắt buộc</string>
-    <string name="settings_debrid_rule_required_channels_desc">Chỉ hiển thị các kênh âm thanh đã chọn</string>
-    <string name="settings_debrid_rule_excluded_channels">Kênh loại trừ</string>
-    <string name="settings_debrid_rule_excluded_channels_desc">Ẩn các kênh âm thanh đã chọn</string>
-    <!-- Debrid rule rows: encodes -->
-    <string name="settings_debrid_rule_preferred_encodes">Bản mã hóa ưu tiên</string>
-    <string name="settings_debrid_rule_preferred_encodes_desc">Ưu tiên sắp xếp các bản mã hóa như AV1, HEVC, AVC và các bản mã hóa tương tự</string>
-    <string name="settings_debrid_rule_required_encodes">Bản mã hóa bắt buộc</string>
-    <string name="settings_debrid_rule_required_encodes_desc">Chỉ hiển thị kết quả có bản mã hóa như AV1, HEVC và AVC và các bản mã hóa tương tự</string>
-    <string name="settings_debrid_rule_excluded_encodes">Bản mã hóa loại trừ</string>
-    <string name="settings_debrid_rule_excluded_encodes_desc">Ẩn các bản mã hóa đã chọn</string>
-    <!-- Debrid rule rows: languages -->
-    <string name="settings_debrid_rule_preferred_languages">Ngôn ngữ ưu tiên</string>
-    <string name="settings_debrid_rule_preferred_languages_desc">Ưu tiên sắp xếp các ngôn ngữ âm thanh đã chọn</string>
-    <string name="settings_debrid_rule_required_languages">Ngôn ngữ bắt buộc</string>
-    <string name="settings_debrid_rule_required_languages_desc">Chỉ hiển thị kết quả có các ngôn ngữ đã chọn</string>
-    <string name="settings_debrid_rule_excluded_languages">Ngôn ngữ loại trừ</string>
-    <string name="settings_debrid_rule_excluded_languages_desc">Ẩn các kết quả nếu tất cả ngôn ngữ đều thuộc danh sách loại trừ</string>
-    <!-- Debrid rule rows: release groups -->
-    <string name="settings_debrid_rule_required_release_groups">Nhóm phát hành bắt buộc</string>
-    <string name="settings_debrid_rule_required_release_groups_desc">Chỉ hiển thị các nhóm phát hành đã chọn</string>
-    <string name="settings_debrid_rule_excluded_release_groups">Nhóm phát hành loại trừ</string>
-    <string name="settings_debrid_rule_excluded_release_groups_desc">Ẩn các nhóm phát hành đã chọn</string>
     <!-- Submit intro/recap/outro dialog -->
     <string name="submit_intro_title">Gửi mốc thời gian</string>
     <string name="submit_intro_segment_type">LOẠI PHÂN ĐOẠN</string>
@@ -2250,8 +2071,6 @@
     <!-- Collection editor media type suffixes (appended to source titles) -->
     <string name="collections_editor_media_movies_suffix">Phim</string>
     <string name="collections_editor_media_series_suffix">Loạt phim</string>
-    <!-- Cloud library -->
-    <string name="cloud_library_playback_disabled">Thư viện đám mây đang tắt</string>
     <!-- IntroDB settings -->
     <string name="settings_playback_introdb_invalid_api_key">Mã khóa API không hợp lệ hoặc không thể kết nối</string>
     <string name="addons_manifest_missing_field">Tệp kê khai thiếu \"%1$s\"</string>

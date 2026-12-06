@@ -1,6 +1,5 @@
 package com.nuvio.app.core.sync
 
-import com.nuvio.app.features.debrid.DebridSettings
 import com.nuvio.app.features.mdblist.MdbListSettings
 import com.nuvio.app.features.player.PlayerSettingsUiState
 import com.nuvio.app.features.tmdb.TmdbSettings
@@ -44,12 +43,12 @@ class ProviderCredentialModelsTest {
         val snapshot = ProviderCredentialSnapshot(
             profileId = 1,
             values = listOf(
-                ProviderCredentialValue("debrid:torbox", "api_key", "local-torbox"),
+                ProviderCredentialValue("mdblist", "api_key", "local-mdblist"),
                 ProviderCredentialValue("animeskip", "client_id", "local-anime"),
             ),
         )
         val rows = listOf(
-            SupabaseProviderCredential("DEBRID:TORBOX", buildJsonObject { put("api_key", "remote") }),
+            SupabaseProviderCredential("MDBLIST", buildJsonObject { put("api_key", "remote") }),
             SupabaseProviderCredential("animeskip", buildJsonObject { put("client_id", "remote") }),
         )
 
@@ -61,12 +60,12 @@ class ProviderCredentialModelsTest {
         val snapshot = ProviderCredentialSnapshot(
             profileId = 1,
             values = listOf(
-                ProviderCredentialValue("debrid:torbox", "api_key", "local-torbox"),
+                ProviderCredentialValue("mdblist", "api_key", "local-mdblist"),
                 ProviderCredentialValue("animeskip", "client_id", "local-anime"),
             ),
         )
         val rows = listOf(
-            SupabaseProviderCredential("debrid:torbox", buildJsonObject { put("api_key", "remote") }),
+            SupabaseProviderCredential("mdblist", buildJsonObject { put("api_key", "remote") }),
         )
 
         assertEquals(listOf("remote", ""), snapshot.mergeRemote(rows).values.map { it.value })
@@ -77,14 +76,14 @@ class ProviderCredentialModelsTest {
         val local = ProviderCredentialSnapshot(
             profileId = 2,
             values = listOf(
-                ProviderCredentialValue("debrid:torbox", "api_key", "local-torbox"),
+                ProviderCredentialValue("mdblist", "api_key", "local-mdblist"),
                 ProviderCredentialValue("animeskip", "client_id", "local-anime"),
             ),
         )
         val remote = listOf(
             SupabaseProviderCredential(
-                provider = "debrid:torbox",
-                credentialJson = buildJsonObject { put("api_key", "remote-torbox") },
+                provider = "mdblist",
+                credentialJson = buildJsonObject { put("api_key", "remote-mdblist") },
             ),
             SupabaseProviderCredential(
                 provider = "unsupported",
@@ -94,7 +93,7 @@ class ProviderCredentialModelsTest {
 
         val merged = local.mergeRemote(remote)
 
-        assertEquals("remote-torbox", merged.values[0].value)
+        assertEquals("remote-mdblist", merged.values[0].value)
         assertEquals("", merged.values[1].value)
     }
 
@@ -103,7 +102,7 @@ class ProviderCredentialModelsTest {
         val local = ProviderCredentialSnapshot(
             profileId = 1,
             values = listOf(
-                ProviderCredentialValue("debrid:torbox", "api_key", "local-torbox"),
+                ProviderCredentialValue("mdblist", "api_key", "local-mdblist"),
                 ProviderCredentialValue("animeskip", "client_id", "local-anime"),
             ),
         )
@@ -129,7 +128,6 @@ class ProviderCredentialModelsTest {
 
     private fun credentialSnapshot(tmdb: TmdbSettings) = ProviderCredentialSync.buildSnapshot(
         profileId = 1,
-        debrid = DebridSettings(),
         tmdb = tmdb,
         mdbList = MdbListSettings(),
         player = PlayerSettingsUiState(),

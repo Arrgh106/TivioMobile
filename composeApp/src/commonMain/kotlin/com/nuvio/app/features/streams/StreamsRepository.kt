@@ -4,9 +4,6 @@ import co.touchlab.kermit.Logger
 import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.addons.enabledAddons
-import com.nuvio.app.features.debrid.DirectDebridStreamPreparer
-import com.nuvio.app.features.debrid.DebridSettingsRepository
-import com.nuvio.app.features.debrid.DebridStreamPresentation
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.details.outsideSeasonEpisode
@@ -16,10 +13,6 @@ import com.nuvio.app.features.plugins.PluginRepository
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.plugins.PluginsUiState
 import com.nuvio.app.features.servers.ServerStreams
-import com.nuvio.app.features.usenet.BuiltInUsenetOrder
-import com.nuvio.app.features.usenet.UsenetPlayback
-import com.nuvio.app.features.usenet.UsenetRepository
-import com.nuvio.app.features.usenet.UsenetStreamSource
 import com.nuvio.app.features.watching.domain.stableEpisodeId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,7 +22,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -41,18 +33,6 @@ object StreamsRepository {
 
     private var activeJob: Job? = null
     private var activeRequestKey: String? = null
-
-    init {
-        // A release that just failed for good, or played, is relabelled and moved in the list on screen.
-        scope.launch {
-            UsenetPlayback.outcomeChanges.drop(1).collect {
-                _uiState.update { current ->
-                    val groups = UsenetPlayback.arrangeOutcomes(current.groups)
-                    if (groups === current.groups) current else current.copy(groups = groups)
-                }
-            }
-        }
-    }
 
     fun requestToken(
         type: String,
@@ -120,7 +100,6 @@ object StreamsRepository {
 
         PlayerSettingsRepository.ensureLoaded()
         val playerSettings = PlayerSettingsRepository.uiState.value
-        val debridSettings = DebridSettingsRepository.snapshot()
         val streamBadgeRules = StreamBadgeSettingsRepository.snapshot()
         val autoPlayMode = playerSettings.streamAutoPlayMode
         val isAutoPlayEnabled = !manualSelection && autoPlayMode != StreamAutoPlayMode.MANUAL &&
@@ -180,7 +159,7 @@ object StreamsRepository {
             return
         }
 
-        // Media servers, Usenet and plugins count episodes as aired; a Tivio list may show another order.
+        // Media servers and plugins count episodes as aired; a Tivio list may show another order.
         val outside = resolveOutsideEpisodeNumbers(type, parentMetaId, videoId, season, episode)
         val isNativeServerRequest = ServerStreams.isNativeRequest(videoId)
         val serverSources = ServerStreams.sources(type, videoId, outside.season, outside.episode, forceRefresh)
@@ -195,14 +174,8 @@ object StreamsRepository {
             repositories = pluginUiState.repositories,
             groupByRepository = pluginUiState.groupStreamsByRepository,
         )
-        // Built-in sources are searched on play, so a title can play even with no addon installed.
-        val usenetSource = if (isNativeServerRequest) {
-            null
-        } else {
-            UsenetStreamSource.create(type, videoId, outside.season, outside.episode, parentMetaId)
-        }
 
-        if (installedAddons.isEmpty() && pluginProviderGroups.isEmpty() && serverSources.isEmpty() && usenetSource == null) {
+        if (installedAddons.isEmpty() && pluginProviderGroups.isEmpty() && serverSources.isEmpty()) {
             _uiState.value = StreamsUiState(
                 requestToken = requestToken,
                 isAnyLoading = false,
@@ -221,13 +194,12 @@ object StreamsRepository {
                     addonName = addon.displayTitle.ifBlank { manifest.name },
                     addonId = addon.streamAddonInstanceId(manifest.id),
                     manifest = manifest,
-                    manifestUrl = addon.manifestUrl,
                 )
             }
 
         log.d { "Found ${streamAddons.size} addons for stream type=$type id=$videoId" }
 
-        if (streamAddons.isEmpty() && pluginProviderGroups.isEmpty() && serverSources.isEmpty() && usenetSource == null) {
+        if (streamAddons.isEmpty() && pluginProviderGroups.isEmpty() && serverSources.isEmpty()) {
             _uiState.value = StreamsUiState(
                 requestToken = requestToken,
                 isAnyLoading = false,
@@ -246,15 +218,8 @@ object StreamsRepository {
             streamAddons = streamAddons,
             serverSources = serverSources,
             pluginProviderGroups = pluginProviderGroups,
-            usenetSource = usenetSource,
         )
-        // Built-in Usenet is listed where it was placed among the addons, and counts as one for auto-play.
-        val installedAddonOrder = BuiltInUsenetOrder.sourceOrder(
-            addonNames = streamAddons.map { it.addonName },
-            addonUrls = streamAddons.map { it.manifestUrl },
-            usenetName = usenetSource?.addonName,
-            addonsAbove = UsenetRepository.sources().addonsAbove,
-        )
+        val installedAddonOrder = streamAddons.map { it.addonName }
         val initialGroups = StreamAutoPlaySelector.orderAddonStreams(streamAddons.map { addon ->
             AddonStreamGroup(
                 addonName = addon.addonName,
@@ -269,7 +234,7 @@ object StreamsRepository {
                 streams = emptyList(),
                 isLoading = true,
             )
-        } + serverSources.map { it.loadingGroup() } + listOfNotNull(usenetSource?.loadingGroup()),
+        } + serverSources.map { it.loadingGroup() },
             installedAddonOrder, preferredGroupIds)
         val isInitiallyLoading = initialGroups.any { it.isLoading }
         _uiState.value = StreamsUiState(
@@ -293,7 +258,6 @@ object StreamsRepository {
 
             val installedAddonNames = installedAddonOrder.toSet()
             val installedAddonIds = streamAddons.map { it.addonId }.toSet()
-            val autoPlayAddonIds = installedAddonIds + listOfNotNull(usenetSource?.addonId)
             var autoSelectTriggered = false
             var timeoutElapsed = false
             fun evaluateAutoPlay(bingeGroupOnly: Boolean = false): StreamAutoPlayEvaluation =
@@ -308,8 +272,6 @@ object StreamsRepository {
                     preferredBingeGroup = persistedBingeGroup,
                     preferBingeGroupInSelection = persistedBingeGroup != null,
                     bingeGroupOnly = bingeGroupOnly,
-                    debridEnabled = debridSettings.canResolvePlayableLinks,
-                    activeResolverProviderId = debridSettings.activeResolverProviderId,
                 )
 
             fun settleAutoPlay(evaluation: StreamAutoPlayEvaluation) {
@@ -384,25 +346,18 @@ object StreamsRepository {
                 if (
                     _uiState.value.groups.areAutoPlaySourcesLoaded(
                         source = playerSettings.streamAutoPlaySource,
-                        installedAddonIds = autoPlayAddonIds,
+                        installedAddonIds = installedAddonIds,
                     )
                 ) {
                     settleAutoPlay(evaluateAutoPlay())
                 }
             }
 
-            fun presentStreamGroup(group: AddonStreamGroup): AddonStreamGroup {
-                // Results held from earlier predate releases tried since: label and arrange them again.
-                val arrangedGroup = UsenetPlayback.arrangeOutcomes(group)
-                val badgeGroup = StreamBadgePresentation.apply(
-                    groups = listOf(arrangedGroup),
+            fun presentStreamGroup(group: AddonStreamGroup): AddonStreamGroup =
+                StreamBadgePresentation.apply(
+                    groups = listOf(group),
                     rules = streamBadgeRules,
-                ).firstOrNull() ?: arrangedGroup
-                return DebridStreamPresentation.apply(
-                    groups = listOf(badgeGroup),
-                    settings = debridSettings,
-                ).firstOrNull() ?: badgeGroup
-            }
+                ).firstOrNull() ?: group
 
             fun publishAddonGroup(group: AddonStreamGroup) {
                 _uiState.update { current ->
@@ -454,10 +409,7 @@ object StreamsRepository {
                         if (!autoSelectTriggered) {
                             val allStreams = _uiState.value.groups.flatMap { it.streams }
                             if (allStreams.isNotEmpty()) {
-                                val evaluation = evaluateAutoPlay()
-                                if (evaluation.stream != null || !evaluation.hasPendingDebridCandidate) {
-                                    settleAutoPlay(evaluation)
-                                }
+                                settleAutoPlay(evaluateAutoPlay())
                             }
                         }
                     }
@@ -526,30 +478,6 @@ object StreamsRepository {
 
             // A search dropped before it finished leaves its remaining sources without a result.
             _uiState.update { it.withoutPendingGroups() }
-
-            launch {
-                DirectDebridStreamPreparer.prepare(
-                    streams = _uiState.value.groups
-                        .filter { it.addonId in installedAddonIds }
-                        .flatMap { it.streams },
-                    season = outside.season,
-                    episode = outside.episode,
-                    playerSettings = playerSettings,
-                    installedAddonNames = installedAddonNames,
-                ) { original, prepared ->
-                    _uiState.update { current ->
-                        current.copy(
-                            groups = DirectDebridStreamPreparer.replacePreparedStream(
-                                groups = current.groups,
-                                original = original,
-                                prepared = prepared,
-                                eligibleGroupIds = installedAddonIds,
-                            ),
-                        )
-                    }
-                    updateAutoPlayAfterStreamsChanged()
-                }
-            }
 
             if (isDirectAutoPlayFlow && !autoSelectTriggered) {
                 settleAutoPlay(evaluateAutoPlay())
@@ -633,7 +561,7 @@ object StreamsRepository {
 }
 
 /**
- * An episode's season and episode as outside services (media servers, Usenet, plugins) count
+ * An episode's season and episode as outside services (media servers, plugins) count
  * them (null when unknown), and whether the episode has an own id of a stable (Tivio) list.
  */
 internal data class OutsideEpisodeNumbers(
@@ -641,7 +569,7 @@ internal data class OutsideEpisodeNumbers(
     val episode: Int?,
     val fromStableList: Boolean,
 ) {
-    /** Number-based outside sources (servers, Usenet, plugins) cannot look this episode up. */
+    /** Number-based outside sources (servers, plugins) cannot look this episode up. */
     val skipsNumberedSources: Boolean
         get() = fromStableList && (season == null || episode == null)
 }
@@ -674,8 +602,8 @@ internal fun outsideEpisodeNumbers(
 
 /**
  * [outsideEpisodeNumbers] with the series' meta from [knownMeta] (e.g. the player's), as held for
- * [parentMetaId], or on screen. Used for the stream search and for picking the episode's file in a
- * Usenet or debrid season pack, so both count the same way. Without a video id, or for episodes
+ * [parentMetaId], or on screen. Used for the stream search and wherever an episode is matched
+ * against outside numbering, so all count the same way. Without a video id, or for episodes
  * without an own id (Cinemeta `tt…:S:E`, Kitsu, movies), the given numbers are kept unchanged and
  * no meta is looked up.
  */

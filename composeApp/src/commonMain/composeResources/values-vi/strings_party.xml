@@ -70,7 +70,7 @@
     <string name="party_open_seat">Mời bạn bè</string>
     <string name="party_host_hint">Để làm chủ phòng, vui lòng tạo phòng từ trình phát video.</string>
     <string name="party_share_title">Chia sẻ luồng phát của tôi</string>
-    <string name="party_share_description">Bạn bè có thể phát liên kết của bạn thay vì tự chọn nguồn. Liên kết có thể bao gồm mã khóa debrid của bạn.</string>
+    <string name="party_share_description">Bạn bè có thể phát liên kết của bạn thay vì tự chọn nguồn.</string>
     <string name="party_share_unavailable">Không thể chia sẻ luồng phát này.</string>
     <string name="party_shared_by">Chia sẻ bởi %1$s</string>
     <string name="party_tab_party">Phòng</string>

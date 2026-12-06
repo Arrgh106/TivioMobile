@@ -108,7 +108,7 @@ class StreamModelsTest {
         assertNull(stream.playableDirectUrl)
         assertEquals(url, stream.externalOpenUrl)
         assertTrue(stream.shouldOpenExternally)
-        assertTrue(stream.isSelectableForPlayback(debridEnabled = false))
+        assertTrue(stream.isSelectableForPlayback())
     }
 
     @Test
@@ -304,7 +304,7 @@ class StreamModelsTest {
         assertNull(stream.playableDirectUrl)
         assertEquals("https://megogo.net/ua/search-extended?query=Barbie", stream.externalOpenUrl)
         assertTrue(stream.shouldOpenExternally)
-        assertTrue(stream.isSelectableForPlayback(debridEnabled = false))
+        assertTrue(stream.isSelectableForPlayback())
     }
 
     // -----------------------------------------------------------------------

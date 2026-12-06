@@ -503,7 +503,6 @@
     <string name="compose_settings_page_appearance">لے آؤٹ</string>
     <string name="compose_settings_page_content_discovery">مواد اور دریافت</string>
     <string name="compose_settings_page_continue_watching">دیکھنا جاری رکھیں</string>
-    <string name="compose_settings_page_debrid">منسلک سروسز</string>
     <string name="compose_settings_page_homescreen">ہوم لے آؤٹ</string>
     <string name="compose_settings_page_integrations">انٹیگریشنز</string>
     <string name="compose_settings_page_licenses_attributions">لائسنس اور انتساب</string>
@@ -588,10 +587,6 @@
     <string name="settings_licenses_attributions_trakt_body">Nuvio اکاؤنٹ authentication، watched history، progress sync، library data، ratings، lists اور comments کے لیے Trakt سے منسلک ہوتا ہے۔ Nuvio کا Trakt سے کوئی الحاق نہیں اور نہ ہی Trakt اس کی توثیق کرتا ہے۔</string>
     <string name="settings_licenses_attributions_simkl_title">Simkl</string>
     <string name="settings_licenses_attributions_simkl_body">Nuvio اکاؤنٹ authentication، watchlists، watched history، playback progress اور scrobbling کے لیے Simkl سے منسلک ہوتا ہے۔ فلم، TV اور anime tracking data Simkl فراہم کرتا ہے۔ Nuvio کا Simkl سے کوئی الحاق نہیں اور نہ ہی Simkl اس کی توثیق کرتا ہے۔</string>
-    <string name="settings_licenses_attributions_premiumize_title">Premiumize</string>
-    <string name="settings_licenses_attributions_premiumize_body">Nuvio اکاؤنٹ authentication، cloud library access، cache checks اور cloud playback features کے لیے Premiumize سے منسلک ہوتا ہے۔ Nuvio کا Premiumize سے کوئی الحاق نہیں اور نہ ہی Premiumize اس کی توثیق کرتا ہے۔</string>
-    <string name="settings_licenses_attributions_torbox_title">TorBox</string>
-    <string name="settings_licenses_attributions_torbox_body">Nuvio اکاؤنٹ authentication، cloud library access، cache checks اور cloud playback features کے لیے TorBox سے منسلک ہوتا ہے۔ Nuvio کا TorBox سے کوئی الحاق نہیں اور نہ ہی TorBox اس کی توثیق کرتا ہے۔</string>
     <string name="settings_licenses_attributions_mdblist_title">MDBList</string>
     <string name="settings_licenses_attributions_mdblist_body">Nuvio ratings، watched history اور playback tracking کے لیے MDBList استعمال کرتا ہے۔ Nuvio کا MDBList سے کوئی الحاق نہیں اور نہ ہی MDBList اس کی توثیق کرتا ہے۔</string>
     <string name="settings_licenses_attributions_introdb_title">IntroDB</string>
@@ -843,50 +838,6 @@
     <string name="settings_integrations_section_title">انٹیگریشنز</string>
     <string name="settings_integrations_tmdb_description">میٹا ڈیٹا بہتر بنانے کی ترتیبات</string>
     <string name="settings_integrations_mdblist_description">بیرونی ریٹنگ فراہم کنندگان</string>
-    <string name="settings_integrations_debrid_description">لنکس اور لائبریری تک رسائی کے لیے اکاؤنٹس منسلک کریں</string>
-    <string name="settings_debrid_section_title">منسلک سروسز</string>
-    <string name="settings_debrid_experimental_notice">یہ integrations تجرباتی ہیں اور مستقبل میں برقرار، تبدیل یا ہٹائی جا سکتی ہیں۔</string>
-    <string name="settings_debrid_cloud_library">Cloud Library</string>
-    <string name="settings_debrid_cloud_library_description">اپنے منسلک اکاؤنٹس میں پہلے سے موجود فائلیں براؤز کریں اور چلائیں۔</string>
-    <string name="settings_debrid_enable">Playable links حاصل کریں</string>
-    <string name="settings_debrid_enable_description">جب کسی نتیجے کے لیے ضرورت ہو تو منسلک سروس سے playable links حاصل کریں۔ اس سے وہ آئٹم اس سروس میں شامل بھی ہو سکتا ہے۔</string>
-    <string name="settings_debrid_resolve_with">Playable links کے لیے سروس</string>
-    <string name="settings_debrid_resolve_with_description">منتخب کریں کہ کون سا منسلک اکاؤنٹ playable links فراہم کرے گا۔</string>
-    <string name="settings_debrid_add_key_first">پہلے ایک اکاؤنٹ کنیکٹ کریں۔</string>
-    <string name="settings_debrid_section_providers">اکاؤنٹس</string>
-    <string name="settings_debrid_provider_description">اپنا %1$s اکاؤنٹ کنیکٹ کریں۔</string>
-    <string name="settings_debrid_provider_device_description">Browser میں اپنا %1$s اکاؤنٹ لنک کریں۔</string>
-    <string name="settings_debrid_dialog_title">%1$s API Key</string>
-    <string name="settings_debrid_dialog_subtitle">اپنی %1$s API key درج کریں۔</string>
-    <string name="settings_debrid_dialog_placeholder">%1$s API key درج کریں</string>
-    <string name="settings_debrid_not_set">سیٹ نہیں ہے</string>
-    <string name="settings_debrid_connected">کنیکٹ ہے</string>
-    <string name="settings_debrid_connect_provider">%1$s کنیکٹ کریں</string>
-    <string name="settings_debrid_disconnect_provider">%1$s Disconnect کریں</string>
-    <string name="settings_debrid_disconnect">Disconnect کریں</string>
-    <string name="settings_debrid_device_auth_connected">%1$s اس ڈیوائس پر کنیکٹ ہے۔</string>
-    <string name="settings_debrid_device_auth_starting">محفوظ Sign-in شروع کیا جا رہا ہے...</string>
-    <string name="settings_debrid_device_auth_instructions">لنک کھولیں اور Nuvio کی منظوری کے لیے یہ کوڈ درج کریں۔</string>
-    <string name="settings_debrid_device_auth_code_copied">کوڈ کاپی ہو گیا۔</string>
-    <string name="settings_debrid_device_auth_open">لنک کھولیں</string>
-    <string name="settings_debrid_device_auth_waiting">منظوری کا انتظار ہے...</string>
-    <string name="settings_debrid_device_auth_failed">Sign-in شروع نہیں ہو سکا۔</string>
-    <string name="settings_debrid_device_auth_missing_configuration">اس build میں یہ Sign-in طریقہ configured نہیں ہے۔</string>
-    <string name="settings_debrid_device_auth_expired">یہ کوڈ ختم ہو چکا ہے۔ دوبارہ کوشش کریں۔</string>
-    <string name="settings_debrid_section_instant_playback">لنک کی تیاری</string>
-    <string name="settings_debrid_prepare_instant_playback">لنکس پہلے سے تیار کریں</string>
-    <string name="settings_debrid_prepare_instant_playback_description">پلے بیک شروع ہونے سے پہلے playable links تیار کریں۔</string>
-    <string name="settings_debrid_prepare_stream_count">تیار کیے جانے والے لنکس</string>
-    <string name="settings_debrid_prepare_stream_count_warning">ممکن ہو تو کم تعداد استعمال کریں۔ منسلک سروسز ایک مخصوص وقت میں تیار کیے جانے والے links کی تعداد محدود کر سکتی ہیں۔ فلم یا قسط کھولنا بھی اس حد میں شمار ہو سکتا ہے، چاہے آپ Watch نہ دبائیں، کیونکہ links پہلے سے تیار کیے جاتے ہیں۔</string>
-    <string name="settings_debrid_prepare_count_one">1 لنک</string>
-    <string name="settings_debrid_prepare_count_many">%1$d لنکس</string>
-    <string name="settings_debrid_section_formatting">فارمیٹنگ</string>
-    <string name="settings_debrid_name_template">نام کا Template</string>
-    <string name="settings_debrid_name_template_description">یہ طے کرتا ہے کہ results کے نام کیسے دکھائی دیں گے۔ اصل نام استعمال کرنے کے لیے خالی چھوڑ دیں۔</string>
-    <string name="settings_debrid_description_template">تفصیل کا Template</string>
-    <string name="settings_debrid_description_template_description">یہ طے کرتا ہے کہ ہر result کے نیچے کون سا metadata دکھایا جائے گا۔ اصل تفصیلات استعمال کرنے کے لیے خالی چھوڑ دیں۔</string>
-    <string name="settings_debrid_formatter_reset_title">فارمیٹنگ ری سیٹ کریں</string>
-    <string name="settings_debrid_formatter_reset_subtitle">ڈیفالٹ result formatting بحال کریں۔</string>
     <string name="settings_stream_badges_section">FUSION انداز</string>
     <string name="settings_stream_size_badges_title">سائز بیجز</string>
     <string name="settings_stream_size_badges_description">Stream نتائج اور پلیئر source panels میں فائل سائز کے بیجز دکھائیں۔</string>
@@ -921,8 +872,6 @@
     <string name="settings_fusion_badge_preview_empty">اس URL میں کوئی Fusion-style Badge تصویر نہیں۔</string>
     <string name="settings_fusion_badge_group_title">گروپ %1$d</string>
     <string name="settings_fusion_badge_other_group_title">دیگر Fusion بیجز</string>
-    <string name="settings_debrid_key_valid">API key کی تصدیق ہو گئی۔</string>
-    <string name="settings_debrid_key_invalid">اس API key کی تصدیق نہیں ہو سکی۔</string>
     <string name="settings_mdb_add_api_key_first">ریٹنگز فعال کرنے سے پہلے نیچے اپنی MDBList API Key شامل کریں۔</string>
     <string name="settings_mdb_api_key_description">MDBList سے ریٹنگز حاصل کرنے کے لیے ضروری ہے</string>
     <string name="settings_mdb_api_key_label">API Key</string>
@@ -1635,7 +1584,6 @@
     <string name="player_loading_building">پلیئر تیار کیا جا رہا ہے…</string>
     <string name="player_loading_starting">اسٹریم شروع کی جا رہی ہے…</string>
     <string name="player_loading_buffering">بفرنگ…</string>
-    <string name="debrid_resolving_stream">Debrid اسٹریم تیار کی جا رہی ہے</string>
     <string name="streams_loading_subtitles">Addons سے سب ٹائٹلز لوڈ کیے جا رہے ہیں…</string>
     <string name="streams_loading_skip_segments">انٹرو/آؤٹرو حصے لوڈ کیے جا رہے ہیں…</string>
     <string name="streams_finding_streams">اسٹریمز تلاش کی جا رہی ہیں…</string>
@@ -1647,10 +1595,6 @@
     <string name="streams_resume_from_time">%1$s سے جاری رکھیں</string>
     <string name="streams_size">سائز %1$s</string>
     <string name="streams_torrent_not_supported">اس قسم کی اسٹریم سپورٹ نہیں ہے</string>
-    <string name="debrid_missing_api_key">Settings میں اکاؤنٹ منسلک کریں۔</string>
-    <string name="debrid_not_cached">Torbox پر کیش نہیں ہے۔</string>
-    <string name="debrid_stream_stale">یہ لنک ختم ہو چکا ہے۔ نتائج ریفریش کیے جا رہے ہیں۔</string>
-    <string name="debrid_resolve_failed">یہ لنک نہیں کھولا جا سکا۔</string>
     <string name="external_player_failed">بیرونی پلیئر نہیں کھولا جا سکا</string>
     <string name="external_player_not_configured">پہلے Settings میں کوئی بیرونی پلیئر منتخب کریں</string>
     <string name="external_player_unavailable">کوئی بیرونی پلیئر دستیاب نہیں ہے</string>
@@ -1878,7 +1822,6 @@
     <string name="library_error_sort_failed">ترتیب لوڈ نہیں ہو سکی۔ Provider کی ترتیب دکھائی جا رہی ہے۔</string>
     <string name="library_sort_title_desc">عنوان Z–A</string>
     <string name="library_sort_provider_order">Tracker کی ترتیب</string>
-    <string name="library_source_cloud">کلاؤڈ</string>
     <string name="library_source_saved">محفوظ شدہ</string>
     <string name="library_title">لائبریری</string>
     <string name="library_trakt_empty_message">Trakt کنیکٹ کریں اور عنوانات اپنی Watchlist یا ذاتی فہرستوں میں محفوظ کریں۔</string>
@@ -1889,38 +1832,6 @@
     <string name="library_simkl_empty_title">آپ کی Simkl Watchlist خالی ہے</string>
     <string name="library_simkl_load_failed">Simkl Watchlist لوڈ نہیں ہو سکی</string>
     <string name="library_simkl_title">Simkl واچ لسٹ</string>
-    <string name="cloud_library_connect_action">اکاؤنٹ کنیکٹ کریں</string>
-    <string name="cloud_library_connect_message">اپنی Cloud Library میں موجود چلانے کے قابل فائلیں دیکھنے کے لیے منسلک سروسز کی ترتیبات میں ایک اکاؤنٹ کنیکٹ کریں۔</string>
-    <string name="cloud_library_connect_title">کوئی Cloud اکاؤنٹ کنیکٹ نہیں ہے</string>
-    <string name="cloud_library_disabled_action">منسلک سروسز کھولیں</string>
-    <string name="cloud_library_disabled_message">منسلک اکاؤنٹس کی فائلیں دیکھنے کے لیے منسلک سروسز کی ترتیبات میں Cloud Library آن کریں۔</string>
-    <string name="cloud_library_disabled_title">Cloud Library بند ہے</string>
-    <string name="cloud_library_empty_message">آپ کے منسلک Cloud اکاؤنٹس میں چلانے کے قابل کوئی فائل نہیں ملی۔</string>
-    <string name="cloud_library_empty_title">ابھی یہاں کچھ نہیں ہے</string>
-    <string name="cloud_library_file_picker_title">چلانے کے لیے فائل منتخب کریں</string>
-    <string name="cloud_library_load_failed">%1$s کی Cloud Library لوڈ نہیں ہو سکی</string>
-    <string name="cloud_library_no_files_message">اس آئٹم میں چلانے کے قابل کوئی ویڈیو فائل دستیاب نہیں ہے۔</string>
-    <string name="cloud_library_no_files_title">چلانے کے قابل کوئی فائل نہیں</string>
-    <string name="cloud_library_no_matches_message">موجودہ فلٹرز کے مطابق چلانے کے قابل کوئی Cloud فائل نہیں ملی۔</string>
-    <string name="cloud_library_no_matches_title">کوئی مماثل فائل نہیں ملی</string>
-    <string name="cloud_library_no_playable_files">چلانے کے قابل کوئی فائل نہیں</string>
-    <string name="cloud_library_play_disabled">Cloud Library بند ہے۔</string>
-    <string name="cloud_library_play_failed">یہ Cloud فائل نہیں چل سکی۔</string>
-    <string name="cloud_library_play_file">فائل چلائیں</string>
-    <string name="cloud_library_play_not_connected">Cloud سروس کنیکٹ نہیں ہے۔</string>
-    <string name="cloud_library_play_provider_not_connected">%1$s کنیکٹ نہیں ہے۔</string>
-    <string name="cloud_library_playable_file_count">چلانے کے قابل %1$d فائلیں</string>
-    <string name="cloud_library_provider_all">سب</string>
-    <string name="cloud_library_refresh">Cloud Library ریفریش کریں</string>
-    <string name="cloud_library_search_label">Cloud Library میں تلاش کریں</string>
-    <string name="cloud_library_select_provider">Provider منتخب کریں</string>
-    <string name="cloud_library_select_type">قسم منتخب کریں</string>
-    <string name="cloud_library_status_ready">چلانے کے لیے تیار</string>
-    <string name="cloud_library_type_all">سب</string>
-    <string name="cloud_library_type_torrents">Torrents</string>
-    <string name="cloud_library_type_usenet">Usenet</string>
-    <string name="cloud_library_type_web">Web</string>
-    <string name="cloud_library_type_files">فائلیں</string>
     <string name="media_anime">اینیمی</string>
     <string name="media_channels">چینلز</string>
     <string name="media_movies">فلمیں</string>
@@ -1952,8 +1863,6 @@
     <!-- PlayerControls a11y -->
     <string name="player_action_submit_intro">انٹرو جمع کریں</string>
     <string name="player_action_video_settings">ویڈیو ترتیبات</string>
-    <!-- CloudLibrary -->
-    <string name="cloud_library_provider_unavailable">%1$s کے لیے Cloud Library دستیاب نہیں ہے۔</string>
     <!-- Player iOS video settings modal -->
     <string name="player_video_settings_title">ویڈیو</string>
     <string name="player_video_settings_reset_tuning">ٹیوننگ ری سیٹ کریں</string>
@@ -1994,94 +1903,6 @@
     <string name="settings_playback_ios_audio_output_auto_desc">جب AVFoundation output عارضی طور پر بند ہو تو AudioUnit استعمال کریں۔</string>
     <string name="settings_playback_ios_audio_output_avfoundation_desc">Spatial Audio اور multichannel output کے لیے تجرباتی support۔</string>
     <string name="settings_playback_ios_audio_output_audiounit_desc">پرانا AudioUnit output استعمال کریں۔</string>
-    <!-- Debrid Result Management section -->
-    <string name="settings_debrid_section_result_management">نتائج کا انتظام</string>
-    <string name="settings_debrid_max_results">زیادہ سے زیادہ نتائج</string>
-    <string name="settings_debrid_max_results_desc">دکھائے جانے والے نتائج کی تعداد محدود کریں۔</string>
-    <string name="settings_debrid_sort_results">نتائج کی ترتیب</string>
-    <string name="settings_debrid_sort_results_desc">منتخب کریں کہ نتائج کس ترتیب میں دکھائے جائیں۔</string>
-    <string name="settings_debrid_per_resolution_limit">ہر Resolution کی حد</string>
-    <string name="settings_debrid_per_resolution_limit_desc">ترتیب کے بعد بار بار آنے والے 2160p، 1080p اور 720p results کی تعداد محدود کریں۔</string>
-    <string name="settings_debrid_per_quality_limit">ہر Quality کی حد</string>
-    <string name="settings_debrid_per_quality_limit_desc">ترتیب کے بعد بار بار آنے والے BluRay، WEB-DL اور REMUX results کی تعداد محدود کریں۔</string>
-    <string name="settings_debrid_size_range">فائل سائز کی حد</string>
-    <string name="settings_debrid_size_range_desc">فائل سائز کے مطابق نتائج فلٹر کریں۔</string>
-    <!-- Debrid misc -->
-    <string name="settings_debrid_learn_more">مزید جانیں</string>
-    <string name="settings_debrid_template_default_format">ڈیفالٹ Format</string>
-    <string name="settings_debrid_template_original_format">اصل Format</string>
-    <string name="settings_debrid_release_groups_hint">ہر لائن میں ایک Release Group درج کریں۔</string>
-    <!-- Debrid sort profiles -->
-    <string name="settings_debrid_sort_original">اصل ترتیب</string>
-    <string name="settings_debrid_sort_best_quality">بہترین Quality پہلے</string>
-    <string name="settings_debrid_sort_largest">بڑی فائل پہلے</string>
-    <string name="settings_debrid_sort_smallest">چھوٹی فائل پہلے</string>
-    <string name="settings_debrid_sort_best_audio">بہترین Audio پہلے</string>
-    <string name="settings_debrid_sort_language">پسندیدہ زبان پہلے</string>
-    <!-- Debrid selection labels -->
-    <string name="settings_debrid_selection_any">کوئی بھی</string>
-    <string name="settings_debrid_selection_count">%1$d منتخب</string>
-    <!-- Debrid result count labels -->
-    <string name="settings_debrid_results_all">تمام نتائج</string>
-    <string name="settings_debrid_results_count">%1$d نتائج</string>
-    <!-- Debrid size range labels -->
-    <string name="settings_debrid_size_up_to">%1$dGB تک</string>
-    <string name="settings_debrid_size_min">%1$dGB یا زیادہ</string>
-    <string name="settings_debrid_size_range_value">%1$d-%2$dGB</string>
-    <!-- Debrid rule rows: resolutions -->
-    <string name="settings_debrid_rule_preferred_resolutions">ترجیحی Resolutions</string>
-    <string name="settings_debrid_rule_preferred_resolutions_desc">منتخب Resolutions کو ڈیفالٹ ترتیب میں پہلے دکھائیں۔</string>
-    <string name="settings_debrid_rule_required_resolutions">لازمی Resolutions</string>
-    <string name="settings_debrid_rule_required_resolutions_desc">صرف منتخب Resolutions دکھائیں۔</string>
-    <string name="settings_debrid_rule_excluded_resolutions">خارج شدہ Resolutions</string>
-    <string name="settings_debrid_rule_excluded_resolutions_desc">منتخب Resolutions چھپائیں۔</string>
-    <!-- Debrid rule rows: qualities -->
-    <string name="settings_debrid_rule_preferred_qualities">ترجیحی Qualities</string>
-    <string name="settings_debrid_rule_preferred_qualities_desc">منتخب Qualities کو ڈیفالٹ ترتیب میں پہلے دکھائیں۔</string>
-    <string name="settings_debrid_rule_required_qualities">لازمی Qualities</string>
-    <string name="settings_debrid_rule_required_qualities_desc">صرف منتخب Qualities دکھائیں۔</string>
-    <string name="settings_debrid_rule_excluded_qualities">خارج شدہ Qualities</string>
-    <string name="settings_debrid_rule_excluded_qualities_desc">منتخب Qualities چھپائیں۔</string>
-    <!-- Debrid rule rows: visual tags -->
-    <string name="settings_debrid_rule_preferred_visual_tags">ترجیحی Visual Tags</string>
-    <string name="settings_debrid_rule_preferred_visual_tags_desc">DV، HDR، 10bit، IMAX اور ملتے جلتے tags کو ترجیح دیں۔</string>
-    <string name="settings_debrid_rule_required_visual_tags">لازمی Visual Tags</string>
-    <string name="settings_debrid_rule_required_visual_tags_desc">DV، HDR، 10bit، IMAX، SDR اور ملتے جلتے tags لازمی رکھیں۔</string>
-    <string name="settings_debrid_rule_excluded_visual_tags">خارج شدہ Visual Tags</string>
-    <string name="settings_debrid_rule_excluded_visual_tags_desc">DV، HDR، 10bit، 3D اور ملتے جلتے tags والے نتائج چھپائیں۔</string>
-    <!-- Debrid rule rows: audio tags -->
-    <string name="settings_debrid_rule_preferred_audio_tags">ترجیحی Audio Tags</string>
-    <string name="settings_debrid_rule_preferred_audio_tags_desc">Atmos، TrueHD، DTS، AAC اور ملتے جلتے tags کو ترجیح دیں۔</string>
-    <string name="settings_debrid_rule_required_audio_tags">لازمی Audio Tags</string>
-    <string name="settings_debrid_rule_required_audio_tags_desc">Atmos، TrueHD، DTS، AAC اور ملتے جلتے tags لازمی رکھیں۔</string>
-    <string name="settings_debrid_rule_excluded_audio_tags">خارج شدہ Audio Tags</string>
-    <string name="settings_debrid_rule_excluded_audio_tags_desc">منتخب Audio Tags چھپائیں۔</string>
-    <!-- Debrid rule rows: channels -->
-    <string name="settings_debrid_rule_preferred_channels">ترجیحی Channels</string>
-    <string name="settings_debrid_rule_preferred_channels_desc">پسندیدہ channel layouts کو پہلے دکھائیں۔</string>
-    <string name="settings_debrid_rule_required_channels">لازمی Channels</string>
-    <string name="settings_debrid_rule_required_channels_desc">صرف منتخب channel layouts دکھائیں۔</string>
-    <string name="settings_debrid_rule_excluded_channels">خارج شدہ Channels</string>
-    <string name="settings_debrid_rule_excluded_channels_desc">منتخب channel layouts چھپائیں۔</string>
-    <!-- Debrid rule rows: encodes -->
-    <string name="settings_debrid_rule_preferred_encodes">ترجیحی Encodes</string>
-    <string name="settings_debrid_rule_preferred_encodes_desc">AV1، HEVC، AVC اور ملتے جلتے encodes کو ترجیح دیں۔</string>
-    <string name="settings_debrid_rule_required_encodes">لازمی Encodes</string>
-    <string name="settings_debrid_rule_required_encodes_desc">AV1، HEVC، AVC اور ملتے جلتے encodes لازمی رکھیں۔</string>
-    <string name="settings_debrid_rule_excluded_encodes">خارج شدہ Encodes</string>
-    <string name="settings_debrid_rule_excluded_encodes_desc">منتخب Encodes چھپائیں۔</string>
-    <!-- Debrid rule rows: languages -->
-    <string name="settings_debrid_rule_preferred_languages">ترجیحی زبانیں</string>
-    <string name="settings_debrid_rule_preferred_languages_desc">پسندیدہ Audio زبانوں کو پہلے دکھائیں۔</string>
-    <string name="settings_debrid_rule_required_languages">لازمی زبانیں</string>
-    <string name="settings_debrid_rule_required_languages_desc">صرف منتخب زبانوں والے نتائج دکھائیں۔</string>
-    <string name="settings_debrid_rule_excluded_languages">خارج شدہ زبانیں</string>
-    <string name="settings_debrid_rule_excluded_languages_desc">وہ نتائج چھپائیں جن کی تمام زبانیں خارج شدہ ہوں۔</string>
-    <!-- Debrid rule rows: release groups -->
-    <string name="settings_debrid_rule_required_release_groups">لازمی Release Groups</string>
-    <string name="settings_debrid_rule_required_release_groups_desc">صرف منتخب Release Groups دکھائیں۔</string>
-    <string name="settings_debrid_rule_excluded_release_groups">خارج شدہ Release Groups</string>
-    <string name="settings_debrid_rule_excluded_release_groups_desc">منتخب Release Groups چھپائیں۔</string>
     <!-- Submit intro/recap/outro dialog -->
     <string name="submit_intro_title">ٹائم اسٹیمپس جمع کریں</string>
     <string name="submit_intro_segment_type">حصے کی قسم</string>
@@ -2114,8 +1935,6 @@
     <!-- Collection editor media type suffixes (appended to source titles) -->
     <string name="collections_editor_media_movies_suffix">فلمیں</string>
     <string name="collections_editor_media_series_suffix">سیریز</string>
-    <!-- Cloud library -->
-    <string name="cloud_library_playback_disabled">Cloud Library غیر فعال ہے۔</string>
     <!-- IntroDB settings -->
     <string name="settings_playback_introdb_invalid_api_key">غلط API Key یا connection ناکام رہا</string>
     <string name="addons_manifest_missing_field">Manifest میں %1$s فیلڈ موجود نہیں ہے</string>

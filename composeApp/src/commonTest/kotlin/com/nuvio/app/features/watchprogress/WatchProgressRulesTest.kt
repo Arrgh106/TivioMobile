@@ -1,6 +1,5 @@
 package com.nuvio.app.features.watchprogress
 
-import com.nuvio.app.features.cloud.TorboxCloudLibraryPosterUrl
 import com.nuvio.app.features.details.MetaVideo
 import com.nuvio.app.features.trakt.parseTraktIsoDateTimeToEpochMs
 import kotlin.test.Test
@@ -133,8 +132,8 @@ class WatchProgressRulesTest {
     }
 
     @Test
-    fun `cloud continue watching uses provider poster fallback`() {
-        val item = WatchProgressEntry(
+    fun `continue watching leaves out entries of the removed cloud library`() {
+        val cloud = WatchProgressEntry(
             contentType = "cloud",
             parentMetaId = "torbox:Torrent:29773238",
             parentMetaType = "cloud",
@@ -143,10 +142,10 @@ class WatchProgressRulesTest {
             lastPositionMs = 120_000L,
             durationMs = 1_000_000L,
             lastUpdatedEpochMs = 1L,
-        ).toContinueWatchingItem()
+        )
+        val movie = entry(videoId = "movie-a", parentMetaId = "movie-a", lastUpdatedEpochMs = 10L)
 
-        assertEquals(TorboxCloudLibraryPosterUrl, item.poster)
-        assertEquals(TorboxCloudLibraryPosterUrl, item.imageUrl)
+        assertEquals(listOf(movie.videoId), listOf(cloud, movie).continueWatchingEntries().map { it.videoId })
     }
 
     @Test

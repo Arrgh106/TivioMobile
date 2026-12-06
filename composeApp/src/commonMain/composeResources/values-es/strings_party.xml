@@ -71,7 +71,7 @@
     <string name="party_open_seat">Invitar a un amigo</string>
     <string name="party_host_hint">Para ser anfitrión, inicia un grupo desde el reproductor.</string>
     <string name="party_share_title">Compartir mi fuente</string>
-    <string name="party_share_description">Tus amigos pueden reproducir tu enlace en lugar de elegir uno propio. Podría incluir tu clave de Debrid.</string>
+    <string name="party_share_description">Tus amigos pueden reproducir tu enlace en lugar de elegir uno propio.</string>
     <string name="party_share_unavailable">No se puede compartir esta fuente.</string>
     <string name="party_shared_by">Compartida por %1$s</string>
     <string name="party_tab_party">Grupo</string>

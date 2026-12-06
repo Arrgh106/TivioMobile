@@ -512,7 +512,6 @@
     <string name="compose_settings_page_appearance">Layout</string>
     <string name="compose_settings_page_content_discovery">Conteúdo e descoberta</string>
     <string name="compose_settings_page_continue_watching">Continuar assistindo</string>
-    <string name="compose_settings_page_debrid">Serviços conectados</string>
     <string name="compose_settings_page_homescreen">Layout da página inicial</string>
     <string name="compose_settings_page_integrations">Integrações</string>
     <string name="compose_settings_page_licenses_attributions">Licenças e atribuições</string>
@@ -597,10 +596,6 @@
     <string name="settings_licenses_attributions_trakt_body">O Nuvio conecta-se ao Trakt para autenticação de conta, histórico de assistidos, sincronização de progresso, dados da biblioteca, notas, listas e comentários. O Nuvio não é afiliado ou endossado pelo Trakt.</string>
     <string name="settings_licenses_attributions_simkl_title">Simkl</string>
     <string name="settings_licenses_attributions_simkl_body">O Nuvio se conecta ao Simkl para autenticação de conta, listas, histórico de reprodução, progresso e scrobbling. Dados de rastreamento de filmes, séries e animes são fornecidos pelo Simkl. O Nuvio não é afiliado nem endossado pelo Simkl.</string>
-    <string name="settings_licenses_attributions_premiumize_title">Premiumize</string>
-    <string name="settings_licenses_attributions_premiumize_body">O Nuvio conecta-se ao Premiumize para autenticação de conta, acesso à biblioteca na nuvem, verificações de cache e recursos de reprodução na nuvem. O Nuvio não é afiliado nem endossado pelo Premiumize.</string>
-    <string name="settings_licenses_attributions_torbox_title">TorBox</string>
-    <string name="settings_licenses_attributions_torbox_body">O Nuvio conecta-se ao TorBox para autenticação de conta, acesso à biblioteca na nuvem, verificações de cache e recursos de reprodução na nuvem. O Nuvio não é afiliado nem endossado pelo TorBox.</string>
     <string name="settings_licenses_attributions_mdblist_title">MDBList</string>
     <string name="settings_licenses_attributions_mdblist_body">O Nuvio usa o MDBList para notas, histórico de visualização e rastreamento de reprodução. O Nuvio não é afiliado nem endossado pelo MDBList.</string>
     <string name="settings_licenses_attributions_introdb_title">IntroDB</string>
@@ -865,50 +860,6 @@
     <string name="settings_integrations_section_title">INTEGRAÇÕES</string>
     <string name="settings_integrations_tmdb_description">Controles de enriquecimento de metadados</string>
     <string name="settings_integrations_mdblist_description">Provedores externos de notas</string>
-    <string name="settings_integrations_debrid_description">Conecte contas para links e acesso à biblioteca</string>
-    <string name="settings_debrid_section_title">SERVIÇOS CONECTADOS</string>
-    <string name="settings_debrid_experimental_notice">Estas integrações são experimentais e podem ser mantidas, alteradas ou removidas posteriormente.</string>
-    <string name="settings_debrid_cloud_library">Biblioteca na nuvem</string>
-    <string name="settings_debrid_cloud_library_description">Navegue e reproduza arquivos que já estão nas suas contas conectadas.</string>
-    <string name="settings_debrid_enable">Resolver links reproduzíveis</string>
-    <string name="settings_debrid_enable_description">Solicita links reproduzíveis a um serviço conectado quando um resultado precisar. Isso pode adicionar o item a esse serviço.</string>
-    <string name="settings_debrid_resolve_with">Resolver com</string>
-    <string name="settings_debrid_resolve_with_description">Escolha qual conta conectada deve gerenciar os links reproduzíveis.</string>
-    <string name="settings_debrid_add_key_first">Conecte uma conta primeiro.</string>
-    <string name="settings_debrid_section_providers">CONTAS</string>
-    <string name="settings_debrid_provider_description">Conecte sua conta %1$s.</string>
-    <string name="settings_debrid_provider_device_description">Vincule sua conta %1$s no navegador.</string>
-    <string name="settings_debrid_dialog_title">Chave de API do %1$s</string>
-    <string name="settings_debrid_dialog_subtitle">Insira sua chave de API do %1$s.</string>
-    <string name="settings_debrid_dialog_placeholder">Insira a chave de API do %1$s</string>
-    <string name="settings_debrid_not_set">Não definido</string>
-    <string name="settings_debrid_connected">Conectado</string>
-    <string name="settings_debrid_connect_provider">Conectar %1$s</string>
-    <string name="settings_debrid_disconnect_provider">Desconectar %1$s</string>
-    <string name="settings_debrid_disconnect">Desconectar</string>
-    <string name="settings_debrid_device_auth_connected">O %1$s está conectado neste dispositivo.</string>
-    <string name="settings_debrid_device_auth_starting">Iniciando login seguro…</string>
-    <string name="settings_debrid_device_auth_instructions">Abra o link e insira este código para aprovar o Nuvio.</string>
-    <string name="settings_debrid_device_auth_code_copied">Código copiado.</string>
-    <string name="settings_debrid_device_auth_open">Abrir link</string>
-    <string name="settings_debrid_device_auth_waiting">Aguardando aprovação…</string>
-    <string name="settings_debrid_device_auth_failed">Não foi possível iniciar o login.</string>
-    <string name="settings_debrid_device_auth_missing_configuration">Este método de login não está configurado nesta versão do app.</string>
-    <string name="settings_debrid_device_auth_expired">Este código expirou. Tente novamente.</string>
-    <string name="settings_debrid_section_instant_playback">PREPARAÇÃO DE LINKS</string>
-    <string name="settings_debrid_prepare_instant_playback">Preparar links</string>
-    <string name="settings_debrid_prepare_instant_playback_description">Resolve links reproduzíveis antes do início da reprodução.</string>
-    <string name="settings_debrid_prepare_stream_count">Links para preparar</string>
-    <string name="settings_debrid_prepare_stream_count_warning">Use uma quantidade menor quando possível. Os serviços de Debrid podem limitar quantos links podem ser resolvidos em um período. Abrir um filme ou episódio pode contar para esses limites mesmo se você não tocar em Assistir, porque os links são preparados antecipadamente.</string>
-    <string name="settings_debrid_prepare_count_one">1 link</string>
-    <string name="settings_debrid_prepare_count_many">%1$d links</string>
-    <string name="settings_debrid_section_formatting">FORMATAÇÃO</string>
-    <string name="settings_debrid_name_template">Modelo de nome</string>
-    <string name="settings_debrid_name_template_description">Controla como os nomes dos resultados aparecem. Deixe em branco para usar o nome original do resultado.</string>
-    <string name="settings_debrid_description_template">Modelo de descrição</string>
-    <string name="settings_debrid_description_template_description">Controla os metadados exibidos abaixo de cada resultado. Deixe em branco para usar os detalhes originais do resultado.</string>
-    <string name="settings_debrid_formatter_reset_title">Redefinir formatação</string>
-    <string name="settings_debrid_formatter_reset_subtitle">Restaurar formatação padrão de fontes.</string>
     <string name="settings_stream_badges_section">ESTILO FUSION</string>
     <string name="settings_stream_size_badges_title">Emblemas de tamanho</string>
     <string name="settings_stream_size_badges_description">Mostra emblemas com o tamanho do arquivo nos resultados de streams e nos painéis de fontes do player.</string>
@@ -948,8 +899,6 @@
     <string name="settings_fusion_badge_preview_empty">Nenhuma imagem de emblema ao estilo Fusion neste URL.</string>
     <string name="settings_fusion_badge_group_title">Grupo %1$d</string>
     <string name="settings_fusion_badge_other_group_title">Outros emblemas Fusion</string>
-    <string name="settings_debrid_key_valid">Chave de API validada.</string>
-    <string name="settings_debrid_key_invalid">Não foi possível validar esta chave de API.</string>
     <string name="settings_mdb_add_api_key_first">Adicione sua chave de API do MDBList abaixo antes de ativar as notas.</string>
     <string name="settings_mdb_api_key_description">Necessária para buscar notas do MDBList</string>
     <string name="settings_mdb_api_key_label">Chave de API</string>
@@ -1740,7 +1689,6 @@
     <string name="player_loading_building">Inicializando player…</string>
     <string name="player_loading_starting">Iniciando stream…</string>
     <string name="player_loading_buffering">Carregando buffer…</string>
-    <string name="debrid_resolving_stream">Resolvendo stream debrid</string>
     <string name="youtube_resolving_stream">Carregando vídeo do YouTube</string>
     <string name="youtube_resolution_failed">Não foi possível carregar este vídeo do YouTube.</string>
     <string name="streams_loading_subtitles">Carregando legendas dos addons…</string>
@@ -1754,10 +1702,6 @@
     <string name="streams_resume_from_time">Retomar de %1$s</string>
     <string name="streams_size">TAMANHO %1$s</string>
     <string name="streams_torrent_not_supported">Streams de torrent não são suportados</string>
-    <string name="debrid_missing_api_key">Conecte uma conta nas Configurações.</string>
-    <string name="debrid_not_cached">Não está em cache no Torbox.</string>
-    <string name="debrid_stream_stale">Este link expirou. Atualizando os resultados.</string>
-    <string name="debrid_resolve_failed">Não foi possível abrir este link.</string>
     <string name="external_player_failed">Não foi possível abrir o player externo</string>
     <string name="external_player_not_configured">Escolha um player externo nas configurações primeiro</string>
     <string name="external_player_unavailable">Nenhum player externo está disponível</string>
@@ -2000,7 +1944,6 @@
     <string name="library_error_sort_failed">Não foi possível carregar a ordenação. Mostrando a ordem do provedor.</string>
     <string name="library_sort_title_desc">Título Z–A</string>
     <string name="library_sort_provider_order">Ordem do rastreador</string>
-    <string name="library_source_cloud">Nuvem</string>
     <string name="library_source_saved">Salvo</string>
     <string name="library_title">Biblioteca</string>
     <string name="library_trakt_empty_message">Conecte o Trakt e salve títulos na sua lista ou nas suas listas pessoais.</string>
@@ -2011,38 +1954,6 @@
     <string name="library_simkl_empty_title">Sua lista do Simkl está vazia</string>
     <string name="library_simkl_load_failed">Não foi possível carregar a lista do Simkl</string>
     <string name="library_simkl_title">Minha lista do Simkl</string>
-    <string name="cloud_library_connect_action">Conectar conta</string>
-    <string name="cloud_library_connect_message">Conecte uma conta nas configurações de Serviços Conectados para navegar pelos arquivos reproduzíveis da sua biblioteca na nuvem.</string>
-    <string name="cloud_library_connect_title">Nenhuma conta na nuvem conectada</string>
-    <string name="cloud_library_disabled_action">Abrir serviços conectados</string>
-    <string name="cloud_library_disabled_message">Ative a Biblioteca na nuvem nas configurações de Serviços Conectados para navegar pelos arquivos das contas conectadas.</string>
-    <string name="cloud_library_disabled_title">Biblioteca na nuvem desativada</string>
-    <string name="cloud_library_empty_message">Nenhum arquivo reproduzível foi encontrado nas suas contas na nuvem conectadas.</string>
-    <string name="cloud_library_empty_title">Ainda não há nada aqui</string>
-    <string name="cloud_library_file_picker_title">Escolha um arquivo</string>
-    <string name="cloud_library_load_failed">Não foi possível carregar a biblioteca na nuvem de %1$s</string>
-    <string name="cloud_library_no_files_message">Este item não tem um arquivo de vídeo reproduzível.</string>
-    <string name="cloud_library_no_files_title">Sem arquivos reproduzíveis</string>
-    <string name="cloud_library_no_matches_message">Nenhum arquivo reproduzível na nuvem corresponde aos filtros atuais.</string>
-    <string name="cloud_library_no_matches_title">Nenhum arquivo correspondente</string>
-    <string name="cloud_library_no_playable_files">Sem arquivos reproduzíveis</string>
-    <string name="cloud_library_play_disabled">A biblioteca na nuvem está desativada.</string>
-    <string name="cloud_library_play_failed">Não foi possível reproduzir este arquivo na nuvem.</string>
-    <string name="cloud_library_play_file">Reproduzir arquivo</string>
-    <string name="cloud_library_play_not_connected">O serviço na nuvem não está conectado.</string>
-    <string name="cloud_library_play_provider_not_connected">%1$s não está conectado.</string>
-    <string name="cloud_library_playable_file_count">%1$d arquivos reproduzíveis</string>
-    <string name="cloud_library_provider_all">Todos</string>
-    <string name="cloud_library_refresh">Atualizar biblioteca na nuvem</string>
-    <string name="cloud_library_search_label">Pesquisar biblioteca na nuvem</string>
-    <string name="cloud_library_select_provider">Selecionar provedor</string>
-    <string name="cloud_library_select_type">Selecionar tipo</string>
-    <string name="cloud_library_status_ready">Pronto para reproduzir</string>
-    <string name="cloud_library_type_all">Todos</string>
-    <string name="cloud_library_type_torrents">Torrents</string>
-    <string name="cloud_library_type_usenet">Usenet</string>
-    <string name="cloud_library_type_web">Web</string>
-    <string name="cloud_library_type_files">Arquivos</string>
     <string name="media_anime">Anime</string>
     <string name="media_channels">Canais</string>
     <string name="media_movies">Filmes</string>
@@ -2074,8 +1985,6 @@
     <!-- PlayerControls a11y -->
     <string name="player_action_submit_intro">Enviar introdução</string>
     <string name="player_action_video_settings">Configurações de vídeo</string>
-    <!-- CloudLibrary -->
-    <string name="cloud_library_provider_unavailable">A biblioteca na nuvem não está disponível para %1$s.</string>
     <!-- Player iOS video settings modal -->
     <string name="player_video_settings_title">Vídeo</string>
     <string name="player_video_settings_reset_tuning">Redefinir ajustes</string>
@@ -2116,94 +2025,6 @@
     <string name="settings_playback_ios_audio_output_auto_desc">Use AudioUnit enquanto a saída AVFoundation estiver temporariamente desativada.</string>
     <string name="settings_playback_ios_audio_output_avfoundation_desc">Suporte experimental para Áudio Espacial e saída multicanal.</string>
     <string name="settings_playback_ios_audio_output_audiounit_desc">Usa a saída AudioUnit legada.</string>
-    <!-- Debrid Result Management section -->
-    <string name="settings_debrid_section_result_management">GERENCIAMENTO DE RESULTADOS</string>
-    <string name="settings_debrid_max_results">Máximo de resultados</string>
-    <string name="settings_debrid_max_results_desc">Limita quantos resultados aparecem.</string>
-    <string name="settings_debrid_sort_results">Ordenar resultados</string>
-    <string name="settings_debrid_sort_results_desc">Escolha como os resultados são ordenados.</string>
-    <string name="settings_debrid_per_resolution_limit">Limite por resolução</string>
-    <string name="settings_debrid_per_resolution_limit_desc">Limita resultados repetidos em 2160p, 1080p e 720p depois da ordenação.</string>
-    <string name="settings_debrid_per_quality_limit">Limite por qualidade</string>
-    <string name="settings_debrid_per_quality_limit_desc">Limita resultados repetidos em Blu-ray, WEB-DL, REMUX e outras qualidades depois da ordenação.</string>
-    <string name="settings_debrid_size_range">Intervalo de tamanho</string>
-    <string name="settings_debrid_size_range_desc">Filtra os resultados pelo tamanho do arquivo.</string>
-    <!-- Debrid misc -->
-    <string name="settings_debrid_learn_more">Saiba mais</string>
-    <string name="settings_debrid_template_default_format">Formato padrão</string>
-    <string name="settings_debrid_template_original_format">Formato original</string>
-    <string name="settings_debrid_release_groups_hint">Insira um grupo por linha.</string>
-    <!-- Debrid sort profiles -->
-    <string name="settings_debrid_sort_original">Ordem original</string>
-    <string name="settings_debrid_sort_best_quality">Melhor qualidade primeiro</string>
-    <string name="settings_debrid_sort_largest">Maior primeiro</string>
-    <string name="settings_debrid_sort_smallest">Menor primeiro</string>
-    <string name="settings_debrid_sort_best_audio">Melhor áudio primeiro</string>
-    <string name="settings_debrid_sort_language">Idioma primeiro</string>
-    <!-- Debrid selection labels -->
-    <string name="settings_debrid_selection_any">Qualquer</string>
-    <string name="settings_debrid_selection_count">%1$d selecionados</string>
-    <!-- Debrid result count labels -->
-    <string name="settings_debrid_results_all">Todos os resultados</string>
-    <string name="settings_debrid_results_count">%1$d resultados</string>
-    <!-- Debrid size range labels -->
-    <string name="settings_debrid_size_up_to">Até %1$d GB</string>
-    <string name="settings_debrid_size_min">%1$d GB+</string>
-    <string name="settings_debrid_size_range_value">%1$d-%2$d GB</string>
-    <!-- Debrid rule rows: resolutions -->
-    <string name="settings_debrid_rule_preferred_resolutions">Resoluções preferidas</string>
-    <string name="settings_debrid_rule_preferred_resolutions_desc">Ordena primeiro as resoluções selecionadas, na ordem padrão.</string>
-    <string name="settings_debrid_rule_required_resolutions">Resoluções obrigatórias</string>
-    <string name="settings_debrid_rule_required_resolutions_desc">Mostra apenas as resoluções selecionadas.</string>
-    <string name="settings_debrid_rule_excluded_resolutions">Resoluções excluídas</string>
-    <string name="settings_debrid_rule_excluded_resolutions_desc">Oculta as resoluções selecionadas.</string>
-    <!-- Debrid rule rows: qualities -->
-    <string name="settings_debrid_rule_preferred_qualities">Qualidades preferidas</string>
-    <string name="settings_debrid_rule_preferred_qualities_desc">Ordena primeiro as qualidades selecionadas, na ordem padrão.</string>
-    <string name="settings_debrid_rule_required_qualities">Qualidades obrigatórias</string>
-    <string name="settings_debrid_rule_required_qualities_desc">Mostra apenas as qualidades selecionadas.</string>
-    <string name="settings_debrid_rule_excluded_qualities">Qualidades excluídas</string>
-    <string name="settings_debrid_rule_excluded_qualities_desc">Oculta as qualidades selecionadas.</string>
-    <!-- Debrid rule rows: visual tags -->
-    <string name="settings_debrid_rule_preferred_visual_tags">Etiquetas visuais preferidas</string>
-    <string name="settings_debrid_rule_preferred_visual_tags_desc">Ordena etiquetas como DV, HDR, 10bit, IMAX e semelhantes.</string>
-    <string name="settings_debrid_rule_required_visual_tags">Etiquetas visuais obrigatórias</string>
-    <string name="settings_debrid_rule_required_visual_tags_desc">Exige etiquetas como DV, HDR, 10bit, IMAX, SDR e semelhantes.</string>
-    <string name="settings_debrid_rule_excluded_visual_tags">Etiquetas visuais excluídas</string>
-    <string name="settings_debrid_rule_excluded_visual_tags_desc">Oculta etiquetas como DV, HDR, 10bit, 3D e semelhantes.</string>
-    <!-- Debrid rule rows: audio tags -->
-    <string name="settings_debrid_rule_preferred_audio_tags">Etiquetas de áudio preferidas</string>
-    <string name="settings_debrid_rule_preferred_audio_tags_desc">Ordena etiquetas como Atmos, TrueHD, DTS, AAC e semelhantes.</string>
-    <string name="settings_debrid_rule_required_audio_tags">Etiquetas de áudio obrigatórias</string>
-    <string name="settings_debrid_rule_required_audio_tags_desc">Exige etiquetas como Atmos, TrueHD, DTS, AAC e semelhantes.</string>
-    <string name="settings_debrid_rule_excluded_audio_tags">Etiquetas de áudio excluídas</string>
-    <string name="settings_debrid_rule_excluded_audio_tags_desc">Oculta as etiquetas de áudio selecionadas.</string>
-    <!-- Debrid rule rows: channels -->
-    <string name="settings_debrid_rule_preferred_channels">Canais preferidos</string>
-    <string name="settings_debrid_rule_preferred_channels_desc">Ordena primeiro as configurações de canais preferidas.</string>
-    <string name="settings_debrid_rule_required_channels">Canais obrigatórios</string>
-    <string name="settings_debrid_rule_required_channels_desc">Mostra apenas as configurações de canais selecionadas.</string>
-    <string name="settings_debrid_rule_excluded_channels">Canais excluídos</string>
-    <string name="settings_debrid_rule_excluded_channels_desc">Oculta as configurações de canais selecionadas.</string>
-    <!-- Debrid rule rows: encodes -->
-    <string name="settings_debrid_rule_preferred_encodes">Codificações preferidas</string>
-    <string name="settings_debrid_rule_preferred_encodes_desc">Ordena AV1, HEVC, AVC e codificações semelhantes.</string>
-    <string name="settings_debrid_rule_required_encodes">Codificações obrigatórias</string>
-    <string name="settings_debrid_rule_required_encodes_desc">Exige AV1, HEVC, AVC e codificações semelhantes.</string>
-    <string name="settings_debrid_rule_excluded_encodes">Codificações excluídas</string>
-    <string name="settings_debrid_rule_excluded_encodes_desc">Oculta as codificações selecionadas.</string>
-    <!-- Debrid rule rows: languages -->
-    <string name="settings_debrid_rule_preferred_languages">Idiomas preferidos</string>
-    <string name="settings_debrid_rule_preferred_languages_desc">Ordena primeiro os idiomas de áudio preferidos.</string>
-    <string name="settings_debrid_rule_required_languages">Idiomas obrigatórios</string>
-    <string name="settings_debrid_rule_required_languages_desc">Mostra apenas resultados com os idiomas selecionados.</string>
-    <string name="settings_debrid_rule_excluded_languages">Idiomas excluídos</string>
-    <string name="settings_debrid_rule_excluded_languages_desc">Oculta resultados quando todos os idiomas estiverem excluídos.</string>
-    <!-- Debrid rule rows: release groups -->
-    <string name="settings_debrid_rule_required_release_groups">Grupos de release obrigatórios</string>
-    <string name="settings_debrid_rule_required_release_groups_desc">Mostra apenas os grupos de release selecionados.</string>
-    <string name="settings_debrid_rule_excluded_release_groups">Grupos de release excluídos</string>
-    <string name="settings_debrid_rule_excluded_release_groups_desc">Oculta os grupos de release selecionados.</string>
     <!-- Submit intro/recap/outro dialog -->
     <string name="submit_intro_title">Enviar tempos</string>
     <string name="submit_intro_segment_type">TIPO DE SEGMENTO</string>
@@ -2236,8 +2057,6 @@
     <!-- Collection editor media type suffixes (appended to source titles) -->
     <string name="collections_editor_media_movies_suffix">Filmes</string>
     <string name="collections_editor_media_series_suffix">Séries</string>
-    <!-- Cloud library -->
-    <string name="cloud_library_playback_disabled">A biblioteca na nuvem está desativada.</string>
     <!-- IntroDB settings -->
     <string name="settings_playback_introdb_invalid_api_key">Chave de API inválida ou falha na conexão</string>
     <string name="addons_manifest_missing_field">Campo ausente no manifesto: \"%1$s\"</string>

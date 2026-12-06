@@ -1,0 +1,81 @@
+package com.nuvio.app.core.storage
+
+import android.content.Context
+import java.io.File
+import java.security.KeyStore
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.thread
+
+/**
+ * Deletes, once, the Android storage of the removed debrid, cloud library and Usenet features.
+ * Runs on a background thread so it never delays startup.
+ */
+internal object RemovedFeatureDataCleanupAndroid {
+    private const val FLAG_PREFERENCES = "nuvio_removed_features_cleanup"
+
+    /** SharedPreferences files only the removed Usenet feature used; deleted whole. */
+    private val usenetPreferenceFiles = listOf(
+        "usenet_sources",
+        "usenet_performance",
+        "usenet_startup_diagnostics",
+        "usenet_indexer_state",
+        "usenet_unplayable_releases",
+        "usenet_source_stats",
+    )
+
+    /**
+     * Kept as a file: StreamBadgeSettingsStorage still reads the legacy badge rules from it, so only
+     * the debrid keys are removed (see [RemovedFeatureDataCleanup.isObsoleteDebridKey]).
+     */
+    private const val DEBRID_PREFERENCES = "nuvio_debrid_settings"
+
+    /** Android Keystore key that encrypted the Usenet sources. */
+    private const val USENET_KEYSTORE_ALIAS = "nuvio_usenet_sources_v1"
+
+    /** NZB cache of the Usenet engine, under cacheDir. */
+    private const val USENET_NZB_CACHE_DIR = "usenet-nzb"
+
+    private val started = AtomicBoolean(false)
+
+    fun start(context: Context) {
+        if (!started.compareAndSet(false, true)) return
+        val appContext = context.applicationContext
+        try {
+            thread(name = "removed-feature-cleanup", isDaemon = true) { run(appContext) }
+        } catch (_: Throwable) {
+            started.set(false)
+        }
+    }
+
+    private fun run(context: Context) {
+        val flags = lazy { context.getSharedPreferences(FLAG_PREFERENCES, Context.MODE_PRIVATE) }
+        RemovedFeatureDataCleanup.runOnce(
+            isDone = { flags.value.getBoolean(RemovedFeatureDataCleanup.DONE_FLAG_KEY, false) },
+            markDone = {
+                check(flags.value.edit().putBoolean(RemovedFeatureDataCleanup.DONE_FLAG_KEY, true).commit())
+            },
+            steps = listOf(
+                RemovedFeatureDataCleanup.Step("usenet preferences") {
+                    usenetPreferenceFiles.forEach { name -> check(context.deleteSharedPreferences(name)) }
+                },
+                RemovedFeatureDataCleanup.Step("debrid preferences") {
+                    val preferences = context.getSharedPreferences(DEBRID_PREFERENCES, Context.MODE_PRIVATE)
+                    val obsolete = preferences.all.keys.filter(RemovedFeatureDataCleanup::isObsoleteDebridKey)
+                    if (obsolete.isNotEmpty()) {
+                        val editor = preferences.edit()
+                        obsolete.forEach { key -> editor.remove(key) }
+                        check(editor.commit())
+                    }
+                },
+                RemovedFeatureDataCleanup.Step("usenet keystore") {
+                    val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+                    if (store.containsAlias(USENET_KEYSTORE_ALIAS)) store.deleteEntry(USENET_KEYSTORE_ALIAS)
+                },
+                RemovedFeatureDataCleanup.Step("usenet nzb cache") {
+                    val dir = File(context.cacheDir, USENET_NZB_CACHE_DIR)
+                    if (dir.exists()) check(dir.deleteRecursively())
+                },
+            ),
+        )
+    }
+}

@@ -1,6 +1,5 @@
 package com.nuvio.app.features.streams
 
-import com.nuvio.app.features.debrid.DebridProviders
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -97,17 +96,12 @@ class StreamBadgePresentationTest {
             addonName = "Plugin Source",
             addonId = "plugin:test",
         )
-        val debridStream = StreamItem(
+        val filenameStream = StreamItem(
             name = "Cached",
             infoHash = "1234567890abcdef1234567890abcdef12345678",
             addonName = "Addon",
             addonId = "addon:test",
-            debridCacheStatus = StreamDebridCacheStatus(
-                providerId = DebridProviders.TORBOX_ID,
-                providerName = DebridProviders.Torbox.displayName,
-                state = StreamDebridCacheState.CACHED,
-                cachedName = "Movie.2026.TrueHD.7.1-GRP.mkv",
-            ),
+            behaviorHints = StreamBehaviorHints(filename = "Movie.2026.TrueHD.7.1-GRP.mkv"),
         )
 
         val presented = StreamBadgePresentation.apply(
@@ -115,7 +109,7 @@ class StreamBadgePresentationTest {
                 AddonStreamGroup(
                     addonName = "Mixed",
                     addonId = "mixed",
-                    streams = listOf(normalUrlStream, addonTorrentStream, pluginStream, debridStream),
+                    streams = listOf(normalUrlStream, addonTorrentStream, pluginStream, filenameStream),
                 ),
             ),
             rules = rules,

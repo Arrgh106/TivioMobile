@@ -516,7 +516,6 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <string name="compose_settings_page_appearance">תצוגה</string>
     <string name="compose_settings_page_content_discovery">תוכן וגילוי</string>
     <string name="compose_settings_page_continue_watching">המשך צפייה</string>
-    <string name="compose_settings_page_debrid">שירותים מחוברים</string>
     <string name="compose_settings_page_homescreen">פריסת מסך הבית</string>
     <string name="compose_settings_page_integrations">שילובים</string>
     <string name="compose_settings_page_licenses_attributions">רישיונות וקרדיטים</string>
@@ -601,10 +600,6 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <string name="settings_licenses_attributions_trakt_body">Nuvio מתחברת ל-Trakt לצורך אימות חשבון, היסטוריית צפייה, סנכרון התקדמות, נתוני ספרייה, דירוגים, רשימות ותגובות. Nuvio אינה קשורה או מאושרת על ידי Trakt.</string>
     <string name="settings_licenses_attributions_simkl_title">Simkl</string>
     <string name="settings_licenses_attributions_simkl_body">Nuvio מתחברת ל-Simkl לצורך אימות חשבון, רשימות צפייה, היסטוריית צפייה, התקדמות צפייה וסקרובלינג. נתוני מעקב סרטים, סדרות ואנימה מסופקים על ידי Simkl. Nuvio אינה קשורה או מאושרת על ידי Simkl.</string>
-    <string name="settings_licenses_attributions_premiumize_title">Premiumize</string>
-    <string name="settings_licenses_attributions_premiumize_body">Nuvio מתחברת ל-Premiumize לצורך אימות חשבון, גישה לספריית ענן, בדיקות מטמון ותכונות הפעלה בענן. Nuvio אינה קשורה או מאושרת על ידי Premiumize.</string>
-    <string name="settings_licenses_attributions_torbox_title">TorBox</string>
-    <string name="settings_licenses_attributions_torbox_body">Nuvio מתחברת ל-TorBox לצורך אימות חשבון, גישה לספריית ענן, בדיקות מטמון ותכונות הפעלה בענן. Nuvio אינה קשורה או מאושרת על ידי TorBox.</string>
     <string name="settings_licenses_attributions_mdblist_title">MDBList</string>
     <string name="settings_licenses_attributions_mdblist_body">Nuvio משתמשת ב-MDBList עבור דירוגים ונתוני ספקי ציון חיצוניים. Nuvio אינה קשורה או מאושרת על ידי MDBList.</string>
     <string name="settings_licenses_attributions_introdb_title">IntroDB</string>
@@ -861,50 +856,6 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <string name="settings_integrations_section_title">שילובים</string>
     <string name="settings_integrations_tmdb_description">בקרות העשרת מטא-דאטה</string>
     <string name="settings_integrations_mdblist_description">ספקי דירוג חיצוניים</string>
-    <string name="settings_integrations_debrid_description">חיבור חשבונות לגישה לקישורים ולספרייה</string>
-    <string name="settings_debrid_section_title">שירותים מחוברים</string>
-    <string name="settings_debrid_experimental_notice">אינטגרציות אלו הן ניסיוניות וייתכן שיישארו, ישתנו או יוסרו בהמשך.</string>
-    <string name="settings_debrid_cloud_library">ספריית ענן</string>
-    <string name="settings_debrid_cloud_library_description">עיון והפעלה של קבצים שכבר נמצאים בחשבונות המחוברים.</string>
-    <string name="settings_debrid_enable">פיענוח קישורים ניתנים לצפייה</string>
-    <string name="settings_debrid_enable_description">בקשת קישורים ניתנים לצפייה משירות מחובר כאשר תוצאה זקוקה לכך. פעולה זו עשויה להוסיף את הפריט לאותו שירות.</string>
-    <string name="settings_debrid_resolve_with">פתרון באמצעות</string>
-    <string name="settings_debrid_resolve_with_description">בחירת החשבון המחובר שמטפל בקישורים ניתנים לצפייה.</string>
-    <string name="settings_debrid_add_key_first">יש לחבר חשבון תחילה.</string>
-    <string name="settings_debrid_section_providers">חשבונות</string>
-    <string name="settings_debrid_provider_description">חיבור חשבון ה-%1$s.</string>
-    <string name="settings_debrid_provider_device_description">קישור חשבון ה-%1$s בדפדפן.</string>
-    <string name="settings_debrid_dialog_title">מפתח API של %1$s</string>
-    <string name="settings_debrid_dialog_subtitle">הזנת מפתח ה-API של %1$s.</string>
-    <string name="settings_debrid_dialog_placeholder">מפתח API של %1$s</string>
-    <string name="settings_debrid_not_set">לא הוגדר</string>
-    <string name="settings_debrid_connected">מחובר</string>
-    <string name="settings_debrid_connect_provider">חיבור %1$s</string>
-    <string name="settings_debrid_disconnect_provider">ניתוק %1$s</string>
-    <string name="settings_debrid_disconnect">ניתוק</string>
-    <string name="settings_debrid_device_auth_connected">%1$s מחובר במכשיר זה.</string>
-    <string name="settings_debrid_device_auth_starting">מתחיל התחברות מאובטחת…</string>
-    <string name="settings_debrid_device_auth_instructions">יש לפתוח את הקישור ולהזין את הקוד כדי לאשר את Nuvio.</string>
-    <string name="settings_debrid_device_auth_code_copied">הקוד הועתק.</string>
-    <string name="settings_debrid_device_auth_open">פתיחת קישור</string>
-    <string name="settings_debrid_device_auth_waiting">ממתין לאישור…</string>
-    <string name="settings_debrid_device_auth_failed">לא ניתן להתחיל את תהליך ההתחברות.</string>
-    <string name="settings_debrid_device_auth_missing_configuration">שיטת התחברות זו אינה מוגדרת בגרסה זו.</string>
-    <string name="settings_debrid_device_auth_expired">הקוד פג תוקף. כדאי לנסות שוב.</string>
-    <string name="settings_debrid_section_instant_playback">הכנת קישורים</string>
-    <string name="settings_debrid_prepare_instant_playback">הכנת קישורים</string>
-    <string name="settings_debrid_prepare_instant_playback_description">פענוח קישורים ניתנים להפעלה עוד לפני תחילת ההפעלה.</string>
-    <string name="settings_debrid_prepare_stream_count">קישורים להכנה</string>
-    <string name="settings_debrid_prepare_stream_count_warning">מומלץ להשתמש במספר נמוך יותר כשניתן. שירותים מחוברים עשויים להגביל את קצב פענוח הקישורים לפרק זמן נתון. פתיחת סרט או פרק יכולה להיספר במגבלה הזו גם ללא לחיצה על "הפעלה", כי הקישורים מוכנים מראש.</string>
-    <string name="settings_debrid_prepare_count_one">קישור אחד</string>
-    <string name="settings_debrid_prepare_count_many">%1$d קישורים</string>
-    <string name="settings_debrid_section_formatting">עיצוב</string>
-    <string name="settings_debrid_name_template">תבנית שם</string>
-    <string name="settings_debrid_name_template_description">קובעת איך שמות התוצאות מוצגים. יש להשאיר ריק כדי להשתמש בשם המקורי של התוצאה.</string>
-    <string name="settings_debrid_description_template">תבנית תיאור</string>
-    <string name="settings_debrid_description_template_description">קובעת את המטא-דאטה המוצג מתחת לכל תוצאה. יש להשאיר ריק כדי להשתמש בפרטי התוצאה המקוריים.</string>
-    <string name="settings_debrid_formatter_reset_title">איפוס עיצוב</string>
-    <string name="settings_debrid_formatter_reset_subtitle">שחזור עיצוב התוצאות המוגדר כברירת מחדל.</string>
     <string name="settings_stream_badges_section">סגנון Fusion</string>
     <string name="settings_stream_size_badges_title">תגי גודל</string>
     <string name="settings_stream_size_badges_description">הצגת תגי גודל קובץ בתוצאות מקור ובפאנלי מקור בנגן.</string>
@@ -944,8 +895,6 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <string name="settings_fusion_badge_preview_empty">אין תמונות תג בסגנון Fusion בכתובת זו.</string>
     <string name="settings_fusion_badge_group_title">קבוצה %1$d</string>
     <string name="settings_fusion_badge_other_group_title">תגי Fusion אחרים</string>
-    <string name="settings_debrid_key_valid">מפתח ה-API אומת.</string>
-    <string name="settings_debrid_key_invalid">לא ניתן לאמת מפתח API זה.</string>
     <string name="settings_mdb_add_api_key_first">יש להוסיף את מפתח ה-API של MDBList למטה לפני הפעלת הדירוגים.</string>
     <string name="settings_mdb_api_key_description">נדרש לאחזור דירוגים מ-MDBList</string>
     <string name="settings_mdb_api_key_label">מפתח API</string>
@@ -1729,7 +1678,6 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <string name="player_loading_building">מכין את הנגן…</string>
     <string name="player_loading_starting">מתחיל…</string>
     <string name="player_loading_buffering">טוען…</string>
-    <string name="debrid_resolving_stream">מפענח מקור Debrid</string>
     <string name="youtube_resolving_stream">טוען סרטון YouTube…</string>
     <string name="youtube_resolution_failed">לא ניתן היה לטעון את סרטון ה-YouTube הזה.</string>
     <string name="streams_loading_subtitles">טוען כתוביות מתוספים…</string>
@@ -1743,10 +1691,6 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <string name="streams_resume_from_time">המשך מ-%1$s</string>
     <string name="streams_size">גודל %1$s</string>
     <string name="streams_torrent_not_supported">סוג זרם זה אינו נתמך</string>
-    <string name="debrid_missing_api_key">יש לחבר חשבון בהגדרות.</string>
-    <string name="debrid_not_cached">לא שמור במטמון ב-Torbox.</string>
-    <string name="debrid_stream_stale">תוקף הקישור פג. מרענן תוצאות.</string>
-    <string name="debrid_resolve_failed">לא ניתן לפתוח קישור זה.</string>
     <string name="external_player_failed">לא ניתן לפתוח נגן חיצוני</string>
     <string name="external_player_not_configured">יש לבחור נגן חיצוני בהגדרות תחילה</string>
     <string name="external_player_unavailable">אין נגן חיצוני זמין</string>
@@ -1989,7 +1933,6 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <string name="library_error_sort_failed">לא ניתן היה לטעון את סדר המיון. מוצג סדר הספק.</string>
     <string name="library_sort_title_desc">כותרת ת׳–א׳</string>
     <string name="library_sort_provider_order">סדר המעקב</string>
-    <string name="library_source_cloud">ענן</string>
     <string name="library_source_saved">נשמר</string>
     <string name="library_title">ספרייה</string>
     <string name="library_trakt_empty_message">יש לחבר את Trakt ולשמור כותרות ברשימת הצפייה או ברשימות האישיות.</string>
@@ -2000,38 +1943,6 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <string name="library_simkl_empty_title">רשימת הצפייה שלך ב-Simkl ריקה</string>
     <string name="library_simkl_load_failed">לא ניתן לטעון את רשימת הצפייה של Simkl</string>
     <string name="library_simkl_title">רשימת הצפייה של Simkl</string>
-    <string name="cloud_library_connect_action">חיבור חשבון</string>
-    <string name="cloud_library_connect_message">יש לחבר חשבון בהגדרות השירותים המחוברים כדי לעיין בקבצים הניתנים לצפייה מספריית הענן שלך.</string>
-    <string name="cloud_library_connect_title">אין חשבון ענן מחובר</string>
-    <string name="cloud_library_disabled_action">פתיחת שירותים מחוברים</string>
-    <string name="cloud_library_disabled_message">הפעלת ספריית ענן בהגדרות השירותים המחוברים כדי לעיין בקבצים מחשבונות מחוברים.</string>
-    <string name="cloud_library_disabled_title">ספריית הענן כבויה</string>
-    <string name="cloud_library_empty_message">לא נמצאו קבצים הניתנים להפעלה בחשבונות הענן המחוברים שלך.</string>
-    <string name="cloud_library_empty_title">אין כאן עדיין כלום</string>
-    <string name="cloud_library_file_picker_title">בחירת קובץ להפעלה</string>
-    <string name="cloud_library_load_failed">לא ניתן היה לטעון את ספריית הענן של %1$s</string>
-    <string name="cloud_library_no_files_message">פריט זה לא חושף קובץ וידאו הניתן להפעלה.</string>
-    <string name="cloud_library_no_files_title">אין קבצים שניתנים להפעלה</string>
-    <string name="cloud_library_no_matches_message">אין קבצי ענן הניתנים להפעלה התואמים לסינון הנוכחי.</string>
-    <string name="cloud_library_no_matches_title">אין קבצים תואמים</string>
-    <string name="cloud_library_no_playable_files">אין קבצים שניתנים להפעלה</string>
-    <string name="cloud_library_play_disabled">ספריית הענן כבויה.</string>
-    <string name="cloud_library_play_failed">לא ניתן היה להפעיל קובץ ענן זה.</string>
-    <string name="cloud_library_play_file">הפעלת קובץ</string>
-    <string name="cloud_library_play_not_connected">שירות הענן אינו מחובר.</string>
-    <string name="cloud_library_play_provider_not_connected">%1$s אינו מחובר.</string>
-    <string name="cloud_library_playable_file_count">%1$d קבצים ניתנים להפעלה</string>
-    <string name="cloud_library_provider_all">הכול</string>
-    <string name="cloud_library_refresh">רענון ספריית ענן</string>
-    <string name="cloud_library_search_label">חיפוש בספריית הענן</string>
-    <string name="cloud_library_select_provider">בחירת ספק</string>
-    <string name="cloud_library_select_type">בחירת סוג</string>
-    <string name="cloud_library_status_ready">מוכן להפעלה</string>
-    <string name="cloud_library_type_all">הכול</string>
-    <string name="cloud_library_type_torrents">טורנטים</string>
-    <string name="cloud_library_type_usenet">Usenet</string>
-    <string name="cloud_library_type_web">אינטרנט</string>
-    <string name="cloud_library_type_files">קבצים</string>
     <string name="media_anime">אנימה</string>
     <string name="media_channels">ערוצים</string>
     <string name="media_movies">סרטים</string>
@@ -2063,8 +1974,6 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <!-- PlayerControls a11y -->
     <string name="player_action_submit_intro">שליחת מבוא</string>
     <string name="player_action_video_settings">הגדרות וידאו</string>
-    <!-- CloudLibrary -->
-    <string name="cloud_library_provider_unavailable">ספריית הענן אינה זמינה עבור %1$s.</string>
     <!-- Player iOS video settings modal -->
     <string name="player_video_settings_title">וידאו</string>
     <string name="player_video_settings_reset_tuning">איפוס כוונון</string>
@@ -2105,94 +2014,6 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <string name="settings_playback_ios_audio_output_auto_desc">שימוש ב-AudioUnit בזמן שפלט AVFoundation מושבת זמנית.</string>
     <string name="settings_playback_ios_audio_output_avfoundation_desc">תמיכה ניסיונית ב-Spatial Audio ובפלט מרובה ערוצים.</string>
     <string name="settings_playback_ios_audio_output_audiounit_desc">שימוש בפלט AudioUnit הישן.</string>
-    <!-- Debrid Result Management section -->
-    <string name="settings_debrid_section_result_management">ניהול תוצאות</string>
-    <string name="settings_debrid_max_results">מספר תוצאות מקסימלי</string>
-    <string name="settings_debrid_max_results_desc">הגבלת מספר התוצאות שמוצגות.</string>
-    <string name="settings_debrid_sort_results">מיון תוצאות</string>
-    <string name="settings_debrid_sort_results_desc">בחירת אופן מיון התוצאות.</string>
-    <string name="settings_debrid_per_resolution_limit">הגבלה לפי רזולוציה</string>
-    <string name="settings_debrid_per_resolution_limit_desc">הגבלת תוצאות חוזרות של 2160p, 1080p, 720p אחרי המיון.</string>
-    <string name="settings_debrid_per_quality_limit">הגבלה לפי איכות</string>
-    <string name="settings_debrid_per_quality_limit_desc">הגבלת תוצאות חוזרות של BluRay, WEB-DL, REMUX אחרי המיון.</string>
-    <string name="settings_debrid_size_range">טווח גדלים</string>
-    <string name="settings_debrid_size_range_desc">סינון תוצאות לפי גודל קובץ.</string>
-    <!-- Debrid misc -->
-    <string name="settings_debrid_learn_more">מידע נוסף</string>
-    <string name="settings_debrid_template_default_format">פורמט ברירת מחדל</string>
-    <string name="settings_debrid_template_original_format">הפורמט המקורי</string>
-    <string name="settings_debrid_release_groups_hint">יש להזין קבוצה אחת בכל שורה.</string>
-    <!-- Debrid sort profiles -->
-    <string name="settings_debrid_sort_original">סדר מקורי</string>
-    <string name="settings_debrid_sort_best_quality">האיכות הטובה ביותר קודם</string>
-    <string name="settings_debrid_sort_largest">הגדול ביותר קודם</string>
-    <string name="settings_debrid_sort_smallest">הקטן ביותר קודם</string>
-    <string name="settings_debrid_sort_best_audio">השמע הטוב ביותר קודם</string>
-    <string name="settings_debrid_sort_language">שפה תחילה</string>
-    <!-- Debrid selection labels -->
-    <string name="settings_debrid_selection_any">כלשהו</string>
-    <string name="settings_debrid_selection_count">%1$d נבחרו</string>
-    <!-- Debrid result count labels -->
-    <string name="settings_debrid_results_all">כל התוצאות</string>
-    <string name="settings_debrid_results_count">%1$d תוצאות</string>
-    <!-- Debrid size range labels -->
-    <string name="settings_debrid_size_up_to">עד %1$dGB</string>
-    <string name="settings_debrid_size_min">%1$dGB+</string>
-    <string name="settings_debrid_size_range_value">%1$d-%2$dGB</string>
-    <!-- Debrid rule rows: resolutions -->
-    <string name="settings_debrid_rule_preferred_resolutions">רזולוציות מועדפות</string>
-    <string name="settings_debrid_rule_preferred_resolutions_desc">הרזולוציות שנבחרו יופיעו ראשונות, לפי סדר ברירת המחדל.</string>
-    <string name="settings_debrid_rule_required_resolutions">רזולוציות נדרשות</string>
-    <string name="settings_debrid_rule_required_resolutions_desc">הצגת הרזולוציות שנבחרו בלבד.</string>
-    <string name="settings_debrid_rule_excluded_resolutions">רזולוציות מוחרגות</string>
-    <string name="settings_debrid_rule_excluded_resolutions_desc">הסתרת הרזולוציות שנבחרו.</string>
-    <!-- Debrid rule rows: qualities -->
-    <string name="settings_debrid_rule_preferred_qualities">איכויות מועדפות</string>
-    <string name="settings_debrid_rule_preferred_qualities_desc">האיכויות שנבחרו יופיעו ראשונות, לפי סדר ברירת המחדל.</string>
-    <string name="settings_debrid_rule_required_qualities">איכויות נדרשות</string>
-    <string name="settings_debrid_rule_required_qualities_desc">הצגת האיכויות שנבחרו בלבד.</string>
-    <string name="settings_debrid_rule_excluded_qualities">איכויות מוחרגות</string>
-    <string name="settings_debrid_rule_excluded_qualities_desc">הסתרת האיכויות שנבחרו.</string>
-    <!-- Debrid rule rows: visual tags -->
-    <string name="settings_debrid_rule_preferred_visual_tags">תגי וידאו מועדפים</string>
-    <string name="settings_debrid_rule_preferred_visual_tags_desc">מיון תגי DV, HDR, 10bit, IMAX ותגים דומים.</string>
-    <string name="settings_debrid_rule_required_visual_tags">תגי וידאו נדרשים</string>
-    <string name="settings_debrid_rule_required_visual_tags_desc">דרישת DV, HDR, 10bit, IMAX, SDR ותגים דומים.</string>
-    <string name="settings_debrid_rule_excluded_visual_tags">תגי תמונה מוחרגים</string>
-    <string name="settings_debrid_rule_excluded_visual_tags_desc">הסתרת DV, HDR, 10bit, 3D ותגים דומים.</string>
-    <!-- Debrid rule rows: audio tags -->
-    <string name="settings_debrid_rule_preferred_audio_tags">תגי שמע מועדפים</string>
-    <string name="settings_debrid_rule_preferred_audio_tags_desc">מיון תגי Atmos, TrueHD, DTS, AAC ותגים דומים.</string>
-    <string name="settings_debrid_rule_required_audio_tags">תגי שמע נדרשים</string>
-    <string name="settings_debrid_rule_required_audio_tags_desc">דרישת Atmos, TrueHD, DTS, AAC ותגים דומים.</string>
-    <string name="settings_debrid_rule_excluded_audio_tags">תגי שמע מוחרגים</string>
-    <string name="settings_debrid_rule_excluded_audio_tags_desc">הסתרת תגי שמע שנבחרו.</string>
-    <!-- Debrid rule rows: channels -->
-    <string name="settings_debrid_rule_preferred_channels">ערוצים מועדפים</string>
-    <string name="settings_debrid_rule_preferred_channels_desc">תצוגות הערוצים המועדפות יופיעו ראשונות.</string>
-    <string name="settings_debrid_rule_required_channels">ערוצים נדרשים</string>
-    <string name="settings_debrid_rule_required_channels_desc">הצגת תצוגות הערוצים שנבחרו בלבד.</string>
-    <string name="settings_debrid_rule_excluded_channels">ערוצים מוחרגים</string>
-    <string name="settings_debrid_rule_excluded_channels_desc">הסתרת תצוגות הערוצים שנבחרו.</string>
-    <!-- Debrid rule rows: encodes -->
-    <string name="settings_debrid_rule_preferred_encodes">קידודים מועדפים</string>
-    <string name="settings_debrid_rule_preferred_encodes_desc">מיון קידודי AV1, HEVC, AVC וקידודים דומים.</string>
-    <string name="settings_debrid_rule_required_encodes">קידודים נדרשים</string>
-    <string name="settings_debrid_rule_required_encodes_desc">דרישת AV1, HEVC, AVC וקידודים דומים.</string>
-    <string name="settings_debrid_rule_excluded_encodes">קידודים מוחרגים</string>
-    <string name="settings_debrid_rule_excluded_encodes_desc">הסתרת קידודים שנבחרו.</string>
-    <!-- Debrid rule rows: languages -->
-    <string name="settings_debrid_rule_preferred_languages">שפות מועדפות</string>
-    <string name="settings_debrid_rule_preferred_languages_desc">שפות השמע המועדפות יופיעו ראשונות.</string>
-    <string name="settings_debrid_rule_required_languages">שפות נדרשות</string>
-    <string name="settings_debrid_rule_required_languages_desc">הצגת תוצאות עם השפות שנבחרו בלבד.</string>
-    <string name="settings_debrid_rule_excluded_languages">שפות שהוחרגו</string>
-    <string name="settings_debrid_rule_excluded_languages_desc">הסתרת תוצאות שבהן כל השפות מוחרגות.</string>
-    <!-- Debrid rule rows: release groups -->
-    <string name="settings_debrid_rule_required_release_groups">קבוצות שחרור נדרשות</string>
-    <string name="settings_debrid_rule_required_release_groups_desc">הצגת קבוצות שחרור שנבחרו בלבד.</string>
-    <string name="settings_debrid_rule_excluded_release_groups">קבוצות שחרור מוחרגות</string>
-    <string name="settings_debrid_rule_excluded_release_groups_desc">הסתרת קבוצות שחרור שנבחרו.</string>
     <!-- Submit intro/recap/outro dialog -->
     <string name="submit_intro_title">שליחת חותמות זמן</string>
     <string name="submit_intro_segment_type">סוג קטע</string>
@@ -2225,8 +2046,6 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <!-- Collection editor media type suffixes (appended to source titles) -->
     <string name="collections_editor_media_movies_suffix">סרטים</string>
     <string name="collections_editor_media_series_suffix">סדרות</string>
-    <!-- Cloud library -->
-    <string name="cloud_library_playback_disabled">ספריית הענן מושבתת</string>
     <!-- IntroDB settings -->
     <string name="settings_playback_introdb_invalid_api_key">מפתח API לא תקין או שהחיבור נכשל</string>
     <string name="addons_manifest_missing_field">ב-manifest חסר \"%1$s\"</string>

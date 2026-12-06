@@ -70,7 +70,7 @@
     <string name="party_open_seat">Поканете приятел</string>
     <string name="party_host_hint">За да бъдете домакин, стартирайте група от плейъра.</string>
     <string name="party_share_title">Сподели моето предаване</string>
-    <string name="party_share_description">Приятелите ви могат да играят чрез вашата връзка, вместо да избират своя собствена. Тя може да включва вашия ключ за debrid.</string>
+    <string name="party_share_description">Приятелите ви могат да играят чрез вашата връзка, вместо да избират своя собствена.</string>
     <string name="party_share_unavailable">Този стрийм не може да бъде споделен.</string>
     <string name="party_shared_by">Споделено от %1$s</string>
     <string name="party_tab_party">Група</string>

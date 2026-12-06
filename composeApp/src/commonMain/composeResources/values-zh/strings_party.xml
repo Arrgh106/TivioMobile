@@ -70,7 +70,7 @@
     <string name="party_open_seat">邀请好友</string>
     <string name="party_host_hint">如需创建房间，请在播放器中发起。</string>
     <string name="party_share_title">分享我的播放源</string>
-    <string name="party_share_description">好友可以直接播放你的链接，而不用自己找源。链接可能包含你的 debrid 密钥。</string>
+    <string name="party_share_description">好友可以直接播放你的链接，而不用自己找源。</string>
     <string name="party_share_unavailable">该播放源无法分享。</string>
     <string name="party_shared_by">由 %1$s 分享</string>
     <string name="party_tab_party">房间</string>

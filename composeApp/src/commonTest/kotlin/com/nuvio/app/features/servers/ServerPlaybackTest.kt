@@ -38,7 +38,7 @@ class ServerPlaybackTest {
         assertTrue(stream.hasPlayableSource)
         assertTrue(stream.needsServerPreparation)
         assertFalse(stream.isTorrentStream)
-        assertTrue(stream.isSelectableForPlayback(debridEnabled = false))
+        assertTrue(stream.isSelectableForPlayback())
     }
 
     @Test

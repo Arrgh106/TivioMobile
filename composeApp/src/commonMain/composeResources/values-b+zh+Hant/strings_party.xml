@@ -70,7 +70,7 @@
     <string name="party_open_seat">邀請好友</string>
     <string name="party_host_hint">若要擔任主持人，請從播放器內建立派對。</string>
     <string name="party_share_title">分享我的串流</string>
-    <string name="party_share_description">好友可直接播放你的連結，無需自行挑選片源。這可能會包含你的 Debrid 金鑰。</string>
+    <string name="party_share_description">好友可直接播放你的連結，無需自行挑選片源。</string>
     <string name="party_share_unavailable">無法分享此串流。</string>
     <string name="party_shared_by">由 %1$s 分享</string>
     <string name="party_tab_party">派對</string>

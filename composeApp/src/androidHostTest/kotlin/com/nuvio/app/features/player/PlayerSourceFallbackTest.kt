@@ -178,8 +178,6 @@ class PlayerSourceFallbackTest {
         failedAddonId = "test",
         failedInfoHash = failedInfoHash,
         installedAddonNames = setOf("Test"),
-        debridEnabled = false,
-        activeResolverProviderId = null,
     )
 
     private fun runtime(autoSelected: Boolean = true, initialPositionMs: Long = 0L) = PlayerScreenRuntime(

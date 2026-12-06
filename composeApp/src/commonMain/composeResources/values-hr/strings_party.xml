@@ -70,7 +70,7 @@
     <string name="party_open_seat">Pozovi prijatelja</string>
     <string name="party_host_hint">Za gostiteljstvo pokrenite zajedničko gledanje iz reproduktora.</string>
     <string name="party_share_title">Podijeli moj stream</string>
-    <string name="party_share_description">Prijatelji mogu reproducirati vašu poveznicu umjesto vlastitog izbora. Može sadržavati vaš debrid ključ.</string>
+    <string name="party_share_description">Prijatelji mogu reproducirati vašu poveznicu umjesto vlastitog izbora.</string>
     <string name="party_share_unavailable">Ovaj stream nije moguće podijeliti.</string>
     <string name="party_shared_by">Stream dijeli: %1$s</string>
     <string name="party_tab_party">Grupa</string>

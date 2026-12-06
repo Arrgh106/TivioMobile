@@ -70,7 +70,7 @@
     <string name="party_open_seat">Inviter un ami</string>
     <string name="party_host_hint">Pour organiser, lancez une watch party depuis le lecteur.</string>
     <string name="party_share_title">Partager mon flux</string>
-    <string name="party_share_description">Vos amis peuvent utiliser votre lien au lieu d’en choisir un. Il peut inclure votre clé debrid.</string>
+    <string name="party_share_description">Vos amis peuvent utiliser votre lien au lieu d’en choisir un.</string>
     <string name="party_share_unavailable">Ce flux ne peut pas être partagé.</string>
     <string name="party_shared_by">Partagé par %1$s</string>
     <string name="party_tab_party">Party</string>

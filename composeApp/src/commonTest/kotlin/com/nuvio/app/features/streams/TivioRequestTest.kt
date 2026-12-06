@@ -34,7 +34,7 @@ class TivioRequestTest {
         assertNull(stream.url)
         assertNull(stream.playableDirectUrl)
         assertFalse(stream.hasPlayableSource)
-        assertFalse(stream.isSelectableForPlayback(debridEnabled = true))
+        assertFalse(stream.isSelectableForPlayback())
     }
 
     @Test

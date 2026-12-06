@@ -11,16 +11,14 @@ class ProfileSettingsCredentialPolicyTest {
     @Test
     fun `credential fields are removed from profile settings payloads`() {
         val payload = buildJsonObject {
-            put("debrid_enabled", JsonPrimitive(true))
-            put("debrid_torbox_api_key", JsonPrimitive("secret"))
-            put("debrid_premiumize_api_key", JsonPrimitive("secret"))
+            put("mdblist_enabled", JsonPrimitive(true))
+            put("mdblist_api_key", JsonPrimitive("secret"))
         }
 
-        val sanitized = withoutProfileCredentials(PROFILE_DEBRID_SETTINGS_FEATURE, payload)
+        val sanitized = withoutProfileCredentials(PROFILE_MDBLIST_SETTINGS_FEATURE, payload)
 
-        assertFalse("debrid_torbox_api_key" in sanitized)
-        assertFalse("debrid_premiumize_api_key" in sanitized)
-        assertEquals(JsonPrimitive(true), sanitized["debrid_enabled"])
+        assertFalse("mdblist_api_key" in sanitized)
+        assertEquals(JsonPrimitive(true), sanitized["mdblist_enabled"])
     }
 
     @Test

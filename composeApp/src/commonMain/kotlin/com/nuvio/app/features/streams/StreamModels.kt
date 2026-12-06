@@ -2,7 +2,6 @@ package com.nuvio.app.features.streams
 
 import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.features.servers.ServerPlaybackTarget
-import com.nuvio.app.features.usenet.UsenetRepository
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -30,26 +29,9 @@ data class StreamItem(
     val streamType: String? = null,
     val behaviorHints: StreamBehaviorHints = StreamBehaviorHints(),
     val clientResolve: StreamClientResolve? = null,
-    val debridCacheStatus: StreamDebridCacheStatus? = null,
     val externalSubtitles: List<StreamSubtitle> = emptyList(),
     val badges: List<StreamBadge> = emptyList(),
     val serverTarget: ServerPlaybackTarget? = null,
-    /** True when [url] was produced by Nuvio's own debrid resolver, not returned by the add-on. */
-    val debridResolved: Boolean = false,
-    /** An NZB to play through the Usenet engine, from an addon or the built-in indexer search. */
-    val nzbUrl: String? = null,
-    /** The NNTP servers the engine reads [nzbUrl]'s articles from. */
-    val nzbServers: List<String> = emptyList(),
-    /** Selects the file of a multi-file NZB whose name contains this. */
-    val fileMustInclude: String? = null,
-    /** When a built-in Usenet release was posted, in epoch milliseconds, if its indexer said. */
-    val publishedAt: Long? = null,
-    /**
-     * The season and episode a built-in Usenet release was searched by, when the episode's own
-     * numbering differs (an anime catalog's); its file in a pack is chosen by these.
-     */
-    val usenetSeason: Int? = null,
-    val usenetEpisode: Int? = null,
     /**
      * Set for a Tivio request entry (`behaviorHints.tivioRequest`): a button or status to show,
      * never a stream. It has no playable source, so autoplay and source fallback skip it.
@@ -78,16 +60,8 @@ data class StreamItem(
             ?.trim()
             ?.takeIf { it.isNotEmpty() && !it.isMagnetLink() && !it.isTorrentSchemeUrl() }
 
-    /** An NZB the Usenet engine opens before playback; its [url] is the engine's once prepared. */
-    val isUsenet: Boolean
-        get() = !nzbUrl.isNullOrBlank() && url.isNullOrBlank()
-
-    val needsUsenetPreparation: Boolean
-        get() = isUsenet
-
     val shouldOpenExternally: Boolean
-        get() = !isUsenet &&
-            url.isNullOrBlank() &&
+        get() = url.isNullOrBlank() &&
             infoHash.isNullOrBlank() &&
             clientResolve == null &&
             externalOpenUrl != null
@@ -95,7 +69,7 @@ data class StreamItem(
     /**
      * YouTube video id to resolve on the device, set only when `ytId` is the
      * stream's only way to play. Streams that also carry a url, externalUrl,
-     * torrent or debrid resolve keep using those.
+     * torrent or client resolve keep using those.
      */
     val youTubeIdToResolve: String?
         get() = ytId
@@ -116,25 +90,15 @@ data class StreamItem(
         get() = listOfNotNull(url, externalUrl)
             .firstOrNull { it.isTorrentSchemeUrl() }
 
-    val isDirectDebridStream: Boolean
-        get() = clientResolve?.isDirectDebridCandidate == true
-
-    val isInstalledAddonStream: Boolean
-        get() = addonId.startsWith("addon:")
-
     val isTorrentStream: Boolean
-        get() = !isUsenet && !isDirectDebridStream && (
-            !infoHash.isNullOrBlank() ||
+        get() = !infoHash.isNullOrBlank() ||
             url.isMagnetLink() ||
             externalUrl.isMagnetLink() ||
             url.isTorrentSchemeUrl() ||
             externalUrl.isTorrentSchemeUrl()
-        )
 
-    val isCachedDebridTorrentStream: Boolean
-        get() = isTorrentStream && debridCacheStatus?.state == StreamDebridCacheState.CACHED
-
-    val needsLocalDebridResolve: Boolean
+    /** A torrent without a direct URL: only P2P can play it. */
+    val needsTorrentResolve: Boolean
         get() = isTorrentStream && playableDirectUrl == null
 
     val p2pInfoHash: String?
@@ -155,12 +119,9 @@ data class StreamItem(
             .distinct()
             .toList()
 
-    val isAddonDebridCandidate: Boolean
-        get() = isInstalledAddonStream && (needsLocalDebridResolve || isDirectDebridStream)
-
     val hasPlayableSource: Boolean
         get() = url != null || infoHash != null || externalUrl != null || clientResolve != null || ytId != null ||
-            serverTarget != null || isUsenet
+            serverTarget != null
 
     val needsServerPreparation: Boolean
         get() = serverTarget != null && playableDirectUrl == null
@@ -225,14 +186,12 @@ private fun String?.extractBtihInfoHash(): String? {
         .takeIf { it.isNotEmpty() }
 }
 
-fun StreamItem.isSelectableForPlayback(debridEnabled: Boolean): Boolean =
+fun StreamItem.isSelectableForPlayback(): Boolean =
     playableDirectUrl != null ||
-        (isUsenet && UsenetRepository.isSupported) ||
         serverTarget != null ||
         shouldOpenExternally ||
         youTubeIdToResolve != null ||
-        (AppFeaturePolicy.p2pEnabled && needsLocalDebridResolve && p2pInfoHash != null) ||
-        (debridEnabled && isAddonDebridCandidate)
+        (AppFeaturePolicy.p2pEnabled && needsTorrentResolve && p2pInfoHash != null)
 
 data class StreamBehaviorHints(
     val bingeGroup: String? = null,
@@ -246,21 +205,6 @@ data class StreamBehaviorHints(
 data class StreamProxyHeaders(
     val request: Map<String, String>? = null,
     val response: Map<String, String>? = null,
-)
-
-enum class StreamDebridCacheState {
-    CHECKING,
-    CACHED,
-    NOT_CACHED,
-    UNKNOWN,
-}
-
-data class StreamDebridCacheStatus(
-    val providerId: String,
-    val providerName: String,
-    val state: StreamDebridCacheState,
-    val cachedName: String? = null,
-    val cachedSize: Long? = null,
 )
 
 data class StreamClientResolve(
@@ -282,12 +226,7 @@ data class StreamClientResolve(
     val serviceExtension: String? = null,
     val isCached: Boolean? = null,
     val stream: StreamClientResolveStream? = null,
-) {
-    val isDirectDebridCandidate: Boolean
-        get() = type.equals("debrid", ignoreCase = true) &&
-            !service.isNullOrBlank() &&
-            isCached == true
-}
+)
 
 data class StreamClientResolveStream(
     val raw: StreamClientResolveRaw? = null,

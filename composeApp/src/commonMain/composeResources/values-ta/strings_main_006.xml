@@ -9,7 +9,6 @@
     <string name="compose_settings_page_appearance">தள அமைப்பு</string>
     <string name="compose_settings_page_content_discovery">உள்ளடக்கம் மற்றும் கண்டறிதல்</string>
     <string name="compose_settings_page_continue_watching">தொடர்ந்து பார்ப்பவை</string>
-    <string name="compose_settings_page_debrid">இணைக்கப்பட்ட சேவைகள்</string>
     <string name="compose_settings_page_homescreen">முகப்புத் திரை அமைப்பு</string>
     <string name="compose_settings_page_integrations">ஒருங்கிணைப்புகள்</string>
     <string name="compose_settings_page_licenses_attributions">உரிமங்கள் மற்றும் அங்கீகாரங்கள்</string>
@@ -94,10 +93,6 @@
     <string name="settings_licenses_attributions_trakt_body">கணக்கு அங்கீகாரம், பார்த்த வரலாறு, முன்னேற்ற ஒத்திசைவு, நூலகத் தரவு, மதிப்பீடுகள், பட்டியல்கள் மற்றும் கருத்துகளுக்காக Nuvio Trakt-ஐ இணைக்கிறது. Nuvio, Trakt உடன் இணைக்கப்பட்டதோ அதன் ஆதரவைப் பெற்றதோ அல்ல.</string>
     <string name="settings_licenses_attributions_simkl_title">Simkl</string>
     <string name="settings_licenses_attributions_simkl_body">கணக்கு அங்கீகாரம், பார்க்கும் பட்டியல்கள், பார்த்த வரலாறு, பிளேபேக் முன்னேற்றம் மற்றும் scrobbling-க்காக Nuvio Simkl-ஐ இணைக்கிறது. திரைப்படம், தொலைக்காட்சி மற்றும் anime கண்காணிப்புத் தரவை Simkl வழங்குகிறது. Nuvio, Simkl உடன் இணைக்கப்பட்டதோ அதன் ஆதரவைப் பெற்றதோ அல்ல.</string>
-    <string name="settings_licenses_attributions_premiumize_title">Premiumize</string>
-    <string name="settings_licenses_attributions_premiumize_body">கணக்கு அங்கீகாரம், cloud நூலக அணுகல், cache சரிபார்ப்பு மற்றும் cloud பிளேபேக் வசதிகளுக்காக Nuvio Premiumize-ஐ இணைக்கிறது. Nuvio, Premiumize உடன் இணைக்கப்பட்டதோ அதன் ஆதரவைப் பெற்றதோ அல்ல.</string>
-    <string name="settings_licenses_attributions_torbox_title">TorBox</string>
-    <string name="settings_licenses_attributions_torbox_body">கணக்கு அங்கீகாரம், cloud நூலக அணுகல், cache சரிபார்ப்பு மற்றும் cloud பிளேபேக் வசதிகளுக்காக Nuvio TorBox-ஐ இணைக்கிறது. Nuvio, TorBox உடன் இணைக்கப்பட்டதோ அதன் ஆதரவைப் பெற்றதோ அல்ல.</string>
     <string name="settings_licenses_attributions_mdblist_title">MDBList</string>
     <string name="settings_licenses_attributions_mdblist_body">மதிப்பீடுகள், பார்த்த வரலாறு மற்றும் பிளேபேக் கண்காணிப்புக்கு Nuvio MDBList-ஐப் பயன்படுத்துகிறது. Nuvio, MDBList உடன் இணைக்கப்பட்டதோ அதன் ஆதரவைப் பெற்றதோ அல்ல.</string>
 </resources>

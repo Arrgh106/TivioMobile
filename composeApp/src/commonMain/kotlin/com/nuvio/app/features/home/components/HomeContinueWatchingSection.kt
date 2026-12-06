@@ -61,8 +61,6 @@ import com.nuvio.app.core.ui.landscapePosterHeightForWidth
 import com.nuvio.app.core.ui.landscapePosterWidth
 import com.nuvio.app.core.ui.posterCardClickable
 import com.nuvio.app.core.ui.rememberPosterCardStyleUiState
-import com.nuvio.app.features.cloud.CloudLibraryContentType
-import com.nuvio.app.features.cloud.cloudLibraryDisplayArtworkUrl
 import com.nuvio.app.features.tracking.WatchProgressSource
 import com.nuvio.app.features.watchprogress.ContinueWatchingItem
 import com.nuvio.app.features.watchprogress.ContinueWatchingSectionStyle
@@ -127,14 +125,9 @@ private fun localizedContinueWatchingMetaLine(item: ContinueWatchingItem): Strin
     when {
         item.seasonNumber != null && item.episodeNumber != null ->
             stringResource(Res.string.compose_player_episode_code_full, item.seasonNumber, item.episodeNumber)
-        item.isCloudLibraryItem() ->
-            stringResource(Res.string.library_source_cloud)
         else ->
             stringResource(Res.string.media_movie)
     }
-
-private fun ContinueWatchingItem.isCloudLibraryItem(): Boolean =
-    parentMetaType.equals(CloudLibraryContentType, ignoreCase = true)
 
 private fun ContinueWatchingItem.continueWatchingArtworkUrl(
     useEpisodeThumbnails: Boolean,
@@ -729,7 +722,7 @@ private fun ContinueWatchingCard(
         if (imageUrl != null) {
             val cwFallbackUrl = item.fallbackUrlForArtwork(imageUrl)
             val cwImageModel = continuewatchingImageModel(
-                imageUrl = cloudLibraryDisplayArtworkUrl(imageUrl),
+                imageUrl = imageUrl,
                 fallbackUrl = cwFallbackUrl,
             )
             AsyncImage(
@@ -923,7 +916,7 @@ private fun ContinueWatchingWideCard(
             width = layout.widePosterStripWidth,
             blurred = shouldBlurArtwork,
             fallbackUrl = item.fallbackUrlForArtwork(artworkUrl),
-            contentScale = if (item.isCloudLibraryItem()) ContentScale.Fit else ContentScale.Crop,
+            contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxHeight(),
         )
         Column(
@@ -1059,7 +1052,7 @@ private fun ContinueWatchingPosterCard(
             if (imageUrl != null) {
                 val cwFallbackUrl = item.fallbackUrlForArtwork(imageUrl)
                 val cwImageModel = continuewatchingImageModel(
-                    imageUrl = cloudLibraryDisplayArtworkUrl(imageUrl),
+                    imageUrl = imageUrl,
                     fallbackUrl = cwFallbackUrl,
                 )
                 AsyncImage(
@@ -1068,7 +1061,7 @@ private fun ContinueWatchingPosterCard(
                     modifier = Modifier
                         .fillMaxSize()
                         .then(if (shouldBlurArtwork) Modifier.blur(18.dp) else Modifier),
-                    contentScale = if (item.isCloudLibraryItem()) ContentScale.Fit else ContentScale.Crop,
+                    contentScale = ContentScale.Crop,
                 )
             }
             if (item.shufflePlayback) ShuffleBadge(Modifier.align(Alignment.TopStart).padding(8.dp))
@@ -1171,7 +1164,7 @@ private fun ArtworkPanel(
     ) {
         if (imageUrl != null) {
             val artworkModel = continuewatchingImageModel(
-                imageUrl = cloudLibraryDisplayArtworkUrl(imageUrl),
+                imageUrl = imageUrl,
                 fallbackUrl = fallbackUrl,
             )
             AsyncImage(

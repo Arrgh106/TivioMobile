@@ -158,12 +158,11 @@ class StreamParserTest {
                   ]
                 }
                 """.trimIndent(),
-            addonName = "Debrid Fixture",
-            addonId = "debrid:torbox",
+            addonName = "Resolve Fixture",
+            addonId = "addon:resolve",
         )
 
         val stream = streams.single()
-        assertTrue(stream.isDirectDebridStream)
         assertFalse(stream.isTorrentStream)
         assertEquals("abc123", stream.clientResolve?.infoHash)
         assertEquals(4, stream.clientResolve?.fileIdx)
@@ -258,7 +257,7 @@ class StreamParserTest {
         assertEquals("dQw4w9WgXcQ", stream.youTubeIdToResolve)
         assertEquals("YouTube", stream.name)
         assertEquals(null, stream.url)
-        assertTrue(stream.isSelectableForPlayback(debridEnabled = false))
+        assertTrue(stream.isSelectableForPlayback())
     }
 
     @Test

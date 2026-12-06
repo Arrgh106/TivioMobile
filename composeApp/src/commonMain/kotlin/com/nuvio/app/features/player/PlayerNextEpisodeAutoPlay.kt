@@ -1,13 +1,7 @@
 package com.nuvio.app.features.player
 
-import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.addons.enabledAddons
-import com.nuvio.app.features.debrid.DebridSettingsRepository
-import com.nuvio.app.features.debrid.DirectDebridPlayableResult
-import com.nuvio.app.features.debrid.DirectDebridPlaybackResolver
-import com.nuvio.app.features.debrid.toastMessage
-import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.MetaVideo
 import com.nuvio.app.features.downloads.DownloadItem
 import com.nuvio.app.features.downloads.DownloadsRepository
@@ -17,8 +11,6 @@ import com.nuvio.app.features.streams.StreamAutoPlayMode
 import com.nuvio.app.features.streams.StreamAutoPlaySelector
 import com.nuvio.app.features.streams.StreamAutoPlaySource
 import com.nuvio.app.features.streams.StreamItem
-import com.nuvio.app.features.streams.resolveOutsideEpisodeNumbers
-import com.nuvio.app.features.usenet.UsenetPlayback
 import com.nuvio.app.features.watching.domain.isShortPlaceholderDuration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -77,8 +69,6 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
     parentMetaId: String,
     parentMetaType: String,
     contentType: String?,
-    /** The series' meta as the player holds it, for the episode's aired numbers (Tivio lists). */
-    seriesMeta: MetaDetails?,
     settings: PlayerSettingsUiState,
     currentStreamBingeGroup: String?,
     onDownloadedEpisodeSelected: (DownloadItem, MetaVideo) -> Unit,
@@ -183,8 +173,7 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
         val installedAddonNames = AddonRepository.uiState.value.addons
             .enabledAddons()
             .map { it.displayTitle }
-            .toSet() + UsenetPlayback.autoPlayAddonNames()
-        val debridSettings = DebridSettingsRepository.snapshot()
+            .toSet()
 
         val timeoutSeconds = settings.streamAutoPlayTimeoutSeconds
         var autoSelectTriggered = false
@@ -221,8 +210,6 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
                 preferredBingeGroup = preferredBingeGroup,
                 preferBingeGroupInSelection = settings.streamAutoPlayPreferBingeGroup,
                 bingeGroupOnly = bingeGroupOnlyManualMode,
-                debridEnabled = debridSettings.canResolvePlayableLinks,
-                activeResolverProviderId = debridSettings.activeResolverProviderId,
             )
 
         fun tryBingeGroupOnly(streams: List<StreamItem>): StreamItem? {
@@ -238,8 +225,6 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
                 preferredBingeGroup = preferredBingeGroup,
                 preferBingeGroupInSelection = true,
                 bingeGroupOnly = true,
-                debridEnabled = debridSettings.canResolvePlayableLinks,
-                activeResolverProviderId = debridSettings.activeResolverProviderId,
             )
         }
 
@@ -324,57 +309,8 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
             }
         }
 
-        // A debrid result that cannot be played (expired, no longer cached, a failed resolve) moves
-        // on to the next source auto selection would pick when falling back is on, the way the
-        // stream screen does. Only the last failure is shown.
-        // Debrid season packs count episodes as aired; a Tivio list may show another order.
-        val pack = resolveOutsideEpisodeNumbers(
-            type = parentMetaType,
-            parentMetaId = parentMetaId,
-            videoId = nextVideo.id,
-            season = nextVideo.season,
-            episode = nextVideo.episode,
-            knownMeta = seriesMeta,
-        )
-        val resolveRun = selectedStream?.let { stream ->
-            resolveWithSourceFallback<StreamItem, DirectDebridPlayableResult>(
-                first = stream,
-                maxSources = if (settings.streamAutoPlayFallbackActive) settings.streamAutoPlayFallbackMaxSources else 0,
-                resolve = { candidate ->
-                    when (
-                        val result = DirectDebridPlaybackResolver.resolveToPlayableStream(
-                            candidate,
-                            pack.season,
-                            pack.episode,
-                        )
-                    ) {
-                        is DirectDebridPlayableResult.Success -> PlayerSourceResolveAttempt.Resolved(result.stream)
-                        else -> PlayerSourceResolveAttempt.Failed(result)
-                    }
-                },
-                nextCandidate = { failed, triedKeys ->
-                    nextSourceFallbackCandidate(
-                        streams = PlayerStreamsRepository.episodeStreamsState.value.groups.flatMap { it.streams },
-                        settings = settings,
-                        triedKeys = triedKeys,
-                        failedAddonId = failed.addonId,
-                        failedInfoHash = failed.p2pInfoHash,
-                    )
-                },
-            )
-        }
-        resolveRun?.failure?.let { result ->
-            result.toastMessage()?.let { NuvioToastController.show(it) }
-            PlayerStreamsRepository.loadEpisodeStreams(
-                type = type,
-                parentMetaId = parentMetaId,
-                videoId = nextVideo.id,
-                season = nextVideo.season,
-                episode = nextVideo.episode,
-                forceRefresh = true,
-            )
-        }
-        val selected = resolveRun?.resolved
+        // The add-on's stream plays as it is; a source that fails to start falls back in the player.
+        val selected = selectedStream
         onSearchingChanged(false)
         if (selected != null) {
             onSourceNameChanged((selected.name?.takeIf { it.isNotBlank() } ?: selected.addonName).trim())
@@ -382,7 +318,11 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
                 onCountdownChanged(i)
                 delay(1000)
             }
-            onEpisodeStreamSelected(selected, nextVideo, resolveRun.tried)
+            val tried = PlayerSourceFallbackTried(
+                keys = setOfNotNull(selected.playerSourceIdentityKey()),
+                attempts = 0,
+            )
+            onEpisodeStreamSelected(selected, nextVideo, tried)
             onNextEpisodeCardVisibleChanged(false)
             onCountdownChanged(null)
             onSourceNameChanged(null)

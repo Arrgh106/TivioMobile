@@ -43,10 +43,6 @@ import com.nuvio.app.features.addons.ManagedAddon
 import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.servers.ServerRepository
 import com.nuvio.app.features.addons.firstEnabledManifestError
-import com.nuvio.app.features.cloud.CloudLibraryContentType
-import com.nuvio.app.features.cloud.CloudLibraryRepository
-import com.nuvio.app.features.cloud.CloudLibraryUiState
-import com.nuvio.app.features.cloud.findPlaybackTargetForProgress
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.details.MetaVideo
@@ -174,7 +170,6 @@ fun HomeScreen(
     val fullyWatchedSeriesKeys by WatchedRepository.fullyWatchedSeriesKeys.collectAsStateWithLifecycle()
     val watchProgressUiState by WatchProgressRepository.uiState.collectAsStateWithLifecycle()
     val effectiveWatchProgressSource = watchProgressUiState.source
-    val cloudLibraryUiState by CloudLibraryRepository.uiState.collectAsStateWithLifecycle()
     val networkStatusUiState by NetworkStatusRepository.uiState.collectAsStateWithLifecycle()
     val trackingSettingsUiState by remember {
         TrackingSettingsRepository.ensureLoaded()
@@ -294,13 +289,6 @@ fun HomeScreen(
     val watchProgressSeedKey = remember(watchProgressUiState.entries) {
         watchProgressUiState.entries.map { entry ->
             Triple(entry.parentMetaId, entry.seasonNumber, entry.episodeNumber)
-        }
-    }
-
-    ScreenActivityEffect(visibleContinueWatchingEntries) { active ->
-        if (!active) return@ScreenActivityEffect
-        if (visibleContinueWatchingEntries.any(WatchProgressEntry::isCloudLibraryProgressEntry)) {
-            CloudLibraryRepository.ensureLoaded()
         }
     }
 
@@ -524,7 +512,6 @@ fun HomeScreen(
         effectivNextUpItems,
         nextUpSuppressedSeriesIds,
         continueWatchingPreferences.sortMode,
-        cloudLibraryUiState,
         cwPosterPattern,
     ) {
         buildHomeContinueWatchingItems(
@@ -534,7 +521,6 @@ fun HomeScreen(
             nextUpSuppressedSeriesIds = nextUpSuppressedSeriesIds,
             sortMode = continueWatchingPreferences.sortMode,
             todayIsoDate = CurrentDateProvider.todayIsoDate(),
-            cloudLibraryUiState = cloudLibraryUiState,
         ).let { items ->
             items.withCustomPosterUrls(cwPosterPattern)
         }
@@ -1602,7 +1588,6 @@ internal fun buildHomeContinueWatchingItems(
     nextUpSuppressedSeriesIds: Set<String>? = null,
     sortMode: ContinueWatchingSortMode = ContinueWatchingSortMode.DEFAULT,
     todayIsoDate: String = "",
-    cloudLibraryUiState: CloudLibraryUiState? = null,
 ): List<ContinueWatchingItem> {
     val suppressedSeriesIds = nextUpSuppressedSeriesIds
         ?: visibleEntries
@@ -1622,8 +1607,7 @@ internal fun buildHomeContinueWatchingItems(
                         .withFallbackMetadata(
                             fallback = cachedInProgressByProgressKey[entry.resolvedProgressKey()],
                             preserveFallbackPlaybackIdentity = true,
-                        )
-                        .withCloudLibraryMetadata(cloudLibraryUiState),
+                        ),
                     isProgressEntry = true,
                 )
             },
@@ -2029,36 +2013,10 @@ private fun String?.nonBlankOrNull(): String? = this?.takeIf { it.isNotBlank() }
 private fun String?.orNonBlank(fallback: String?): String? =
     nonBlankOrNull() ?: fallback.nonBlankOrNull()
 
-private fun ContinueWatchingItem.withCloudLibraryMetadata(
-    cloudLibraryUiState: CloudLibraryUiState?,
-): ContinueWatchingItem {
-    if (!isCloudLibraryContinueWatchingItem() || cloudLibraryUiState == null) return this
-    val target = cloudLibraryUiState.findPlaybackTargetForProgress(
-        contentId = parentMetaId,
-        videoId = videoId,
-    ) ?: return this
-    val fileName = target.file.name.trim().takeIf { it.isNotBlank() }
-        ?: target.item.name.trim().takeIf { it.isNotBlank() }
-        ?: return this
-    return copy(
-        title = fileName,
-        pauseDescription = pauseDescription
-            ?: target.item.name.takeIf { itemName -> itemName.isNotBlank() && itemName != fileName },
-    )
-}
-
 private fun ContinueWatchingItem.hasPlaceholderHomeTitle(): Boolean {
     val normalizedTitle = title.trim()
-    return normalizedTitle.equals(parentMetaId, ignoreCase = true) ||
-        (isCloudLibraryContinueWatchingItem() && normalizedTitle.equals(videoId, ignoreCase = true))
+    return normalizedTitle.equals(parentMetaId, ignoreCase = true)
 }
-
-private fun ContinueWatchingItem.isCloudLibraryContinueWatchingItem(): Boolean =
-    parentMetaType.equals(CloudLibraryContentType, ignoreCase = true)
-
-private fun WatchProgressEntry.isCloudLibraryProgressEntry(): Boolean =
-    contentType.equals(CloudLibraryContentType, ignoreCase = true) ||
-        parentMetaType.equals(CloudLibraryContentType, ignoreCase = true)
 
 private data class HomeAddonSignals(
     val metaProviderKey: List<String>,

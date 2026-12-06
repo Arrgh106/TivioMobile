@@ -37,8 +37,6 @@
     <string name="settings_fusion_badge_preview_empty">இந்த URL-இல் Fusion பாணி பேட்ஜ் படங்கள் இல்லை.</string>
     <string name="settings_fusion_badge_group_title">குழு %1$d</string>
     <string name="settings_fusion_badge_other_group_title">பிற Fusion பேட்ஜ்கள்</string>
-    <string name="settings_debrid_key_valid">API விசை சரிபார்க்கப்பட்டது.</string>
-    <string name="settings_debrid_key_invalid">இந்த API விசையைச் சரிபார்க்க முடியவில்லை.</string>
     <string name="settings_mdb_add_api_key_first">மதிப்பீடுகளை இயக்குவதற்கு முன் கீழே MDBList API விசையைச் சேர்க்கவும்.</string>
     <string name="settings_mdb_api_key_description">MDBList-இலிருந்து மதிப்பீடுகளைப் பெற இது தேவை.</string>
     <string name="settings_mdb_api_key_label">API விசை</string>

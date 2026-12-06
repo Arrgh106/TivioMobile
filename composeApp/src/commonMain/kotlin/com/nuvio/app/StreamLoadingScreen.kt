@@ -7,7 +7,6 @@ import com.nuvio.app.features.player.subtitleLoadingStatusMessage
 import com.nuvio.app.features.streams.StreamLaunch
 import com.nuvio.app.features.streams.StreamsUiState
 import nuvio.composeapp.generated.resources.Res
-import nuvio.composeapp.generated.resources.debrid_resolving_stream
 import nuvio.composeapp.generated.resources.player_loading_preparing
 import nuvio.composeapp.generated.resources.streams_finding_source
 import nuvio.composeapp.generated.resources.streams_loading_subtitles
@@ -19,18 +18,14 @@ internal fun StreamLoadingScreen(
     launch: StreamLaunch,
     state: StreamsUiState,
     showStatus: Boolean,
-    resolvingDebridStream: Boolean,
     resolvingYouTubeStream: Boolean = false,
     onBack: () -> Unit,
     preparingPlayback: Boolean = false,
-    /** Replaces the generic preparing text, such as the release automatic fallback is trying. */
-    preparingMessage: String? = null,
 ) {
     val message = when {
         !showStatus -> null
-        resolvingDebridStream -> stringResource(Res.string.debrid_resolving_stream)
         resolvingYouTubeStream -> stringResource(Res.string.youtube_resolving_stream)
-        preparingPlayback -> preparingMessage ?: stringResource(Res.string.player_loading_preparing)
+        preparingPlayback -> stringResource(Res.string.player_loading_preparing)
         state.overlayMessage == stringResource(Res.string.streams_loading_subtitles) -> subtitleLoadingStatusMessage()
         state.overlayMessage != null -> state.overlayMessage
         state.autoPlayStream != null -> stringResource(Res.string.player_loading_preparing)

@@ -71,7 +71,7 @@
     <string name="party_open_seat">நண்பரை அழைக்கவும்</string>
     <string name="party_host_hint">அறையை நடத்த, பிளேயரில் இருந்து தொடங்கவும்.</string>
     <string name="party_share_title">என் ஸ்ட்ரீமைப் பகிரவும்</string>
-    <string name="party_share_description">நண்பர்கள் தங்கள் சொந்தத்தைத் தேர்ந்தெடுப்பதற்குப் பதிலாக உங்கள் இணைப்பை இயக்கலாம். இதில் உங்கள் debrid விசை இருக்கலாம்.</string>
+    <string name="party_share_description">நண்பர்கள் தங்கள் சொந்தத்தைத் தேர்ந்தெடுப்பதற்குப் பதிலாக உங்கள் இணைப்பை இயக்கலாம்.</string>
     <string name="party_share_unavailable">இந்த ஸ்ட்ரீமைப் பகிர முடியாது.</string>
     <string name="party_shared_by">%1$s பகிர்ந்தது</string>
     <string name="party_tab_party">அறை</string>

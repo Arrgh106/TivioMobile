@@ -4,9 +4,6 @@ import co.touchlab.kermit.Logger
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.network.SupabaseProvider
-import com.nuvio.app.features.debrid.DebridProviders
-import com.nuvio.app.features.debrid.DebridSettings
-import com.nuvio.app.features.debrid.DebridSettingsRepository
 import com.nuvio.app.features.mdblist.MdbListSettings
 import com.nuvio.app.features.mdblist.MdbListSettingsRepository
 import com.nuvio.app.features.player.PlayerSettingsRepository
@@ -152,14 +149,12 @@ object ProviderCredentialSync {
 
     private fun observeCredentialSnapshots() = combine(
         ProfileRepository.state,
-        DebridSettingsRepository.uiState,
         TmdbSettingsRepository.uiState,
         MdbListSettingsRepository.uiState,
         PlayerSettingsRepository.uiState,
-    ) { _, debrid, tmdb, mdbList, player ->
+    ) { _, tmdb, mdbList, player ->
         buildSnapshot(
             profileId = ProfileRepository.activeProfileId,
-            debrid = debrid,
             tmdb = tmdb,
             mdbList = mdbList,
             player = player,
@@ -170,7 +165,6 @@ object ProviderCredentialSync {
         check(ProfileRepository.activeProfileId == profileId)
         val snapshot = buildSnapshot(
             profileId = profileId,
-            debrid = DebridSettingsRepository.snapshot(),
             tmdb = TmdbSettingsRepository.snapshot(),
             mdbList = MdbListSettingsRepository.snapshot(),
             player = PlayerSettingsRepository.uiState.value,
@@ -181,22 +175,13 @@ object ProviderCredentialSync {
 
     internal fun buildSnapshot(
         profileId: Int,
-        debrid: DebridSettings,
         tmdb: TmdbSettings,
         mdbList: MdbListSettings,
         player: PlayerSettingsUiState,
     ): ProviderCredentialSnapshot = ProviderCredentialSnapshot(
         profileId = profileId,
+        // Remote rows of providers not listed here (e.g. the removed debrid services) are ignored.
         values = buildList {
-            DebridProviders.all().forEach { provider ->
-                add(
-                    ProviderCredentialValue(
-                        provider = ProviderCredentialIds.debrid(provider.id),
-                        field = PROVIDER_API_KEY_FIELD,
-                        value = debrid.apiKeyFor(provider.id).trim(),
-                    ),
-                )
-            }
             add(ProviderCredentialValue(ProviderCredentialIds.TMDB, PROVIDER_API_KEY_FIELD, tmdb.apiKey.trim()))
             add(ProviderCredentialValue(ProviderCredentialIds.MDBLIST, PROVIDER_API_KEY_FIELD, mdbList.apiKey.trim()))
             add(
@@ -223,12 +208,6 @@ object ProviderCredentialSync {
         snapshot.values.forEach { credential ->
             requireCurrentScope(expectedScope)
             when {
-                credential.provider.startsWith("debrid:") -> {
-                    DebridSettingsRepository.setProviderApiKey(
-                        credential.provider.substringAfter("debrid:"),
-                        credential.value,
-                    )
-                }
                 credential.provider == ProviderCredentialIds.TMDB -> {
                     TmdbSettingsRepository.setApiKey(credential.value)
                 }
@@ -295,7 +274,6 @@ object ProviderCredentialSync {
     }
 
     private fun ensureRepositoriesLoaded() {
-        DebridSettingsRepository.ensureLoaded()
         TmdbSettingsRepository.ensureLoaded()
         MdbListSettingsRepository.ensureLoaded()
         PlayerSettingsRepository.ensureLoaded()

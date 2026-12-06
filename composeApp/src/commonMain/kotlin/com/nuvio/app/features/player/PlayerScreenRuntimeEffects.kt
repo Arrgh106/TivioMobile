@@ -39,12 +39,9 @@ import com.nuvio.app.features.servers.ServerPlayback
 import com.nuvio.app.features.servers.ServerStreams
 import com.nuvio.app.features.streams.BingeGroupCacheRepository
 import com.nuvio.app.features.streams.StreamLinkCacheRepository
-import com.nuvio.app.features.debrid.DirectDebridPlayableResult
-import com.nuvio.app.features.debrid.DirectDebridPlaybackResolver
 import com.nuvio.app.features.streams.StreamItem
 import com.nuvio.app.features.streams.hasLikelyExpiringPlaybackCredentials
 import com.nuvio.app.features.tracking.TrackingScrobbleAction
-import com.nuvio.app.features.usenet.UsenetPlayback
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import com.nuvio.app.features.watchprogress.buildPlaybackVideoId
 import com.nuvio.app.features.watching.application.WatchingState
@@ -453,8 +450,6 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
         val effectSourceUrl = activeSourceUrl
         onDispose {
             ServerPlayback.stop(effectSourceUrl)
-            // Only the session that still plays this URL is closed; a newer one keeps playing.
-            UsenetPlayback.release(effectSourceUrl)
         }
     }
 
@@ -963,7 +958,7 @@ internal fun PlayerScreenRuntime.removeFailedStreamFromCache() {
 }
 
 /**
- * Fetches the playing source again from its add-on (re-resolving debrid) and continues from the
+ * Fetches the playing source again from its add-on and continues from the
  * same position when its link has likely expired:
  * - a link reopened from the reuse-last-link cache, which may have expired since it was saved;
  * - a link with expiring credentials in its URL, which may already be stale when picked from
@@ -993,7 +988,6 @@ internal fun PlayerScreenRuntime.tryRefreshExpiredLinkAfterError(message: String
     val type = contentType ?: parentMetaType
     val season = activeSeasonNumber
     val episode = activeEpisodeNumber
-    val pack = packEpisodeNumbers(currentVideoId, season, episode)
 
     errorMessage = null
     controlsVisible = !playerControlsLocked
@@ -1034,26 +1028,10 @@ internal fun PlayerScreenRuntime.tryRefreshExpiredLinkAfterError(message: String
                 pollCount++
             }
 
-            val candidate = refreshedStream
-            if (candidate == null) {
+            val stream = refreshedStream
+            if (stream == null) {
                 showErrorUnlessSourceFallback(message)
                 return@launch
-            }
-            // Debrid links are always requested anew; a prepared or in-memory one may be the expired link.
-            val unresolved = if (candidate.debridResolved) candidate.copy(url = null, debridResolved = false) else candidate
-            val stream = when (
-                val resolved = DirectDebridPlaybackResolver.resolveToPlayableStream(
-                    stream = unresolved,
-                    season = pack.season,
-                    episode = pack.episode,
-                    forceRefresh = true,
-                )
-            ) {
-                is DirectDebridPlayableResult.Success -> resolved.stream
-                else -> {
-                    showErrorUnlessSourceFallback(message)
-                    return@launch
-                }
             }
 
             val refreshedUrl = stream.playableDirectUrl
@@ -1102,13 +1080,12 @@ internal fun findCredentialRefreshCandidate(
     expectedBingeGroup: String?,
     expectedInfoHash: String? = null,
     expectedFilename: String? = null,
-    canResolveDebrid: (StreamItem) -> Boolean = DirectDebridPlaybackResolver::shouldResolveToPlayableStream,
 ): StreamItem? =
     streams
         .asSequence()
         .mapNotNull { stream ->
             val hasFreshUrl = stream.playableDirectUrl?.let { it.isNotBlank() && it != failedUrl } == true
-            if (!hasFreshUrl && !stream.debridResolved && !canResolveDebrid(stream)) return@mapNotNull null
+            if (!hasFreshUrl) return@mapNotNull null
             val providerMatches = if (!expectedProviderAddonId.isNullOrBlank()) {
                 stream.addonId == expectedProviderAddonId
             } else {

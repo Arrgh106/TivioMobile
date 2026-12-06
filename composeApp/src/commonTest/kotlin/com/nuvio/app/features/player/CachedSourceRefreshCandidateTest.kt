@@ -10,39 +10,38 @@ class CachedSourceRefreshCandidateTest {
     private val failedUrl = "https://cdn.example.com/dld/old?token=expired"
 
     @Test
-    fun unresolvedDebridStreamOfTheSameAddonIsACandidate() {
-        val debrid = StreamItem(name = "4K", infoHash = "abc", addonName = "Torrents", addonId = "addon:torrents")
+    fun freshLinkOfTheSameAddonIsACandidate() {
+        val fresh = StreamItem(name = "4K", url = "https://cdn.example.com/dld/new?token=fresh", addonName = "Torrents", addonId = "addon:torrents")
 
-        val candidate = find(listOf(debrid), canResolveDebrid = { it === debrid })
-
-        assertEquals(debrid, candidate)
+        assertEquals(fresh, find(listOf(fresh)))
     }
 
     @Test
-    fun streamWithoutUrlThatCannotBeResolvedIsSkipped() {
+    fun streamWithoutUrlIsSkipped() {
         val torrent = StreamItem(name = "4K", infoHash = "abc", addonName = "Torrents", addonId = "addon:torrents")
 
-        assertNull(find(listOf(torrent), canResolveDebrid = { false }))
+        assertNull(find(listOf(torrent)))
     }
 
     @Test
-    fun preparedDebridStreamWithTheFailedUrlIsStillACandidate() {
-        val prepared = StreamItem(
-            name = "4K",
-            url = failedUrl,
-            addonName = "Torrents",
-            addonId = "addon:torrents",
-            debridResolved = true,
-        )
+    fun streamWithTheFailedUrlIsSkipped() {
+        val stale = StreamItem(name = "4K", url = failedUrl, addonName = "Torrents", addonId = "addon:torrents")
 
-        assertEquals(prepared, find(listOf(prepared), canResolveDebrid = { false }))
+        assertNull(find(listOf(stale)))
     }
 
     @Test
     fun sameTorrentWinsOverAnotherStreamWithTheSameName() {
-        val other = StreamItem(name = "4K", infoHash = "other", addonName = "Torrents", addonId = "addon:torrents")
+        val other = StreamItem(
+            name = "4K",
+            url = "https://cdn.example.com/other.mkv",
+            infoHash = "other",
+            addonName = "Torrents",
+            addonId = "addon:torrents",
+        )
         val same = StreamItem(
             name = "4K HDR",
+            url = "https://cdn.example.com/same.mkv",
             infoHash = "abc",
             addonName = "Torrents",
             addonId = "addon:torrents",
@@ -51,7 +50,6 @@ class CachedSourceRefreshCandidateTest {
 
         val candidate = find(
             listOf(other, same),
-            canResolveDebrid = { true },
             expectedInfoHash = "abc",
             expectedFilename = "Movie.mkv",
         )
@@ -63,12 +61,11 @@ class CachedSourceRefreshCandidateTest {
     fun otherAddonIsNeverACandidate() {
         val other = StreamItem(name = "4K", url = "https://other.example/new.mkv", addonName = "Other", addonId = "addon:other")
 
-        assertNull(find(listOf(other), canResolveDebrid = { true }))
+        assertNull(find(listOf(other)))
     }
 
     private fun find(
         streams: List<StreamItem>,
-        canResolveDebrid: (StreamItem) -> Boolean,
         expectedInfoHash: String? = null,
         expectedFilename: String? = null,
     ) = findCredentialRefreshCandidate(
@@ -80,6 +77,5 @@ class CachedSourceRefreshCandidateTest {
         expectedBingeGroup = null,
         expectedInfoHash = expectedInfoHash,
         expectedFilename = expectedFilename,
-        canResolveDebrid = canResolveDebrid,
     )
 }

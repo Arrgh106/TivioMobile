@@ -70,7 +70,7 @@
     <string name="party_open_seat">Invita un amico</string>
     <string name="party_host_hint">Per ospitare, avvia una party dal player.</string>
     <string name="party_share_title">Condividi il mio flusso</string>
-    <string name="party_share_description">Gli amici possono riprodurre il tuo link invece di sceglierne uno proprio. Può includere la tua chiave debrid.</string>
+    <string name="party_share_description">Gli amici possono riprodurre il tuo link invece di sceglierne uno proprio.</string>
     <string name="party_share_unavailable">Questo flusso non può essere condiviso.</string>
     <string name="party_shared_by">Condiviso da %1$s</string>
     <string name="party_tab_party">Party</string>
