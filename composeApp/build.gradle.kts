@@ -123,7 +123,7 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
                 |object SimklConfig {
                 |    const val CLIENT_ID = "${props.getProperty("SIMKL_CLIENT_ID", "")}"
                 |    const val REDIRECT_URI = "${props.getProperty("SIMKL_REDIRECT_URI", "nuvio://auth/simkl")}"
-                |    const val APP_NAME = "${props.getProperty("SIMKL_APP_NAME", "nuvio")}"
+                |    const val APP_NAME = "${props.getProperty("SIMKL_APP_NAME", "tivio")}"
                 |}
                 """.trimMargin()
             )
@@ -191,7 +191,7 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
                 |
                 |object CommunityConfig {
                 |    const val CONTRIBUTIONS_URL = "${props.getProperty("CONTRIBUTIONS_URL", "")}" 
-                |    const val SUPPORTERS_WALL_URL = "${props.getProperty("SUPPORTERS_WALL_URL", "https://nuvio.tv/api/supporters/wall")}"
+                |    const val SUPPORTERS_WALL_URL = "${props.getProperty("SUPPORTERS_WALL_URL", "")}"
                 |    const val DONATIONS_BASE_URL = "${props.getProperty("DONATIONS_BASE_URL", "")}" 
                 |    const val DONATIONS_DONATE_URL = "${props.getProperty("DONATIONS_DONATE_URL", "")}" 
                 |}
@@ -615,7 +615,9 @@ val brandComposeResources = tasks.register<Sync>("brandComposeResources") {
     inputs.property("keep", tivioKeepStringNames.sorted())
     val keep = tivioKeepStringNames
     val stringName = Regex("""<(?:string|plurals)\s+name="([^"]+)"""")
-    val brandWord = Regex("""\bNuvio\b""")
+    // ASCII word boundaries: Java's \b counts any Unicode letter as a word character,
+    // so "Nuvioを" (Japanese) would not match.
+    val brandWord = Regex("""(?<![A-Za-z0-9_])Nuvio(?![A-Za-z0-9_])""")
     filesMatching("values*/*.xml") {
         filter { line ->
             val name = stringName.find(line)?.groupValues?.get(1)

@@ -349,7 +349,7 @@
     <string name="compose_auth_link_code_expired">Срокът на валидност на този код изтече.</string>
     <string name="compose_auth_link_creating_code">Създаване на код…</string>
     <string name="compose_auth_link_failed">Влизането чрез линка се провали. </string>
-    <string name="compose_auth_link_open">Отвори nuvio.tv/link</string>
+    <string name="compose_auth_link_open">Отвори страницата за вход</string>
     <string name="compose_auth_link_open_failed">Линкът не може да се отвори.</string>
     <string name="compose_auth_link_sign_in">Влез чрез линк</string>
     <string name="compose_auth_link_signing_in">Влизане…</string>
@@ -392,8 +392,6 @@
     <string name="server_official_action">Използвай официалния сървър</string>
     <string name="server_switching">Превключване на сървъра…</string>
     <string name="server_error_invalid_url">Невалиден URL адрес на сървъра.</string>
-    <string name="server_error_official_active">Официалният сървър вече е активен.</string>
-    <string name="server_error_official_available">Официалният сървър не е наличен.</string>
     <string name="server_error_connection">Неуспешно свързване към сървъра.</string>
     <string name="server_error_http">Сървърът върна HTTP грешка.</string>
     <string name="server_error_response_too_large">Отговорът от сървъра е твърде голям.</string>

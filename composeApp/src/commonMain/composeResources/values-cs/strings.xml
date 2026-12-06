@@ -32,7 +32,7 @@
     <string name="addons_badge_unavailable">Nedostupné</string>
     <string name="addons_configure">Konfigurovat doplněk</string>
     <string name="addons_delete">Smazat doplněk</string>
-    <string name="addons_appstore_add_description">Přeneste svou knihovnu do Nuvia pomocí doplňků, které používáte.</string>
+    <string name="addons_appstore_add_description">Přeneste svou knihovnu do Tivia pomocí doplňků, které používáte.</string>
     <string name="addons_appstore_empty_subtitle">Přidejte doplněk a začněte vytvářet svou knihovnu.</string>
     <string name="addons_appstore_empty_title">Přizpůsobte si Nuvio.</string>
     <string name="addons_appstore_input_placeholder">URL doplňku</string>
@@ -444,7 +444,7 @@
     <string name="compose_settings_root_check_updates_description">Stáhnout nejnovější verzi</string>
     <string name="compose_settings_root_check_updates_title">Zkontrolovat aktualizace</string>
     <string name="compose_settings_root_content_discovery_description">Správa doplňků a zdrojů objevování.</string>
-    <string name="compose_settings_root_content_discovery_description_appstore">Spravujte doplňky a vyberte, co se má v Nuviu zobrazovat.</string>
+    <string name="compose_settings_root_content_discovery_description_appstore">Spravujte doplňky a vyberte, co se má v Tiviu zobrazovat.</string>
     <string name="compose_settings_root_downloads_description">Spravujte své stažené filmy a epizody.</string>
     <string name="compose_settings_root_downloads_description_appstore">Spravujte obsah uložený v tomto zařízení.</string>
     <string name="compose_settings_root_downloads_title">Stažené položky</string>
@@ -636,7 +636,7 @@
     <string name="settings_content_discovery_section_home">DOMŮ</string>
     <string name="settings_content_discovery_section_sources">ZDROJE</string>
     <string name="settings_content_discovery_addons_description">Instalovat, odstraňovat, obnovovat a třídit vaše zdroje obsahu.</string>
-    <string name="settings_content_discovery_addons_description_appstore">Přidávejte a spravujte doplňky, které používáte s Nuviem.</string>
+    <string name="settings_content_discovery_addons_description_appstore">Přidávejte a spravujte doplňky, které používáte s Tiviem.</string>
     <string name="settings_content_discovery_homescreen_description">Upravit rozvržení domovské obrazovky, viditelnost obsahu a chování plakátů.</string>
     <string name="settings_content_discovery_meta_screen_description">Nastavení pro obrazovku detailu a epizody.</string>
     <string name="settings_content_discovery_collections_description">Vytvářet vlastní seskupení katalogů se složkami na domovské obrazovce.</string>
@@ -1709,7 +1709,7 @@
     <string name="compose_auth_link_code_expired">Platnost tohoto kódu vypršela.</string>
     <string name="compose_auth_link_creating_code">Vytváření kódu…</string>
     <string name="compose_auth_link_failed">Přihlášení pomocí odkazu se nezdařilo.</string>
-    <string name="compose_auth_link_open">Otevřít nuvio.tv/link</string>
+    <string name="compose_auth_link_open">Otevřít přihlašovací stránku</string>
     <string name="compose_auth_link_open_failed">Odkaz se nepodařilo otevřít.</string>
     <string name="compose_auth_link_sign_in">Přihlásit se pomocí odkazu</string>
     <string name="compose_auth_link_signing_in">Přihlašování…</string>
@@ -1741,8 +1741,6 @@
     <string name="server_official_action">Použít oficiální server</string>
     <string name="server_switching">Přepínání…</string>
     <string name="server_error_invalid_url">Zadejte platnou HTTP nebo HTTPS URL backendu.</string>
-    <string name="server_error_official_active">api.nuvio.tv je oficiální server a už je vybraný.</string>
-    <string name="server_error_official_available">api.nuvio.tv je oficiální server. Zavřete toto okno a volbou Použít oficiální server se přepněte zpět.</string>
     <string name="server_error_connection">Nepodařilo se připojit ke koncovému bodu pro zjištění konfigurace. Zkontrolujte URL a dostupnost serveru.</string>
     <string name="server_error_http">Koncový bod pro zjištění konfigurace vrátil HTTP %1$d.</string>
     <string name="server_error_response_too_large">Konfigurační dokument je větší, než je povoleno.</string>
@@ -1875,8 +1873,8 @@
     <string name="settings_tracking_approval_redirect">Po schválení budete automaticky přesměrováni zpět.</string>
     <string name="settings_tracking_connect_first">Nejprve připojte %1$s</string>
     <string name="settings_tracking_disconnect_title">Odpojit %1$s?</string>
-    <string name="settings_tracking_disconnect_description">Tímto se připojení odebere z Nuvia. Vaše data na %1$s zůstanou zachována a nedostupné zdroje knihovny nebo průběhu se dočasně přepnou na Nuvio.</string>
-    <string name="settings_trakt_disconnect_description">Tímto odpojíte účet služby Trakt od Nuvia.</string>
+    <string name="settings_tracking_disconnect_description">Tímto se připojení odebere z Tivia. Vaše data na %1$s zůstanou zachována a nedostupné zdroje knihovny nebo průběhu se dočasně přepnou na Nuvio.</string>
+    <string name="settings_trakt_disconnect_description">Tímto odpojíte účet služby Trakt od Tivia.</string>
     <string name="settings_simkl_disconnect_description">Tímto se z profilu odebere účet Simkl a data Simkl uložená v mezipaměti.</string>
     <string name="settings_tracking_source_fallback">Služba %1$s není dostupná. Do opětovného připojení se používá %2$s.</string>
     <string name="settings_tracking_progress_refresh_failed">Zdroj byl změněn, ale nejnovější průběh sledování se nepodařilo obnovit.</string>

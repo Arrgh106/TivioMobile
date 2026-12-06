@@ -1,7 +1,8 @@
 package com.nuvio.app.core.build
 
 actual object AppFeaturePolicy {
-    actual val supportersContributorsPageEnabled: Boolean = true
+    // Tivio: the Nuvio supporters/contributors community page is hidden in every flavor.
+    actual val supportersContributorsPageEnabled: Boolean = false
     actual val accountDeletionEnabled: Boolean = false
     actual val personalMediaAddonCopyEnabled: Boolean = false
     actual val p2pEnabled: Boolean = false

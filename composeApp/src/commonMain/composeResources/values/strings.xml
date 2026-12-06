@@ -359,7 +359,7 @@
     <string name="compose_auth_link_code_expired">This code expired.</string>
     <string name="compose_auth_link_creating_code">Creating code…</string>
     <string name="compose_auth_link_failed">Link sign-in failed.</string>
-    <string name="compose_auth_link_open">Open nuvio.tv/link</string>
+    <string name="compose_auth_link_open">Open sign-in page</string>
     <string name="compose_auth_link_open_failed">Couldn't open the link.</string>
     <string name="compose_auth_link_sign_in">Sign In with Link</string>
     <string name="compose_auth_link_signing_in">Signing in…</string>
@@ -381,7 +381,7 @@
     <string name="server_menu_custom">Connect to custom server</string>
     <string name="server_menu_change_custom">Connect to another server</string>
     <string name="server_connect_title">Connect to custom server</string>
-    <string name="server_connect_subtitle">Enter the Backend URL provided by your server administrator.</string>
+    <string name="server_connect_subtitle">Enter the Backend URL of your self-hosted Tivio server.</string>
     <string name="server_connect_url_placeholder">https://backend.example.com</string>
     <string name="server_connect_action">Check server</string>
     <string name="server_connect_checking">Checking…</string>
@@ -402,14 +402,12 @@
     <string name="server_official_action">Use official server</string>
     <string name="server_switching">Switching…</string>
     <string name="server_error_invalid_url">Enter a valid HTTP or HTTPS Backend URL.</string>
-    <string name="server_error_official_active">api.nuvio.tv is the official server and is already selected.</string>
-    <string name="server_error_official_available">api.nuvio.tv is the official server. Close this dialog and choose Use official server to switch back.</string>
     <string name="server_error_connection">Could not reach the discovery endpoint. Check the URL and server availability.</string>
     <string name="server_error_http">The discovery endpoint returned HTTP %1$d.</string>
     <string name="server_error_response_too_large">The discovery document is larger than allowed.</string>
     <string name="server_error_invalid_document">The server returned an invalid discovery document.</string>
     <string name="server_error_version">This discovery document version is not supported.</string>
-    <string name="server_error_service">The discovery document is not for this app.</string>
+    <string name="server_error_service">No Tivio server found at this address.</string>
     <string name="server_error_not_self_hosted">The discovery document does not identify a self-hosted server.</string>
     <string name="server_error_missing_configuration">The discovery document is missing a valid Backend URL or publishable key.</string>
     <string name="server_error_auth">The server does not advertise a supported sign-in method.</string>

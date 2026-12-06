@@ -435,7 +435,7 @@
     <string name="compose_settings_root_check_updates_description">Stiahnuť najnovšie vydanie</string>
     <string name="compose_settings_root_check_updates_title">Skontrolovať aktualizácie</string>
     <string name="compose_settings_root_content_discovery_description">Spravovať doplnky a zdroje objavovania.</string>
-    <string name="compose_settings_root_content_discovery_description_appstore">Spravujte doplnky a vyberte, čo sa má zobrazovať v Nuviu.</string>
+    <string name="compose_settings_root_content_discovery_description_appstore">Spravujte doplnky a vyberte, čo sa má zobrazovať v Tiviu.</string>
     <string name="compose_settings_root_downloads_description">Spravovať stiahnuté filmy a epizódy.</string>
     <string name="compose_settings_root_downloads_description_appstore">Spravujte obsah uložený v tomto zariadení.</string>
     <string name="compose_settings_root_downloads_title">Stiahnuté</string>
@@ -1657,7 +1657,7 @@
     <string name="player_error_torrent">Chyba torrentu: %1$s</string>
     <!-- Current cmp-rewrite string additions -->
     <string name="action_switch">Prepnúť</string>
-    <string name="addons_appstore_add_description">Preneste svoju knižnicu do Nuvia pomocou doplnkov, ktoré používate.</string>
+    <string name="addons_appstore_add_description">Preneste svoju knižnicu do Tivia pomocou doplnkov, ktoré používate.</string>
     <string name="addons_appstore_empty_subtitle">Pridajte doplnok a začnite si vytvárať knižnicu.</string>
     <string name="addons_appstore_empty_title">Prispôsobte si Nuvio.</string>
     <string name="addons_appstore_input_placeholder">URL doplnku</string>
@@ -1667,7 +1667,7 @@
     <string name="compose_auth_terms_prefix">Registráciou súhlasím s</string>
     <string name="compose_auth_terms_link">Podmienkami</string>
     <string name="settings_appearance_app_language_device">Jazyk zariadenia</string>
-    <string name="settings_content_discovery_addons_description_appstore">Pridávajte a spravujte doplnky, ktoré používate s Nuviom.</string>
+    <string name="settings_content_discovery_addons_description_appstore">Pridávajte a spravujte doplnky, ktoré používate s Tiviom.</string>
     <string name="settings_playback_external_player_send_skip_segments">Odosielať časové značky intra a outra</string>
     <string name="settings_playback_external_player_send_skip_segments_description">Odovzdať vyriešené časové značky intra a outra externému prehrávaču na automatické preskakovanie. Funguje iba v prehrávačoch, ktoré to podporujú; ostatné prehrávače to ignorujú.</string>
     <string name="settings_playback_option_original">Pôvodný jazyk</string>
@@ -1947,7 +1947,7 @@
     <string name="compose_auth_link_code_expired">Platnosť tohto kódu vypršala.</string>
     <string name="compose_auth_link_creating_code">Vytvára sa kód…</string>
     <string name="compose_auth_link_failed">Prihlásenie pomocou prepojenia zlyhalo.</string>
-    <string name="compose_auth_link_open">Otvorte nuvio.tv/link</string>
+    <string name="compose_auth_link_open">Otvorte prihlasovaciu stránku</string>
     <string name="compose_auth_link_open_failed">Nepodarilo sa otvoriť odkaz.</string>
     <string name="compose_auth_link_sign_in">Prihlásiť sa pomocou kódového prepojenia</string>
     <string name="compose_auth_link_signing_in">Prihlasuje sa…</string>
@@ -1979,8 +1979,6 @@
     <string name="server_official_action">Použiť oficiálny server</string>
     <string name="server_switching">Prepína sa…</string>
     <string name="server_error_invalid_url">Zadajte platnú URL adresu backendu začínajúcu na HTTP alebo HTTPS.</string>
-    <string name="server_error_official_active">api.nuvio.tv je oficiálny server a už je vybraný.</string>
-    <string name="server_error_official_available">api.nuvio.tv je oficiálny server. Zatvorte toto okno a vyberte možnosť Použiť oficiálny server pre návrat.</string>
     <string name="server_error_connection">Nepodarilo sa dosiahnuť koncový bod pre zistenie servera. Skontrolujte URL adresu a dostupnosť servera.</string>
     <string name="server_error_http">Koncový bod pre zistenie servera vrátil chybový kód HTTP %1$d.</string>
     <string name="server_error_response_too_large">Dokument pre zistenie servera je väčší, než je povolené.</string>

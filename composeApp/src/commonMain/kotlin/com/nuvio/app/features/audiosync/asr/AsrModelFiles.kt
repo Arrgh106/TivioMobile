@@ -25,11 +25,11 @@ object AsrModelFiles {
 
     /**
      * Where the ORT conversion of the upstream files below is hosted, or null to use the upstream
-     * ONNX files only. Should only ever point at a Nuvio-controlled release; the files are pinned
-     * in [optimized] either way.
+     * ONNX files only. Should only ever point at a Tivio-controlled release (a byte-identical
+     * mirror of the original files); the files are pinned in [optimized] either way.
      */
     val ORT_DOWNLOAD: String? =
-        "https://github.com/NuvioMedia/speech-models/releases/download/$ORT_VERSION/"
+        "https://github.com/Arrgh106/tivio-speech-models/releases/download/$ORT_VERSION/"
 
     /** The upstream model repository, pinned to a commit so its files cannot change under us. */
     const val ONNX_DOWNLOAD =

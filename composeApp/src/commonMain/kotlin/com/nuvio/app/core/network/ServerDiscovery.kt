@@ -1,6 +1,5 @@
 package com.nuvio.app.core.network
 
-import com.nuvio.app.core.build.AppVersionConfig
 import com.nuvio.app.features.addons.httpRequestRaw
 import io.ktor.http.Url
 import kotlinx.coroutines.CancellationException
@@ -21,6 +20,8 @@ enum class ServerDiscoveryFailure {
     NotSelfHosted,
     MissingConfiguration,
     UnsupportedAuthentication,
+    /** The address answered 404 at `/.well-known/tivio`: there is no Tivio server at this address. */
+    NotTivioServer,
 }
 
 class ServerDiscoveryException(
@@ -47,8 +48,10 @@ private data class DiscoveryCapabilities(
 )
 
 internal object ServerDiscoveryPolicy {
-    private const val discoveryPath = "/.well-known/nuvio"
-    private const val canonicalOfficialBackend = "https://api.nuvio.tv"
+    /** Tivio servers only answer here; the old `/.well-known/nuvio` address is never requested. */
+    internal const val discoveryPath = "/.well-known/tivio"
+    internal const val expectedService = "tivio"
+    private const val legacyDiscoveryPath = "/.well-known/nuvio"
     private val json = Json { ignoreUnknownKeys = true }
 
     fun discoveryUrl(input: String): String {
@@ -59,7 +62,11 @@ internal object ServerDiscoveryPolicy {
         if (authorityOf(withScheme).contains('@')) {
             throw ServerDiscoveryException(ServerDiscoveryFailure.InvalidUrl)
         }
-        val basePath = parsed.encodedPath.removeSuffix(discoveryPath).trimEnd('/')
+        // A pasted old discovery address is reduced to its base, so only the Tivio path is requested.
+        val basePath = parsed.encodedPath.trimEnd('/')
+            .removeSuffix(discoveryPath)
+            .removeSuffix(legacyDiscoveryPath)
+            .trimEnd('/')
         val resolvedPath = if (basePath.isBlank()) discoveryPath else "$basePath$discoveryPath"
         return originOf(parsed) + resolvedPath
     }
@@ -72,7 +79,7 @@ internal object ServerDiscoveryPolicy {
         if (payload.version != 1) {
             throw ServerDiscoveryException(ServerDiscoveryFailure.UnsupportedVersion)
         }
-        if (!payload.service.equals("nuvio", ignoreCase = true)) {
+        if (!payload.service.trim().equals(expectedService, ignoreCase = true)) {
             throw ServerDiscoveryException(ServerDiscoveryFailure.WrongService)
         }
         if (!payload.selfHosted) {
@@ -99,9 +106,12 @@ internal object ServerDiscoveryPolicy {
         )
     }
 
-    fun isOfficial(candidateUrl: String): Boolean =
-        matchesBackend(candidateUrl, SupabaseConfig.URL) ||
-            matchesBackend(candidateUrl, canonicalOfficialBackend)
+    /**
+     * True only when this build ships a built-in server and [candidateUrl] points at it.
+     * Tivio builds have none, so e.g. a Nuvio address is just "not a Tivio server".
+     */
+    fun isOfficial(candidateUrl: String, officialBackendUrl: String = SupabaseConfig.URL): Boolean =
+        officialBackendUrl.isNotBlank() && matchesBackend(candidateUrl, officialBackendUrl)
 
     private fun matchesBackend(candidateUrl: String, backendUrl: String): Boolean {
         val candidate = runCatching { Url(candidateUrl) }.getOrNull() ?: return false
@@ -160,7 +170,7 @@ object ServerDiscoveryService {
                     url = discoveryUrl,
                     headers = mapOf(
                         "Accept" to "application/json",
-                        "User-Agent" to "Mobile/${AppVersionConfig.VERSION_NAME.ifBlank { "dev" }}",
+                        "User-Agent" to tivioUserAgent(),
                     ),
                     body = "",
                     maxResponseBodyBytes = maxDocumentBytes + 1,
@@ -170,6 +180,12 @@ object ServerDiscoveryService {
             throw error
         } catch (error: Throwable) {
             throw ServerDiscoveryException(ServerDiscoveryFailure.ConnectionFailed, cause = error)
+        }
+        if (response.status == 404) {
+            throw ServerDiscoveryException(
+                failure = ServerDiscoveryFailure.NotTivioServer,
+                statusCode = response.status,
+            )
         }
         if (response.status !in 200..299) {
             throw ServerDiscoveryException(

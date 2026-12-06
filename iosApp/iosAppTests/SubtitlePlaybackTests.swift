@@ -1,7 +1,7 @@
 import XCTest
 import UIKit
 import ComposeApp
-@testable import Nuvio
+@testable import Tivio
 
 @MainActor
 final class SubtitlePlaybackTests: XCTestCase {

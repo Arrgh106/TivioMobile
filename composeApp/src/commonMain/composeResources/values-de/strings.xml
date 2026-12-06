@@ -1276,4 +1276,21 @@
     <string name="addon_provisioning_retry_message">Das Einrichten dauert länger als üblich. Versuche es gleich noch einmal.</string>
     <string name="settings_homescreen_managed_by_tivio">Von Tivio festgelegt</string>
     <string name="settings_homescreen_managed_by_tivio_toast">Reihenfolge und Sichtbarkeit dieses Eintrags legt dein Tivio-Server fest.</string>
+    <!-- Tivio cut: library / progress source labels (stored values stay unchanged) -->
+    <string name="trakt_library_source_nuvio">Tivio-Bibliothek</string>
+    <string name="trakt_library_source_nuvio_selected">Tivio-Bibliothek ausgewählt</string>
+    <string name="trakt_library_source_trakt_selected">Trakt-Bibliothek ausgewählt</string>
+    <string name="settings_tracking_nuvio_library_description">Gespeicherte Titel in deiner Tivio-Bibliothek behalten.</string>
+    <string name="trakt_watch_progress_source_nuvio">Tivio-Sync</string>
+    <string name="trakt_watch_progress_nuvio_selected">Fortschrittsquelle auf Tivio-Sync gesetzt</string>
+    <string name="trakt_watch_progress_trakt_selected">Fortschrittsquelle auf Trakt gesetzt</string>
+    <string name="settings_tracking_nuvio_progress_description">Mit dem von Tivio-Sync gespeicherten Fortschritt weiterschauen.</string>
+    <string name="library_local_tab_title">Tivio-Bibliothek</string>
+    <!-- Tivio cut: sign-in link and server connection -->
+    <string name="compose_auth_link_open">Anmeldeseite öffnen</string>
+    <string name="server_connect_title">Mit eigenem Server verbinden</string>
+    <string name="server_connect_subtitle">Gib die Backend-URL deines selbst gehosteten Tivio-Servers ein.</string>
+    <string name="server_connect_action">Server prüfen</string>
+    <string name="server_connect_checking">Wird geprüft…</string>
+    <string name="server_error_service">Unter dieser Adresse wurde kein Tivio-Server gefunden.</string>
 </resources>

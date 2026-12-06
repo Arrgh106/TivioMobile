@@ -9,12 +9,17 @@ import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.rounded.Policy
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.build.AppVersionConfig
+import com.nuvio.app.core.network.SERVER_PRIVACY_PATH
+import com.nuvio.app.core.network.ServerConfigurationRepository
+import com.nuvio.app.core.network.legalPageUrl
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.about_licenses_attributions_subtitle
 import nuvio.composeapp.generated.resources.about_supporters_contributors_subtitle
@@ -31,8 +36,6 @@ import nuvio.composeapp.generated.resources.updates_debug_test_description
 import nuvio.composeapp.generated.resources.updates_debug_test_title
 import org.jetbrains.compose.resources.stringResource
 
-private const val PRIVACY_POLICY_URL = "https://nuvio.tv/privacy-policy"
-
 internal fun LazyListScope.aboutSettingsContent(
     isTablet: Boolean,
     onSupportersContributorsClick: () -> Unit,
@@ -43,6 +46,8 @@ internal fun LazyListScope.aboutSettingsContent(
 ) {
     item {
         val uriHandler = LocalUriHandler.current
+        val activeServer by ServerConfigurationRepository.active.collectAsStateWithLifecycle()
+        val privacyPolicyUrl = activeServer.legalPageUrl(SERVER_PRIVACY_PATH)
         SettingsSection(
             title = stringResource(Res.string.compose_settings_root_about_section),
             isTablet = isTablet,
@@ -58,14 +63,16 @@ internal fun LazyListScope.aboutSettingsContent(
                     )
                     SettingsGroupDivider(isTablet = isTablet)
                 }
-                SettingsNavigationRow(
-                    title = stringResource(Res.string.compose_settings_page_privacy_policy),
-                    description = stringResource(Res.string.compose_settings_root_privacy_policy_description),
-                    icon = Icons.Rounded.Policy,
-                    isTablet = isTablet,
-                    onClick = { uriHandler.openUri(PRIVACY_POLICY_URL) },
-                )
-                SettingsGroupDivider(isTablet = isTablet)
+                if (privacyPolicyUrl != null) {
+                    SettingsNavigationRow(
+                        title = stringResource(Res.string.compose_settings_page_privacy_policy),
+                        description = stringResource(Res.string.compose_settings_root_privacy_policy_description),
+                        icon = Icons.Rounded.Policy,
+                        isTablet = isTablet,
+                        onClick = { uriHandler.openUri(privacyPolicyUrl) },
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                }
                 SettingsNavigationRow(
                     title = stringResource(Res.string.compose_settings_page_licenses_attributions),
                     description = stringResource(Res.string.about_licenses_attributions_subtitle),

@@ -2,5 +2,5 @@
 
 TEAM_ID=
 
-PRODUCT_NAME=Nuvio
+PRODUCT_NAME=Tivio
 PRODUCT_BUNDLE_IDENTIFIER=io.github.arrgh106.tivio$(TEAM_ID)

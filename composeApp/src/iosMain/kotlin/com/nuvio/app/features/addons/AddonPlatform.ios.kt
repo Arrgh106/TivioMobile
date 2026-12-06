@@ -1,5 +1,7 @@
 package com.nuvio.app.features.addons
 
+import com.nuvio.app.core.network.tivioUserAgent
+import com.nuvio.app.core.network.withDefaultUserAgent
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.darwin.Darwin
@@ -105,6 +107,7 @@ actual suspend fun httpGetText(url: String): String =
     addonHttpClient
         .get(url) {
             accept(ContentType.Application.Json)
+            header(HttpHeaders.UserAgent, tivioUserAgent())
         }
         .let { response -> response.successTextOrThrow() }
 
@@ -113,6 +116,7 @@ actual suspend fun httpPostJson(url: String, body: String): String =
         .post(url) {
             accept(ContentType.Application.Json)
             header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            header(HttpHeaders.UserAgent, tivioUserAgent())
             setBody(body)
         }
         .let { response -> response.successTextOrThrow() }
@@ -124,7 +128,7 @@ actual suspend fun httpGetTextWithHeaders(
     addonHttpClient
         .get(url) {
             accept(ContentType.Application.Json)
-            headers.forEach { (key, value) ->
+            headers.withDefaultUserAgent().forEach { (key, value) ->
                 header(key, value)
             }
         }
@@ -139,7 +143,7 @@ actual suspend fun httpPostJsonWithHeaders(
         .post(url) {
             accept(ContentType.Application.Json)
             header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
-            headers.forEach { (key, value) ->
+            headers.withDefaultUserAgent().forEach { (key, value) ->
                 header(key, value)
             }
             setBody(body)
@@ -159,7 +163,7 @@ actual suspend fun httpRequestRaw(
         .request {
             url(url)
             this.method = HttpMethod.parse(method.uppercase())
-            headers.forEach { (key, value) ->
+            headers.withDefaultUserAgent().forEach { (key, value) ->
                 header(key, value)
             }
             if (this.method == HttpMethod.Post || this.method == HttpMethod.Put || this.method == HttpMethod.Patch) {

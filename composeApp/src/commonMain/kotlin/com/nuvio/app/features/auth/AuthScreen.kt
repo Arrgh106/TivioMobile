@@ -87,7 +87,9 @@ import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.DeviceLinkAuthRepository
 import com.nuvio.app.core.auth.DeviceLinkAuthState
 import com.nuvio.app.core.build.AppFeaturePolicy
+import com.nuvio.app.core.network.SERVER_TERMS_PATH
 import com.nuvio.app.core.network.ServerConfigurationRepository
+import com.nuvio.app.core.network.legalPageUrl
 import com.nuvio.app.features.settings.AppBrandWordmark
 import kotlin.math.abs
 import kotlin.math.cos
@@ -721,6 +723,8 @@ private fun AuthForm(
     onPasswordBoundsChange: (Rect) -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
+    val activeServer by ServerConfigurationRepository.active.collectAsStateWithLifecycle()
+    val termsUrl = activeServer.legalPageUrl(SERVER_TERMS_PATH)
     Column(
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -776,11 +780,11 @@ private fun AuthForm(
             )
         }
 
-        if (isSignUp) {
+        if (isSignUp && termsUrl != null) {
             Spacer(modifier = Modifier.height(14.dp * scale))
             AuthTermsAcknowledgement(
                 scale = scale,
-                onTermsClick = { uriHandler.openUri("https://nuvio.tv/terms") },
+                onTermsClick = { uriHandler.openUri(termsUrl) },
             )
         }
 

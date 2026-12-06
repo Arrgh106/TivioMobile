@@ -52,7 +52,6 @@ enum class DeviceLinkAuthFailure {
 object DeviceLinkAuthRepository {
     private const val maxConsecutivePollFailures = 3
     private const val maxPollAttempts = 120
-    private const val officialLinkUrl = "https://nuvio.tv/link"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val log = Logger.withTag("DeviceLinkAuthRepository")
     private val json = Json { ignoreUnknownKeys = true }
@@ -105,7 +104,7 @@ object DeviceLinkAuthRepository {
     ): DeviceLinkStartResponse {
         val params = buildJsonObject {
             put("p_device_nonce", nonce)
-            put("p_redirect_base_url", configuration.deviceLinkUrl())
+            put("p_redirect_base_url", deviceLinkRedirectBaseUrl(configuration.backendUrl))
             put("p_device_name", deviceName)
             put("p_device_type", "mobile")
         }
@@ -191,10 +190,15 @@ object DeviceLinkAuthRepository {
             throw DeviceLinkAuthException(DeviceLinkAuthFailure.Complete, error)
         }
     }
-
-    private fun ServerConfiguration.deviceLinkUrl(): String =
-        if (isCustom) "${backendUrl.trimEnd('/')}/link" else officialLinkUrl
 }
+
+/**
+ * Base URL the server builds the approval link from (`<base>?code=<user code>`).
+ * `start_device_login_session` only accepts a base containing `/link` (unlike the TV-only
+ * `start_tv_login_session`, which needs `/tv-login`), so it is always the active server's `/link`.
+ */
+internal fun deviceLinkRedirectBaseUrl(backendUrl: String): String =
+    "${backendUrl.trim().trimEnd('/')}/link"
 
 internal fun formatDeviceLinkCode(value: String): String {
     val normalized = value.uppercase().filter { it.isLetterOrDigit() }.take(6)

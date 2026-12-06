@@ -5,7 +5,8 @@ import kotlinx.serialization.json.put
 import kotlin.random.Random
 
 private const val CLIENT_ID_LENGTH = 32
-private const val CLIENT_ID_PREFIX = "nuvio-mobile-"
+/** Prefix for newly generated ids; stored ids with any prefix (e.g. `nuvio-mobile-`) stay valid. */
+internal const val CLIENT_ID_PREFIX = "tivio-mobile-"
 private const val ORIGIN_CLIENT_ID_PARAM = "p_origin_client_id"
 private const val CLIENT_ID_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789"
 
@@ -17,7 +18,7 @@ object SyncClientIdentity {
 
         val stored = SyncClientIdentityStorage.loadClientId()
             ?.trim()
-            ?.takeIf { it.isValidSyncClientId() }
+            ?.takeIf(::isValidSyncClientId)
         if (stored != null) {
             cachedClientId = stored
             return stored
@@ -29,16 +30,19 @@ object SyncClientIdentity {
         return generated
     }
 
-    private fun generateClientId(): String =
+    internal fun generateClientId(): String =
         CLIENT_ID_PREFIX + buildString(CLIENT_ID_LENGTH) {
             repeat(CLIENT_ID_LENGTH) {
                 append(CLIENT_ID_ALPHABET[Random.nextInt(CLIENT_ID_ALPHABET.length)])
             }
         }
 
-    private fun String.isValidSyncClientId(): Boolean =
-        length in 16..96 && all { it.isLetterOrDigit() || it == '-' || it == '_' }
 }
+
+/** Server rule for self-assigned installation ids: 16-96 characters of `[A-Za-z0-9_-]`. */
+internal fun isValidSyncClientId(value: String): Boolean =
+    value.length in 16..96 &&
+        value.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '-' || it == '_' }
 
 internal fun JsonObjectBuilder.putSyncOriginClientId() {
     put(ORIGIN_CLIENT_ID_PARAM, SyncClientIdentity.currentClientId())

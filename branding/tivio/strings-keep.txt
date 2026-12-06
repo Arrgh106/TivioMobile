@@ -12,4 +12,6 @@ community_membership_description
 community_membership_connected_description
 profile_background_member_note
 
-# Refers to the NuvioTV app and its profile file format
+# Note: the build step only rewrites the exact word "Nuvio". Declined forms (cs "Nuvia",
+# hu "Nuvióban"), Japanese text glued to the name ("Nuvioを") and lowercase URLs
+# (nuvio.tv) are rebranded by hand in the source XML; see BrandedStringResourcesTest.

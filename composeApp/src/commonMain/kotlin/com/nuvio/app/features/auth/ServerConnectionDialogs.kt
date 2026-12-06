@@ -63,8 +63,6 @@ import nuvio.composeapp.generated.resources.server_error_invalid_document
 import nuvio.composeapp.generated.resources.server_error_invalid_url
 import nuvio.composeapp.generated.resources.server_error_missing_configuration
 import nuvio.composeapp.generated.resources.server_error_not_self_hosted
-import nuvio.composeapp.generated.resources.server_error_official_active
-import nuvio.composeapp.generated.resources.server_error_official_available
 import nuvio.composeapp.generated.resources.server_error_response_too_large
 import nuvio.composeapp.generated.resources.server_error_restart
 import nuvio.composeapp.generated.resources.server_error_save
@@ -409,13 +407,8 @@ private fun DialogActions(
 private fun serverDiscoveryError(state: ServerConnectionUiState): String? {
     return when (state.failure) {
         ServerDiscoveryFailure.InvalidUrl -> stringResource(Res.string.server_error_invalid_url)
-        ServerDiscoveryFailure.OfficialServer -> stringResource(
-            if (state.activeServer.isCustom) {
-                Res.string.server_error_official_available
-            } else {
-                Res.string.server_error_official_active
-            },
-        )
+        // Tivio has no official server: the Nuvio API address is simply not a Tivio server.
+        ServerDiscoveryFailure.OfficialServer -> stringResource(Res.string.server_error_service)
         ServerDiscoveryFailure.ConnectionFailed -> stringResource(Res.string.server_error_connection)
         ServerDiscoveryFailure.HttpError -> stringResource(
             Res.string.server_error_http,
@@ -428,6 +421,7 @@ private fun serverDiscoveryError(state: ServerConnectionUiState): String? {
         ServerDiscoveryFailure.NotSelfHosted -> stringResource(Res.string.server_error_not_self_hosted)
         ServerDiscoveryFailure.MissingConfiguration -> stringResource(Res.string.server_error_missing_configuration)
         ServerDiscoveryFailure.UnsupportedAuthentication -> stringResource(Res.string.server_error_auth)
+        ServerDiscoveryFailure.NotTivioServer -> stringResource(Res.string.server_error_service)
         null -> null
     }
 }
