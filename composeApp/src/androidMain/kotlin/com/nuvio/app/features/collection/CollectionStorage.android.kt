@@ -7,6 +7,7 @@ import com.nuvio.app.core.storage.ProfileScopedKey
 actual object CollectionStorage {
     private const val preferencesName = "nuvio_collections"
     private const val payloadKey = "collections_payload"
+    private const val syncMetaKey = "collections_sync_meta"
 
     private var preferences: SharedPreferences? = null
 
@@ -21,6 +22,16 @@ actual object CollectionStorage {
         preferences
             ?.edit()
             ?.putString(ProfileScopedKey.of(payloadKey), payload)
+            ?.apply()
+    }
+
+    actual fun loadSyncMeta(): String? =
+        preferences?.getString(ProfileScopedKey.of(syncMetaKey), null)
+
+    actual fun saveSyncMeta(meta: String) {
+        preferences
+            ?.edit()
+            ?.putString(ProfileScopedKey.of(syncMetaKey), meta)
             ?.apply()
     }
 }

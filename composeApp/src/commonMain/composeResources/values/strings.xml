@@ -337,6 +337,8 @@
     <string name="collections_import">Import</string>
     <string name="collections_new">New Collection</string>
     <string name="collections_pinned">Pinned</string>
+    <string name="collections_managed_by_server">Managed by the server</string>
+    <string name="collections_managed_by_server_hint">This collection is managed by the server. It can be viewed but not changed, moved or deleted.</string>
     <string name="collections_tab_all">All</string>
     <string name="collections_your_collections">Your Collections</string>
     <string name="compose_about_made_with">Made with ❤️ by Tapframe and friends</string>
@@ -591,7 +593,7 @@
     <string name="settings_licenses_attributions_nuvio_body">Source code and license terms are available in the project repository.</string>
     <string name="settings_licenses_attributions_nuvio_license">Licensed under the GNU General Public License v3.0.</string>
     <string name="settings_licenses_attributions_tmdb_title">The Movie Database (TMDB)</string>
-    <string name="settings_licenses_attributions_tmdb_body">Nuvio uses the TMDB API for movie and TV metadata, artwork, trailers, cast, production details, collections, and recommendations. This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
+    <string name="settings_licenses_attributions_tmdb_body">Tivio uses the TMDB API for movie and TV metadata, artwork, trailers, cast, production details, collections, and recommendations. This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
     <string name="settings_licenses_attributions_imdb_title">IMDb Non-Commercial Datasets</string>
     <string name="settings_licenses_attributions_imdb_body">Nuvio uses IMDb Non-Commercial Datasets, including title.ratings.tsv.gz, for IMDb ratings and vote counts. Information courtesy of IMDb (https://www.imdb.com). Used with permission. IMDb data is for personal and non-commercial use under IMDb&apos;s terms.</string>
     <string name="settings_licenses_attributions_thetvdb_title">TheTVDB</string>
@@ -1546,10 +1548,14 @@
     <string name="catalog_empty_message">This catalog did not return any items.</string>
     <string name="catalog_empty_title">No titles found</string>
     <string name="catalog_load_failed_title">Couldn’t load this catalog</string>
+    <string name="catalog_rate_limited_title">Tivio is busy right now</string>
+    <string name="catalog_rate_limited_message">Too many requests are coming in at once. Try again in a moment.</string>
     <string name="details_actions_menu_label">More actions</string>
     <string name="details_check_connection">Check your Wi-Fi or mobile data connection and try again.</string>
     <string name="details_director">Director</string>
     <string name="details_failed_to_load">Failed to load</string>
+    <string name="details_no_details_title">No details available</string>
+    <string name="details_no_details_body">There is no information about this title.</string>
     <string name="details_more_like_this">More Like This</string>
     <string name="detail_more_like_this_powered_by_tmdb">Powered by TMDB</string>
     <string name="detail_more_like_this_powered_by_trakt">Powered by Trakt</string>
@@ -1654,8 +1660,6 @@
     <string name="profile_manage_profiles">Manage Profiles</string>
     <string name="profile_name_placeholder">Profile name</string>
     <string name="profile_new">New profile</string>
-    <string name="profile_primary_addons_off">Primary addons off</string>
-    <string name="profile_primary_addons_on">Primary addons on</string>
     <string name="profile_remove_pin_for">Remove PIN for %1$s</string>
     <string name="profile_remove_pin_lock">Remove PIN Lock</string>
     <string name="profile_saving">Saving...</string>
@@ -1665,8 +1669,6 @@
     <string name="profile_select_avatar">Select an avatar for this profile.</string>
     <string name="profile_set_pin_lock">Set PIN Lock</string>
     <string name="profile_unnamed">Unnamed profile</string>
-    <string name="profile_use_primary_addons">Use Primary Addons</string>
-    <string name="profile_use_primary_addons_description">Share the main profile's addon setup instead of managing a separate list.</string>
     <string name="profile_who_is_watching">Who&apos;s watching?</string>
     <string name="profile_already_active">You&apos;re already on &quot;%1$s&quot;</string>
     <string name="provider_downloaded">Downloaded</string>
@@ -1750,6 +1752,7 @@
     <string name="updates_title_available">Update available</string>
     <string name="updates_title_status">Update status</string>
     <string name="addon_already_installed">That addon is already installed.</string>
+    <string name="addons_managed_by_tivio">Add-ons are managed by Tivio for this account.</string>
     <string name="addon_invalid_url">Enter a valid addon URL</string>
     <string name="addon_load_manifest_failed">Unable to load manifest</string>
     <string name="app_brand_name">Nuvio</string>
@@ -1764,6 +1767,7 @@
     <string name="detail_logo_content_description">%1$s logo</string>
     <string name="details_comments_load_failed">Failed to load comments</string>
     <string name="details_load_failed_all_addons">Could not load details from any addon.</string>
+    <string name="details_tivio_busy">Tivio is busy right now. Try again in a moment.</string>
     <string name="details_networks">Networks</string>
     <string name="details_no_addon_meta">No addon provides meta for this content.</string>
     <string name="download_failed">Download failed</string>
@@ -1798,7 +1802,6 @@
     <string name="profile_pin_offline_verification_requires_online">This PIN can't be verified offline on this device yet. Connect once and unlock it online first.</string>
     <string name="profile_pin_set_failed">Couldn't set PIN. Try again.</string>
     <string name="profile_pin_set_requires_internet">Connect to the internet to set a PIN.</string>
-    <string name="profile_primary_addons_required">This profile uses primary addons.</string>
     <string name="stream_default_name">Stream</string>
     <string name="source_embedded">Embedded</string>
     <string name="trakt_authorization_denied">Authorization denied</string>
@@ -1873,6 +1876,7 @@
     <string name="collections_import_error_trakt_list_id">Source %1$d in folder '%2$s' is missing a Trakt list ID.</string>
     <string name="collections_import_error_invalid_json">Invalid JSON: %1$s</string>
     <string name="collections_folder_addon_not_found">Addon not found: %1$s</string>
+    <string name="collections_folder_rate_limited">Too many requests right now. Try again in a moment.</string>
     <string name="collections_folder_trakt_movie_list">Trakt Movie List</string>
     <string name="collections_folder_trakt_series_list">Trakt Series List</string>
     <string name="date_month_january">January</string>
@@ -2377,4 +2381,10 @@
     <string name="tivio_request_downloading">Downloading – %1$s</string>
     <string name="tivio_request_time_left">%1$s left</string>
     <string name="tivio_request_retrying">No connection – retrying…</string>
+    <string name="addon_provisioning_title">Setting up your library…</string>
+    <string name="addon_provisioning_message">Your Tivio sources are being prepared. This usually takes less than a minute.</string>
+    <string name="addon_provisioning_retry_title">Your library is not ready yet</string>
+    <string name="addon_provisioning_retry_message">Setting up is taking longer than usual. Try again in a moment.</string>
+    <string name="settings_homescreen_managed_by_tivio">Set by Tivio</string>
+    <string name="settings_homescreen_managed_by_tivio_toast">Your Tivio server sets the order and visibility of this entry.</string>
 </resources>

@@ -220,7 +220,6 @@ object ProfileRepository {
         avatarColorHex: String,
         avatarId: String? = null,
         avatarUrl: String? = null,
-        usesPrimaryAddons: Boolean = false,
     ) {
         val existing = _state.value.profiles
         val nextIndex = ((1..MAX_PROFILES).toSet() - existing.map { it.profileIndex }.toSet()).minOrNull() ?: return
@@ -230,7 +229,6 @@ object ProfileRepository {
                 profileIndex = profile.profileIndex,
                 name = profile.name,
                 avatarColorHex = profile.avatarColorHex,
-                usesPrimaryAddons = profile.usesPrimaryAddons,
                 usesPrimaryPlugins = profile.usesPrimaryPlugins,
                 avatarId = profile.avatarId,
                 avatarUrl = profile.avatarUrl,
@@ -241,7 +239,6 @@ object ProfileRepository {
             profileIndex = nextIndex,
             name = name,
             avatarColorHex = avatarColorHex,
-            usesPrimaryAddons = usesPrimaryAddons,
             avatarId = avatarId,
             avatarUrl = avatarUrl,
         )
@@ -257,7 +254,6 @@ object ProfileRepository {
         avatarUrl: String? = null,
         profileBackgroundId: String? = null,
         profileBackgroundUrl: String? = null,
-        usesPrimaryAddons: Boolean = false,
     ) {
         val allPayloads = _state.value.profiles.map { profile ->
             if (profile.profileIndex == profileIndex) {
@@ -265,8 +261,7 @@ object ProfileRepository {
                     profileIndex = profileIndex,
                     name = name,
                     avatarColorHex = avatarColorHex,
-                    usesPrimaryAddons = usesPrimaryAddons,
-                    avatarId = avatarId,
+                            avatarId = avatarId,
                     avatarUrl = avatarUrl,
                     profileBackgroundId = profileBackgroundId,
                     profileBackgroundUrl = profileBackgroundUrl,
@@ -276,8 +271,7 @@ object ProfileRepository {
                     profileIndex = profile.profileIndex,
                     name = profile.name,
                     avatarColorHex = profile.avatarColorHex,
-                    usesPrimaryAddons = profile.usesPrimaryAddons,
-                    usesPrimaryPlugins = profile.usesPrimaryPlugins,
+                        usesPrimaryPlugins = profile.usesPrimaryPlugins,
                     avatarId = profile.avatarId,
                     avatarUrl = profile.avatarUrl,
                     profileBackgroundId = profile.profileBackgroundId,
@@ -419,7 +413,6 @@ object ProfileRepository {
                 avatarUrl = p.avatarUrl,
                 profileBackgroundId = p.profileBackgroundId,
                 profileBackgroundUrl = p.profileBackgroundUrl,
-                usesPrimaryAddons = p.usesPrimaryAddons,
                 usesPrimaryPlugins = p.usesPrimaryPlugins,
             )
         }.sortedBy { it.profileIndex }

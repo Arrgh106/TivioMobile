@@ -1642,8 +1642,6 @@
     <string name="profile_manage_profiles">Profilok kezelése</string>
     <string name="profile_name_placeholder">Profil neve</string>
     <string name="profile_new">Új profil</string>
-    <string name="profile_primary_addons_off">Elsődleges kiegészítők kikapcsolva</string>
-    <string name="profile_primary_addons_on">Elsődleges kiegészítők bekapcsolva</string>
     <string name="profile_remove_pin_for">PIN-kód eltávolítása – %1$s</string>
     <string name="profile_remove_pin_lock">PIN-kódos zárolás eltávolítása</string>
     <string name="profile_saving">Mentés...</string>
@@ -1653,8 +1651,6 @@
     <string name="profile_select_avatar">Válassz egy profilképet ehhez a profilhoz.</string>
     <string name="profile_set_pin_lock">PIN-kódos zárolás beállítása</string>
     <string name="profile_unnamed">Névtelen profil</string>
-    <string name="profile_use_primary_addons">Elsődleges kiegészítők használata</string>
-    <string name="profile_use_primary_addons_description">A fő profil kiegészítőit használja, így nem kell külön listát kezelned.</string>
     <string name="profile_who_is_watching">Ki nézi?</string>
     <string name="profile_already_active">Már a(z) „%1$s” profilban vagy</string>
     <string name="provider_downloaded">Letöltve</string>
@@ -1786,7 +1782,6 @@
     <string name="profile_pin_offline_verification_requires_online">Ez a PIN-kód még nem ellenőrizhető offline ezen az eszközön. Előbb csatlakozz az internetre, és oldd fel online.</string>
     <string name="profile_pin_set_failed">Nem sikerült beállítani a PIN-kódot. Próbáld újra.</string>
     <string name="profile_pin_set_requires_internet">Csatlakozz az internetre a PIN-kód beállításához.</string>
-    <string name="profile_primary_addons_required">Ez a profil az elsődleges kiegészítőket használja.</string>
     <string name="stream_default_name">Stream</string>
     <string name="source_embedded">Beágyazott</string>
     <string name="trakt_authorization_denied">Engedélyezés megtagadva</string>

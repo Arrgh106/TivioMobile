@@ -8,6 +8,8 @@ data class CatalogUiState(
     val nextSkip: Int? = null,
     val consecutiveDuplicatePages: Int = 0,
     val errorMessage: String? = null,
+    /** True when [errorMessage] is the calm "Tivio is busy" text after the 429 retries ran out. */
+    val isRateLimited: Boolean = false,
 ) {
     val canLoadMore: Boolean
         get() = nextSkip != null

@@ -1629,8 +1629,6 @@
     <string name="profile_manage_profiles">Керування профілями</string>
     <string name="profile_name_placeholder">Назва профілю</string>
     <string name="profile_new">Новий профіль</string>
-    <string name="profile_primary_addons_off">Основні аддони вимкнено</string>
-    <string name="profile_primary_addons_on">Основні аддони увімкнено</string>
     <string name="profile_remove_pin_for">Видалити PIN-код для «%1$s»</string>
     <string name="profile_remove_pin_lock">Зняти блокування PIN-кодом</string>
     <string name="profile_saving">Збереження...</string>
@@ -1640,8 +1638,6 @@
     <string name="profile_select_avatar">Виберіть аватар для цього профілю.</string>
     <string name="profile_set_pin_lock">Встановити PIN-код</string>
     <string name="profile_unnamed">Профіль без назви</string>
-    <string name="profile_use_primary_addons">Використовувати основні аддони</string>
-    <string name="profile_use_primary_addons_description">Використовувати набір аддонів головного профілю замість ведення окремого списку.</string>
     <string name="profile_who_is_watching">Хто дивиться?</string>
     <string name="profile_already_active">Ви вже використовуєте профіль &quot;%1$s&quot;</string>
     <string name="provider_downloaded">Завантажено</string>
@@ -1775,7 +1771,6 @@
     <string name="profile_pin_offline_verification_requires_online">Цей PIN-код ще не можна перевірити офлайн на цьому пристрої. Підключіться до мережі та спершу розблокуйте його онлайн.</string>
     <string name="profile_pin_set_failed">Не вдалося встановити PIN-код. Спробуйте ще раз.</string>
     <string name="profile_pin_set_requires_internet">Підключіться до інтернету, щоб встановити PIN-код.</string>
-    <string name="profile_primary_addons_required">Цей профіль використовує основні аддони.</string>
     <string name="stream_default_name">Потік</string>
     <string name="source_embedded">Вбудований</string>
     <string name="trakt_authorization_denied">Авторизацію відхилено</string>

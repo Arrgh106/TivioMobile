@@ -860,6 +860,7 @@ fun HomeScreen(
     }
 
     val hasActiveAddons = addonSignals.hasActiveAddons
+    val awaitingAddonProvisioning by AddonRepository.awaitingProvisioning.collectAsStateWithLifecycle()
     val addonManifestsLoading = addonSignals.manifestsLoading
     val addonManifestErrorMessage = addonSignals.manifestErrorMessage
     val isResolvingHeroSources = addonManifestsLoading || homeUiState.isLoading
@@ -1061,6 +1062,14 @@ fun HomeScreen(
                     )
                     item(key = "home_empty", contentType = "empty") {
                         when {
+                            // A new profile gets its Tivio add-on from the server within about a
+                            // minute: show a calm "setting up" state, not "no add-ons".
+                            awaitingAddonProvisioning -> {
+                                AddonProvisioningStateCard(
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                )
+                            }
+
                             networkStatusUiState.isOfflineLike && addonManifestErrorMessage != null -> {
                                 NuvioNetworkOfflineCard(
                                     condition = networkStatusUiState.condition,
@@ -1100,8 +1109,23 @@ fun HomeScreen(
                     (!continueWatchingPreferences.isVisible || !hasContinueWatchingRows) &&
                     !hasRenderableCollectionRows -> {
                     item(key = "home_empty", contentType = "empty") {
-                        val loadFailed = !homeUiState.errorMessage.isNullOrBlank()
-                        if (networkStatusUiState.isOfflineLike && loadFailed) {
+                        val emptyReason = homeEmptyReason(
+                            errorMessage = homeUiState.errorMessage,
+                            isRateLimited = homeUiState.isRateLimited,
+                        )
+                        val loadFailed = emptyReason == HomeEmptyReason.LoadFailed
+                        if (emptyReason == HomeEmptyReason.RateLimited) {
+                            // Rows still rate-limited after every retry: calm "busy", not "no rows".
+                            HomeEmptyStateCard(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                title = stringResource(Res.string.catalog_rate_limited_title),
+                                message = stringResource(Res.string.catalog_rate_limited_message),
+                                actionLabel = stringResource(Res.string.action_retry),
+                                onActionClick = {
+                                    HomeRepository.refresh(AddonRepository.uiState.value.addons.enabledAddons(), force = true)
+                                },
+                            )
+                        } else if (networkStatusUiState.isOfflineLike && loadFailed) {
                             NuvioNetworkOfflineCard(
                                 condition = networkStatusUiState.condition,
                                 modifier = Modifier.padding(horizontal = 16.dp),
@@ -1193,6 +1217,29 @@ fun HomeScreen(
             }
         }
     }
+}
+
+/**
+ * Shown instead of "no add-ons" while a signed-in profile waits for the server to add its Tivio
+ * add-on ([AddonRepository.awaitingProvisioning]). While the automatic re-pull runs it only says
+ * "setting up"; once that has stopped it offers a retry ([AddonRepository.retryProvisioning]).
+ */
+@Composable
+internal fun AddonProvisioningStateCard(
+    modifier: Modifier = Modifier,
+) {
+    val polling by AddonRepository.provisioningPolling.collectAsStateWithLifecycle()
+    HomeEmptyStateCard(
+        modifier = modifier,
+        title = stringResource(
+            if (polling) Res.string.addon_provisioning_title else Res.string.addon_provisioning_retry_title,
+        ),
+        message = stringResource(
+            if (polling) Res.string.addon_provisioning_message else Res.string.addon_provisioning_retry_message,
+        ),
+        actionLabel = if (polling) null else stringResource(Res.string.action_retry),
+        onActionClick = if (polling) null else AddonRepository::retryProvisioning,
+    )
 }
 
 private fun LazyListScope.homeContinueWatchingSections(

@@ -68,7 +68,6 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlinx.coroutines.runBlocking
-import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 
 @Composable
@@ -88,17 +87,19 @@ fun DetailMetaInfo(
         val releaseLine = formatMetaReleaseLineForDetails(meta)
         val runtimeText = formatRuntimeForDisplay(meta.runtime)
         val ageBadge = meta.ageRating?.trim()?.takeIf { it.isNotBlank() }
-        val validImdbRating = meta.imdbRating
-            ?.takeIf { showOverallRatings && !isMdbListActive }
-            ?.toDoubleOrNull()
-            ?.takeIf { it > 0.0 }
-            ?.let(::formatOneDecimal)
+        val overallRating = selectOverallRating(
+            imdbRating = meta.imdbRating,
+            tmdbRating = meta.tmdbRatingForDisplay,
+            showOverallRatings = showOverallRatings,
+            isMdbListActive = isMdbListActive,
+            mdbListRatings = meta.externalRatings,
+        )
         val ratingMedia = remember(meta) { meta.ratingReference() }
         val ratingState by rememberRatingState(ratingMedia)
         val hasMetaRow = releaseLine != null ||
             runtimeText != null ||
             ageBadge != null ||
-            validImdbRating != null ||
+            overallRating != null ||
             ratingState.isAvailable
         if (hasMetaRow) {
             FlowRow(
@@ -125,22 +126,15 @@ fun DetailMetaInfo(
                 ageBadge?.let { badge ->
                     DetailHeroMetaBadge(text = badge)
                 }
-                if (validImdbRating != null) {
-                    val imdbTextStyle = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.sp,
+                overallRating?.let { rating ->
+                    OverallRatingLabel(
+                        rating = rating,
+                        textStyle = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.sp,
+                        ),
+                        spacing = 5.dp,
                     )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        ImdbRatingSourceLabel(storeTextStyle = imdbTextStyle)
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text(
-                            text = validImdbRating,
-                            style = imdbTextStyle,
-                            color = ImdbYellow,
-                        )
-                    }
                 }
                 if (ratingState.isAvailable) {
                     DetailRating(
@@ -273,6 +267,44 @@ internal fun ImdbRatingSourceLabel(storeTextStyle: TextStyle) {
     }
 }
 
+/**
+ * One overall rating with its source: the IMDb label/logo in IMDb yellow, or the TMDB logo in
+ * TMDB blue. A TMDB value never gets the IMDb label.
+ */
+@Composable
+internal fun OverallRatingLabel(
+    rating: OverallRating,
+    textStyle: TextStyle,
+    spacing: Dp = 5.dp,
+    maxLines: Int = Int.MAX_VALUE,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        when (rating.source) {
+            OverallRatingSource.IMDB -> ImdbRatingSourceLabel(storeTextStyle = textStyle)
+            OverallRatingSource.TMDB -> TmdbRatingSourceLabel()
+        }
+        Spacer(modifier = Modifier.width(spacing))
+        Text(
+            text = rating.text,
+            style = textStyle,
+            color = when (rating.source) {
+                OverallRatingSource.IMDB -> ImdbYellow
+                OverallRatingSource.TMDB -> TmdbBlue
+            },
+            maxLines = maxLines,
+        )
+    }
+}
+
+@Composable
+internal fun TmdbRatingSourceLabel() {
+    Image(
+        painter = painterResource(Res.drawable.rating_tmdb),
+        contentDescription = stringResource(Res.string.source_tmdb),
+        modifier = Modifier.size(16.dp),
+    )
+}
+
 @Composable
 internal fun MetaLabelValueRow(
     label: String,
@@ -338,6 +370,7 @@ private fun MetaBadgeText(
 }
 
 internal val ImdbYellow = Color(0xFFF5C518)
+internal val TmdbBlue = Color(0xFF01B4E4)
 
 private data class RatingVisuals(
     val source: String,
@@ -373,7 +406,7 @@ private val ratingVisuals = listOf(
         displayName = "TMDB",
         logo = Res.drawable.rating_tmdb,
         logoWidth = 16.dp,
-        valueColor = Color(0xFF01B4E4),
+        valueColor = TmdbBlue,
         format = ::formatWhole,
     ),
     RatingVisuals(
@@ -425,13 +458,6 @@ private val ratingVisuals = listOf(
         format = ::formatWhole,
     ),
 )
-
-internal fun formatOneDecimal(value: Double): String {
-    val rounded = (value * 10.0).roundToInt()
-    val whole = rounded / 10
-    val decimal = (rounded % 10).absoluteValue
-    return "$whole.$decimal"
-}
 
 private fun formatWhole(value: Double): String = value.roundToInt().toString()
 

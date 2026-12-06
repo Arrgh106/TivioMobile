@@ -1530,8 +1530,6 @@
     <string name="profile_manage_profiles">پروفائلز منظم کریں</string>
     <string name="profile_name_placeholder">پروفائل کا نام</string>
     <string name="profile_new">نیا پروفائل</string>
-    <string name="profile_primary_addons_off">Primary Addons بند</string>
-    <string name="profile_primary_addons_on">Primary Addons فعال</string>
     <string name="profile_remove_pin_for">%1$s کا PIN ہٹائیں</string>
     <string name="profile_remove_pin_lock">PIN Lock ہٹائیں</string>
     <string name="profile_saving">محفوظ کیا جا رہا ہے...</string>
@@ -1541,8 +1539,6 @@
     <string name="profile_select_avatar">اس پروفائل کے لیے Avatar منتخب کریں۔</string>
     <string name="profile_set_pin_lock">PIN Lock لگائیں</string>
     <string name="profile_unnamed">بے نام پروفائل</string>
-    <string name="profile_use_primary_addons">Primary Addons استعمال کریں</string>
-    <string name="profile_use_primary_addons_description">الگ فہرست منظم کرنے کے بجائے مرکزی پروفائل کا Addon setup استعمال کریں۔</string>
     <string name="profile_who_is_watching">کون دیکھ رہا ہے؟</string>
     <string name="profile_already_active">آپ پہلے ہی "%1$s" پروفائل پر ہیں</string>
     <string name="provider_downloaded">ڈاؤن لوڈ شدہ</string>
@@ -1664,7 +1660,6 @@
     <string name="profile_pin_offline_verification_requires_online">اس ڈیوائس پر ابھی اس PIN کی offline تصدیق نہیں ہو سکتی۔ پہلے ایک بار آن لائن کنیکٹ کرکے اسے unlock کریں۔</string>
     <string name="profile_pin_set_failed">PIN سیٹ نہیں کیا جا سکا۔ دوبارہ کوشش کریں۔</string>
     <string name="profile_pin_set_requires_internet">PIN سیٹ کرنے کے لیے انٹرنیٹ سے کنیکٹ کریں۔</string>
-    <string name="profile_primary_addons_required">یہ پروفائل Primary Addons استعمال کرتا ہے۔</string>
     <string name="stream_default_name">اسٹریم</string>
     <string name="source_embedded">ایمبیڈڈ</string>
     <string name="trakt_authorization_denied">اجازت مسترد کر دی گئی</string>

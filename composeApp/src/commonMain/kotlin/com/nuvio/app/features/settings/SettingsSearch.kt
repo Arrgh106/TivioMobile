@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.NuvioTokens
+import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.features.p2p.P2pSettingsRepository
 import com.nuvio.app.features.player.PlayerSettingsRepository
@@ -456,12 +457,16 @@ internal fun settingsSearchEntries(
         description = stringResource(Res.string.settings_appearance_poster_customization_description),
     )
 
+    // "Only Tivio": the add-ons page is read-only, so the hit must not promise install/remove/sort.
+    val addonsManagedByTivio by AddonRepository.isOnlyTivio.collectAsStateWithLifecycle()
     addPage(
         page = SettingsPage.Addons,
         key = "addons",
         title = addonsPage,
         description = stringResource(
-            if (personalMediaAddonCopyEnabled) {
+            if (addonsManagedByTivio) {
+                Res.string.addons_managed_by_tivio
+            } else if (personalMediaAddonCopyEnabled) {
                 Res.string.settings_content_discovery_addons_description_appstore
             } else {
                 Res.string.settings_content_discovery_addons_description

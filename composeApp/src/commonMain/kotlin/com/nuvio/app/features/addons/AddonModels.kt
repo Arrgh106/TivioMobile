@@ -59,6 +59,11 @@ data class AddonBehaviorHints(
     val configurationRequired: Boolean = false,
     val adult: Boolean = false,
     val p2p: Boolean = false,
+    /**
+     * `behaviorHints.tivio.only_tivio`: the Tivio server enforces "only the Tivio add-on" for this
+     * account. Only meaningful on the Tivio manifest; see [AddonRepository.isOnlyTivio].
+     */
+    val onlyTivio: Boolean = false,
 )
 
 data class ManagedAddon(
@@ -119,5 +124,12 @@ internal fun List<ManagedAddon>.firstEnabledManifestError(): String? =
 sealed interface AddAddonResult {
     data class Success(val manifest: AddonManifest) : AddAddonResult
     data class TrackingConsentRequired(val manifest: AddonManifest) : AddAddonResult
-    data class Error(val message: String) : AddAddonResult
+    /**
+     * The add-on was not installed. [blockedByOnlyTivio] is true when the account only allows the
+     * Tivio add-on (nothing was attempted; the UI may stay silent).
+     */
+    data class Error(
+        val message: String,
+        val blockedByOnlyTivio: Boolean = false,
+    ) : AddAddonResult
 }

@@ -59,8 +59,6 @@
     <string name="profile_manage_profiles">சுயவிவரங்களை நிர்வகிக்கவும்</string>
     <string name="profile_name_placeholder">சுயவிவரப் பெயர்</string>
     <string name="profile_new">புதிய சுயவிவரம்</string>
-    <string name="profile_primary_addons_off">முதன்மை துணைநிரல்கள் முடக்கம்</string>
-    <string name="profile_primary_addons_on">முதன்மை துணைநிரல்கள் இயக்கம்</string>
     <string name="profile_remove_pin_for">%1$s-க்கான PIN-ஐ அகற்று</string>
     <string name="profile_remove_pin_lock">PIN பூட்டை அகற்று</string>
     <string name="profile_saving">சேமிக்கிறது...</string>
@@ -70,8 +68,6 @@
     <string name="profile_select_avatar">இந்தச் சுயவிவரத்திற்கான அவதாரைத் தேர்ந்தெடுக்கவும்.</string>
     <string name="profile_set_pin_lock">PIN பூட்டை அமை</string>
     <string name="profile_unnamed">பெயரிடப்படாத சுயவிவரம்</string>
-    <string name="profile_use_primary_addons">முதன்மை துணைநிரல்களைப் பயன்படுத்து</string>
-    <string name="profile_use_primary_addons_description">தனிப் பட்டியலை நிர்வகிப்பதற்குப் பதிலாக முதன்மை சுயவிவரத்தின் துணைநிரல் அமைப்பைப் பகிரவும்.</string>
     <string name="profile_who_is_watching">யார் பார்க்கிறார்கள்?</string>
     <string name="profile_already_active">நீங்கள் ஏற்கனவே &quot;%1$s&quot;-இல் உள்ளீர்கள்</string>
     <string name="provider_downloaded">பதிவிறக்கப்பட்டது</string>

@@ -85,12 +85,14 @@ internal object AddonManifestParser {
         }
 
     private fun JsonObject.behaviorHints(): AddonBehaviorHints {
-        val hints = this["behaviorHints"]?.jsonObject ?: return AddonBehaviorHints()
+        val hints = this["behaviorHints"] as? JsonObject ?: return AddonBehaviorHints()
+        val tivio = hints["tivio"] as? JsonObject
         return AddonBehaviorHints(
             configurable = hints.boolean("configurable"),
             configurationRequired = hints.boolean("configurationRequired"),
             adult = hints.boolean("adult"),
             p2p = hints.boolean("p2p"),
+            onlyTivio = tivio?.boolean("only_tivio") == true,
         )
     }
 
@@ -112,7 +114,7 @@ internal object AddonManifestParser {
         (this[name] as? JsonArray) ?: JsonArray(emptyList())
 
     private fun JsonObject.boolean(name: String): Boolean =
-        this[name]?.jsonPrimitive?.booleanOrNull == true
+        (this[name] as? JsonPrimitive)?.booleanOrNull == true
 
     private fun JsonObject.int(name: String): Int? =
         this[name]?.jsonPrimitive?.contentOrNull?.toIntOrNull()

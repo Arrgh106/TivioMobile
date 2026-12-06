@@ -29,11 +29,23 @@ data class HomeCatalogDefinition(
         if (showCatalogType) defaultTitle else catalogName
 }
 
+/**
+ * Changes whenever Home (and other catalog consumers) must rebuild their catalog definitions.
+ *
+ * For an add-on with a loaded manifest only stable data counts (identity, manifest, catalogs), so a
+ * manifest re-fetch that returns the same manifest – or merely toggles `isRefreshing` – changes
+ * nothing. The load state (`isRefreshing`, `errorMessage`) counts only while no manifest is loaded,
+ * so "pending", "failed" and "loaded" still differ.
+ */
 fun buildAddonCatalogRefreshSignature(addons: List<ManagedAddon>): List<String> =
     addons.enabledAddons().map { addon ->
         val signature = CatalogDescriptorSignature()
         signature.addAddon(addon)
-        addon.manifest?.let { manifest ->
+        val manifest = addon.manifest
+        if (manifest == null) {
+            signature.add(addon.isRefreshing)
+            signature.add(addon.errorMessage)
+        } else {
             signature.addManifest(manifest)
             manifest.catalogs.forEach(signature::addCatalog)
         }
@@ -68,14 +80,22 @@ fun buildHomeCatalogDefinitions(addons: List<ManagedAddon>): List<HomeCatalogDef
             }
     }.distinctBy(HomeCatalogDefinition::key)
 
-private fun buildHomeCatalogDescriptorSignature(
+/**
+ * The per-row part of [HomeCatalogDefinition.cacheKey]. It holds only what decides the row's content
+ * (where it is fetched from and the catalog's definition), never transient state such as
+ * `isRefreshing`/`errorMessage` or manifest-wide fields like `version`: a manifest refresh then
+ * reloads only rows whose catalog actually changed.
+ */
+internal fun buildHomeCatalogDescriptorSignature(
     addon: ManagedAddon,
     manifest: AddonManifest,
     catalog: AddonCatalog,
 ): String {
     val signature = CatalogDescriptorSignature()
     signature.addAddon(addon)
-    signature.addManifest(manifest)
+    signature.add(manifest.id)
+    signature.add(manifest.name)
+    signature.add(manifest.transportUrl)
     signature.addCatalog(catalog)
     return signature.value()
 }
@@ -97,11 +117,10 @@ private class CatalogDescriptorSignature {
         mix(value ?: Int.MIN_VALUE)
     }
 
+    /** Stable add-on identity only; transient load state is added by callers that need it. */
     fun addAddon(addon: ManagedAddon) {
         add(addon.userSetName)
         add(addon.enabled)
-        add(addon.isRefreshing)
-        add(addon.errorMessage)
         add(addon.manifestUrl)
     }
 
@@ -123,6 +142,7 @@ private class CatalogDescriptorSignature {
         add(manifest.behaviorHints.configurationRequired)
         add(manifest.behaviorHints.adult)
         add(manifest.behaviorHints.p2p)
+        add(manifest.behaviorHints.onlyTivio)
     }
 
     fun addCatalog(catalog: AddonCatalog) {

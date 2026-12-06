@@ -117,6 +117,7 @@ internal fun MetaPreview.withHeroMeta(meta: HomeHeroMeta): MetaPreview {
     return copy(
         genres = details?.genres?.takeIf { it.isNotEmpty() } ?: genres,
         imdbRating = details?.imdbRating?.takeIf { it.isNotBlank() } ?: imdbRating,
+        tmdbRating = details?.tmdbRatingForDisplay ?: tmdbRating,
         runtime = details?.runtime?.takeIf { it.isNotBlank() } ?: runtime,
         status = details?.status?.takeIf { it.isNotBlank() } ?: status,
         ageRating = details?.ageRating?.takeIf { it.isNotBlank() } ?: ageRating,

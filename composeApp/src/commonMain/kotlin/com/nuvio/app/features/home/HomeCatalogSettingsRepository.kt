@@ -2,8 +2,10 @@ package com.nuvio.app.features.home
 
 import androidx.compose.ui.text.intl.Locale
 import com.nuvio.app.features.addons.ManagedAddon
+import com.nuvio.app.features.addons.TIVIO_ADDON_MANIFEST_ID
 import com.nuvio.app.features.collection.Collection
 import com.nuvio.app.features.collection.CollectionRepository
+import com.nuvio.app.features.collection.TIVIO_MANAGED_ID_PREFIX
 import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +29,11 @@ data class HomeCatalogSettingsItem(
     val isCollection: Boolean = false,
     val collectionId: String? = null,
     val isPinnedToTop: Boolean = false,
+    /**
+     * Set by the Tivio server (a Tivio catalog row or a `tivio-` collection): always visible, in the
+     * server's order, at the top of Home. The UI hides the visibility switch and the drag handle.
+     */
+    val isManagedByTivio: Boolean = false,
 ) {
     val displayTitle: String
         get() = customTitle.ifBlank { defaultTitle }
@@ -183,7 +190,7 @@ object HomeCatalogSettingsRepository {
             heroEnabled = heroEnabled,
             showCatalogType = showCatalogType,
             hideUnreleasedContent = hideUnreleasedContent,
-            preferences = preferences.mapValues { (_, value) ->
+            preferences = effectivePreferences().mapValues { (_, value) ->
                 HomeCatalogPreference(
                     customTitle = value.customTitle,
                     enabled = value.enabled,
@@ -192,6 +199,26 @@ object HomeCatalogSettingsRepository {
                 )
             },
         )
+    }
+
+    /**
+     * The stored preferences with the Tivio rule applied: every known key gets its position in
+     * [allOrderedKeys] as order (relative order of the user's items is unchanged), and Tivio-managed
+     * entries are always enabled. The stored values themselves are left alone (they are synced).
+     */
+    private fun effectivePreferences(): Map<String, StoredHomeCatalogPreference> {
+        val stored = preferences
+        val orderedKeys = allOrderedKeys()
+        if (orderedKeys.isEmpty()) return stored
+        val result = stored.toMutableMap()
+        orderedKeys.forEachIndexed { index, key ->
+            val current = stored[key] ?: StoredHomeCatalogPreference(key = key, order = index)
+            result[key] = current.copy(
+                order = index,
+                enabled = current.enabled || isTivioManagedHomeKey(key),
+            )
+        }
+        return result
     }
 
     fun setHeroEnabled(enabled: Boolean) {
@@ -235,6 +262,8 @@ object HomeCatalogSettingsRepository {
     }
 
     fun setEnabled(key: String, enabled: Boolean) {
+        // Only the Tivio server decides which of its rows and collections are shown.
+        if (isTivioManagedHomeKey(key)) return
         updatePreference(key) { preference ->
             preference.copy(enabled = enabled)
         }
@@ -271,10 +300,7 @@ object HomeCatalogSettingsRepository {
         ensureLoaded()
         val allKeys = allOrderedKeys()
         if (allKeys.isEmpty()) return
-        if (fromIndex !in allKeys.indices || toIndex !in allKeys.indices) return
-        if (fromIndex == toIndex) return
-        val orderedKeys = allKeys.toMutableList()
-        orderedKeys.add(toIndex, orderedKeys.removeAt(fromIndex))
+        val orderedKeys = moveHomeSettingsKey(allKeys, fromIndex, toIndex)?.toMutableList() ?: return
         val updatedPreferences = preferences.toMutableMap()
         orderedKeys.forEachIndexed { index, itemKey ->
             val current = updatedPreferences[itemKey] ?: return@forEachIndexed
@@ -368,35 +394,41 @@ object HomeCatalogSettingsRepository {
         val catalogItems = definitions
             .map { definition ->
                 val preference = preferences[definition.key]
+                val managed = isTivioManagedHomeKey(definition.key)
                 HomeCatalogSettingsItem(
                     key = definition.key,
                     defaultTitle = definition.defaultTitle,
                     addonName = definition.addonName,
                     customTitle = preference?.customTitle.orEmpty(),
-                    enabled = preference?.enabled ?: true,
+                    enabled = managed || (preference?.enabled ?: true),
                     heroSourceEnabled = preference?.heroSourceEnabled ?: true,
                     order = preference?.order ?: 0,
+                    isManagedByTivio = managed,
                 )
             }
 
         val collectionItems = collectionDefinitions.map { colDef ->
             val preference = preferences[colDef.key]
+            val managed = isTivioManagedHomeKey(colDef.key)
             HomeCatalogSettingsItem(
                 key = colDef.key,
                 defaultTitle = colDef.title,
                 addonName = colDef.subtitle,
                 customTitle = preference?.customTitle.orEmpty(),
-                enabled = preference?.enabled ?: true,
+                enabled = managed || (preference?.enabled ?: true),
                 heroSourceEnabled = false,
                 order = preference?.order ?: 0,
                 isCollection = true,
                 collectionId = colDef.collectionId,
-                isPinnedToTop = colDef.isPinnedToTop,
+                isPinnedToTop = colDef.isPinnedToTop && !managed,
+                isManagedByTivio = managed,
             )
         }
 
+        val positions = allOrderedKeys().withIndex().associate { (index, key) -> key to index }
         val items = (catalogItems + collectionItems)
-            .sortedBy { it.order }
+            .sortedBy { item -> positions[item.key] ?: Int.MAX_VALUE }
+            .map { item -> item.copy(order = positions[item.key] ?: item.order) }
 
         _uiState.value = HomeCatalogSettingsUiState(
             heroEnabled = heroEnabled,
@@ -456,10 +488,9 @@ object HomeCatalogSettingsRepository {
         if (currentIndex == -1) return
 
         val targetIndex = currentIndex + direction
-        if (targetIndex !in orderedKeys.indices) return
-
-        val movingKey = orderedKeys.removeAt(currentIndex)
-        orderedKeys.add(targetIndex, movingKey)
+        val movedKeys = moveHomeSettingsKey(orderedKeys, currentIndex, targetIndex) ?: return
+        orderedKeys.clear()
+        orderedKeys.addAll(movedKeys)
 
         val updatedPreferences = preferences.toMutableMap()
         orderedKeys.forEachIndexed { index, itemKey ->
@@ -546,10 +577,12 @@ object HomeCatalogSettingsRepository {
     }
 
     private fun allOrderedKeys(): List<String> {
-        val catalogKeys = definitions.map { it.key }
-        val collectionKeys = collectionDefinitions.map { it.key }
-        return (catalogKeys + collectionKeys)
-            .sortedBy { key -> preferences[key]?.order ?: Int.MAX_VALUE }
+        val stored = preferences
+        return orderHomeSettingsKeys(
+            catalogKeys = definitions.map { it.key },
+            collectionKeys = collectionDefinitions.map { it.key },
+            storedOrder = stored.mapValues { (_, value) -> value.order },
+        )
     }
 
     private fun enforcePinnedCollectionsAtTop() {
@@ -558,7 +591,7 @@ object HomeCatalogSettingsRepository {
 
         val pinnedCollectionKeys = collectionDefinitions
             .asSequence()
-            .filter { it.isPinnedToTop }
+            .filter { it.isPinnedToTop && !isTivioManagedHomeKey(it.key) }
             .map { it.key }
             .toSet()
         if (pinnedCollectionKeys.isEmpty()) return
@@ -614,6 +647,64 @@ object HomeCatalogSettingsRepository {
 
     private fun String.requiresExplicitSyncKey(): Boolean =
         !startsWith("collection_") && count { it == ':' } > 2
+}
+
+/**
+ * Whether a Home settings key belongs to the Tivio server: a catalog row of the Tivio add-on
+ * (`org.tivio.sources:<type>:<catalog id>`) or a Tivio collection (`collection_tivio-…`). Only the
+ * server controls these: they are always visible and keep the server's order, whatever the user's
+ * stored Home order/visibility says.
+ */
+internal fun isTivioManagedHomeKey(key: String): Boolean =
+    key.startsWith("$TIVIO_ADDON_MANIFEST_ID:") ||
+        key.startsWith("$HOME_COLLECTION_KEY_PREFIX$TIVIO_MANAGED_ID_PREFIX")
+
+private const val HOME_COLLECTION_KEY_PREFIX = "collection_"
+
+/**
+ * The Home order of all entries.
+ *
+ * 1. Tivio collections ([isTivioManagedHomeKey]) as a block, in [collectionKeys] order (the server's).
+ * 2. Tivio catalog rows as a block, in [catalogKeys] order (the manifest's).
+ * 3. Everything else (the user's collections, rows of other add-ons) by [storedOrder], ties and
+ *    missing values broken by their position in `catalogKeys + collectionKeys` – today's behaviour.
+ */
+internal fun orderHomeSettingsKeys(
+    catalogKeys: List<String>,
+    collectionKeys: List<String>,
+    storedOrder: Map<String, Int>,
+): List<String> {
+    val managedCollections = collectionKeys.filter(::isTivioManagedHomeKey)
+    val managedCatalogs = catalogKeys.filter(::isTivioManagedHomeKey)
+    val others = (catalogKeys + collectionKeys)
+        .withIndex()
+        .filterNot { (_, key) -> isTivioManagedHomeKey(key) }
+        .sortedWith(
+            compareBy<IndexedValue<String>>(
+                { (_, key) -> storedOrder[key] ?: Int.MAX_VALUE },
+                { (index, _) -> index },
+            ),
+        )
+        .map { it.value }
+    return (managedCollections + managedCatalogs + others).distinct()
+}
+
+/**
+ * Moves the entry at [fromIndex] of [orderedKeys] (as returned by [orderHomeSettingsKeys]) to
+ * [toIndex]. Returns null when nothing may move: Tivio-managed entries are fixed, and a user entry
+ * cannot be moved into the Tivio block at the top.
+ */
+internal fun moveHomeSettingsKey(
+    orderedKeys: List<String>,
+    fromIndex: Int,
+    toIndex: Int,
+): List<String>? {
+    if (fromIndex !in orderedKeys.indices || toIndex !in orderedKeys.indices) return null
+    if (fromIndex == toIndex) return null
+    if (isTivioManagedHomeKey(orderedKeys[fromIndex]) || isTivioManagedHomeKey(orderedKeys[toIndex])) return null
+    val result = orderedKeys.toMutableList()
+    result.add(toIndex, result.removeAt(fromIndex))
+    return result
 }
 
 internal data class CollectionCatalogDefinition(

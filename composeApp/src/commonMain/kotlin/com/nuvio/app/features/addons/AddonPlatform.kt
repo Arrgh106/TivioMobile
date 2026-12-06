@@ -20,6 +20,10 @@ data class RawHttpResponse(
 /** Default safety limit for generic HTTP responses. */
 internal const val DefaultRawHttpResponseMaxBytes = 1024 * 1024
 
+/**
+ * The text-returning HTTP functions below throw [AddonHttpException] (status + parsed `Retry-After`,
+ * message without the URL) for a non-2xx answer, and [IllegalStateException] for an empty body.
+ */
 expect suspend fun httpGetText(url: String): String
 
 expect suspend fun httpPostJson(url: String, body: String): String

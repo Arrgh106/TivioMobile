@@ -1598,8 +1598,6 @@
     <string name="profile_manage_profiles">管理个人资料</string>
     <string name="profile_name_placeholder">个人资料名称</string>
     <string name="profile_new">新的个人资料</string>
-    <string name="profile_primary_addons_off">主配置扩展已关闭</string>
-    <string name="profile_primary_addons_on">主配置扩展已开启</string>
     <string name="profile_remove_pin_for">移除 %1$s 的 PIN 码</string>
     <string name="profile_remove_pin_lock">移除 PIN 锁</string>
     <string name="profile_saving">保存中…</string>
@@ -1609,8 +1607,6 @@
     <string name="profile_select_avatar">为该个人资料选择头像。</string>
     <string name="profile_set_pin_lock">设置 PIN 锁</string>
     <string name="profile_unnamed">未命名的个人资料</string>
-    <string name="profile_use_primary_addons">使用主要用户的扩展</string>
-    <string name="profile_use_primary_addons_description">共用主配置的扩展设置，无需单独管理一份列表。</string>
     <string name="profile_who_is_watching">谁在看？</string>
     <string name="profile_already_active">你已经在使用“%1$s”</string>
     <string name="provider_downloaded">已下载</string>
@@ -1734,7 +1730,6 @@
     <string name="profile_pin_offline_verification_requires_online">该 PIN 码暂时无法在本机离线验证。请先联网解锁一次。</string>
     <string name="profile_pin_set_failed">无法设置 PIN 码，请重试。</string>
     <string name="profile_pin_set_requires_internet">需连接网络才能设置 PIN 码。</string>
-    <string name="profile_primary_addons_required">该个人资料使用主配置的扩展。</string>
     <string name="stream_default_name">播放源</string>
     <string name="source_embedded">内嵌</string>
     <string name="trakt_authorization_denied">授权被拒绝</string>

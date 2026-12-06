@@ -1583,8 +1583,6 @@
     <string name="profile_manage_profiles">Upravljanje profilima</string>
     <string name="profile_name_placeholder">Naziv profila</string>
     <string name="profile_new">Novi profil</string>
-    <string name="profile_primary_addons_off">Primarni dodaci isključeni</string>
-    <string name="profile_primary_addons_on">Primarni dodaci uključeni</string>
     <string name="profile_remove_pin_for">Ukloni PIN za profil %1$s</string>
     <string name="profile_remove_pin_lock">Ukloni zaključavanje PIN-om</string>
     <string name="profile_saving">Spremanje...</string>
@@ -1594,8 +1592,6 @@
     <string name="profile_select_avatar">Odaberite avatar za ovaj profil.</string>
     <string name="profile_set_pin_lock">Postavi zaključavanje PIN-om</string>
     <string name="profile_unnamed">Neimenovani profil</string>
-    <string name="profile_use_primary_addons">Koristi primarne dodatke</string>
-    <string name="profile_use_primary_addons_description">Dijelite postavke dodataka glavnog profila umjesto upravljanja zasebnim popisom.</string>
     <string name="profile_who_is_watching">Tko gleda?</string>
     <string name="profile_already_active">Već ste na profilu „%1$s”</string>
     <string name="provider_downloaded">Preuzeto</string>
@@ -1726,7 +1722,6 @@
     <string name="profile_pin_offline_verification_requires_online">Ovaj se PIN još ne može provjeriti izvan mreže na ovom uređaju. Povežite se s internetom i prvo ga otključajte na mreži.</string>
     <string name="profile_pin_set_failed">Postavljanje PIN-a nije uspjelo. Pokušajte ponovno.</string>
     <string name="profile_pin_set_requires_internet">Povežite se s internetom za postavljanje PIN-a.</string>
-    <string name="profile_primary_addons_required">Ovaj profil koristi primarne dodatke.</string>
     <string name="stream_default_name">Stream</string>
     <string name="source_embedded">Ugrađeno</string>
     <string name="trakt_authorization_denied">Autorizacija je odbijena</string>

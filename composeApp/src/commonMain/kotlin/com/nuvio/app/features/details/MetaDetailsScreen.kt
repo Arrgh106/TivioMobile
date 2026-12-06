@@ -72,6 +72,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -489,6 +490,31 @@ fun MetaDetailsScreen(
                 NuvioLoadingIndicator(
                     modifier = Modifier.align(Alignment.Center),
                 )
+            }
+
+            displayedMeta == null && uiState.noDetails -> {
+                // Nothing failed: the title simply has no details (Tivio 404, no other source).
+                // A calm note with the back button below; no error styling and no retry.
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.details_no_details_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        text = stringResource(Res.string.details_no_details_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
 
             displayedMeta == null && uiState.errorMessage != null -> {
@@ -1970,6 +1996,7 @@ private fun MetaDetails.toMetaPreview(): MetaPreview =
         description = description,
         releaseInfo = releaseInfo,
         imdbRating = imdbRating,
+        tmdbRating = tmdbRatingForDisplay,
         genres = genres,
     )
 

@@ -1,6 +1,8 @@
 package com.nuvio.app.features.collection
 
 import co.touchlab.kermit.Logger
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.addons.ManagedAddon
 import com.nuvio.app.features.addons.enabledAddons
@@ -15,8 +17,6 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.decodeFromJsonElement
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.collections_import_error_collection_blank_id
 import nuvio.composeapp.generated.resources.collections_import_error_collection_blank_title
@@ -43,23 +43,45 @@ object CollectionRepository {
     val collections: StateFlow<List<Collection>> = _collections.asStateFlow()
     private val _localChangeEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     internal val localChangeEvents: SharedFlow<Unit> = _localChangeEvents.asSharedFlow()
-    private var rawCollectionsJson: JsonElement = JsonArray(emptyList())
+    private val state = CollectionSyncState(json)
+
+    /**
+     * Serializes every "change state, publish, store" step: the sync coroutine (pull/push) and
+     * UI edits run on different threads. [CollectionSyncState] is thread-safe on its own; this
+     * lock also keeps the stored payload/meta in the order the changes happened.
+     */
+    private val lock = SynchronizedObject()
 
     private var hasLoaded = false
 
+    /** Last sync meta written to storage, to skip identical rewrites. */
+    private var lastStoredMeta: String? = null
+
     fun initialize() {
+        synchronized(lock) { initializeLocked() }
+    }
+
+    private fun initializeLocked() {
         if (hasLoaded) return
         hasLoaded = true
+        lastStoredMeta = null
         val payload = CollectionStorage.loadPayload()
         if (payload.isNullOrBlank()) return
 
         runCatching {
             val parsed = json.parseToJsonElement(payload)
-            rawCollectionsJson = parsed
-            val decoded = json.decodeFromJsonElement<List<Collection>>(parsed)
-            val normalized = normalizeCollections(decoded, source = "local storage")
-            _collections.value = CollectionMobileSettingsRepository.applyToCollections(normalized)
-            if (normalized.size != decoded.size) {
+            val storedMeta = runCatching { CollectionStorage.loadSyncMeta() }.getOrNull()
+            val meta = CollectionSyncMeta.decode(json, storedMeta)
+            lastStoredMeta = storedMeta.takeIf { meta != null }
+            val droppedDuplicates = state.load(parsed, meta)
+            if (droppedDuplicates) {
+                log.w { "Dropped duplicate collection IDs from local storage" }
+            }
+            if (meta?.unpushed == true) {
+                log.i { "Restored unpushed collection changes from storage" }
+            }
+            publish()
+            if (droppedDuplicates) {
                 persist(sync = false)
             }
         }.onFailure { e ->
@@ -68,71 +90,91 @@ object CollectionRepository {
     }
 
     fun onProfileChanged() {
-        hasLoaded = false
-        _collections.value = emptyList()
-        rawCollectionsJson = JsonArray(emptyList())
+        synchronized(lock) {
+            hasLoaded = false
+            lastStoredMeta = null
+            state.reset()
+            _collections.value = emptyList()
+        }
     }
 
     fun clearLocalState() {
-        hasLoaded = false
-        _collections.value = emptyList()
-        rawCollectionsJson = JsonArray(emptyList())
+        synchronized(lock) {
+            hasLoaded = false
+            lastStoredMeta = null
+            state.reset()
+            _collections.value = emptyList()
+        }
     }
 
     fun getCollection(id: String): Collection? =
         _collections.value.find { it.id == id }
 
-    fun addCollection(collection: Collection) {
-        ensureLoaded()
-        val decorated = CollectionMobileSettingsRepository.applyToCollection(collection)
-        _collections.value = _collections.value.upsertCollectionById(decorated)
-        persist()
-    }
+    /** True for collections that belong to Tivio (id prefix `tivio-`): shown, never edited. */
+    fun isReadOnly(collectionId: String): Boolean = isTivioManagedId(collectionId)
 
-    fun updateCollection(collection: Collection) {
+    /** Adds or replaces a user collection. Returns false (and changes nothing) for Tivio ids. */
+    fun addCollection(collection: Collection): Boolean = synchronized(lock) {
         ensureLoaded()
-        val decorated = CollectionMobileSettingsRepository.applyToCollection(collection)
-        _collections.value = _collections.value.deduplicatedById().map {
-            if (it.id == collection.id) decorated else it
+        if (!state.add(collection)) {
+            log.w { "Rejected adding a server-managed collection" }
+            return@synchronized false
         }
+        publish()
         persist()
+        true
     }
 
-    fun removeCollection(collectionId: String) {
+    /** Updates a user collection. Returns false (and changes nothing) for Tivio ids. */
+    fun updateCollection(collection: Collection): Boolean = synchronized(lock) {
         ensureLoaded()
-        _collections.value = _collections.value.filter { it.id != collectionId }
+        if (!state.update(collection)) {
+            log.w { "Rejected editing a server-managed collection" }
+            return@synchronized false
+        }
+        publish()
         persist()
+        true
     }
 
+    /** Removes a user collection. Returns false for Tivio ids or unknown ids. */
+    fun removeCollection(collectionId: String): Boolean = synchronized(lock) {
+        ensureLoaded()
+        if (!state.remove(collectionId)) return@synchronized false
+        publish()
+        persist()
+        true
+    }
+
+    /** Replaces the user's own collections. Tivio collections are kept as they are. */
     fun setCollections(collections: List<Collection>) {
+        synchronized(lock) {
+            ensureLoaded()
+            state.replaceUserCollections(collections)
+            publish()
+            persist()
+        }
+    }
+
+    fun moveUp(index: Int): Boolean = moveByIndex(index, index - 1)
+
+    fun moveDown(index: Int): Boolean = moveByIndex(index, index + 1)
+
+    /**
+     * Moves a collection inside [collections]. Tivio collections are pinned as a block at the
+     * top: moving one of them, or moving a user collection into the block, is rejected.
+     */
+    fun moveByIndex(fromIndex: Int, toIndex: Int): Boolean = synchronized(lock) {
         ensureLoaded()
-        val normalized = normalizeCollections(collections, source = "setCollections")
-        _collections.value = CollectionMobileSettingsRepository.applyToCollections(normalized)
+        if (!state.move(fromIndex, toIndex)) return@synchronized false
+        publish()
         persist()
+        true
     }
 
-    fun moveUp(index: Int) {
-        moveByIndex(index, index - 1)
-    }
-
-    fun moveDown(index: Int) {
-        moveByIndex(index, index + 1)
-    }
-
-    fun moveByIndex(fromIndex: Int, toIndex: Int) {
+    fun exportToJson(): String = synchronized(lock) {
         ensureLoaded()
-        val list = _collections.value.toMutableList()
-        if (fromIndex == toIndex) return
-        if (fromIndex !in list.indices || toIndex !in list.indices) return
-        val item = list.removeAt(fromIndex)
-        list.add(toIndex, item)
-        _collections.value = list
-        persist()
-    }
-
-    fun exportToJson(): String {
-        ensureLoaded()
-        return mergedCollectionsJson().toString()
+        mergedCollectionsJson().toString()
     }
 
     fun importFromJson(jsonString: String): Result<List<Collection>> {
@@ -141,10 +183,16 @@ object CollectionRepository {
             if (!validation.valid) {
                 throw IllegalArgumentException(validation.error.orEmpty())
             }
-            rawCollectionsJson = json.parseToJsonElement(jsonString)
-            val imported = json.decodeFromString<List<Collection>>(jsonString).deduplicatedById()
-            _collections.value = CollectionMobileSettingsRepository.applyToCollections(imported)
-            persist()
+            val importedRaw = json.parseToJsonElement(jsonString)
+            val imported = json.decodeFromString<List<Collection>>(jsonString)
+                .deduplicatedById()
+                .filterNot { it.isTivioManaged }
+            synchronized(lock) {
+                ensureLoaded()
+                state.importUserCollections(importedRaw, imported)
+                publish()
+                persist()
+            }
             imported
         }
     }
@@ -202,37 +250,85 @@ object CollectionRepository {
         }
     }
 
-    internal fun applyFromRemote(collections: List<Collection>, rawJson: JsonElement) {
-        rawCollectionsJson = rawJson
-        val normalized = normalizeCollections(collections, source = "remote sync")
-        _collections.value = CollectionMobileSettingsRepository.applyToCollections(normalized)
-        persist(sync = false)
+    /**
+     * Applies the server's `collections_json`. Without unpushed local changes the server list is
+     * taken over as it is (no push). With unpushed local changes the server's Tivio block
+     * replaces the local one and the user's entries are merged; a push follows only if the
+     * user's entries still differ from the server.
+     */
+    internal fun applyRemoteSnapshot(remote: JsonArray): CollectionRemoteApplyResult = synchronized(lock) {
+        ensureLoaded()
+        val result = state.applyRemote(remote)
+        when (result) {
+            CollectionRemoteApplyResult.Applied,
+            CollectionRemoteApplyResult.MergedInSync -> {
+                publish()
+                persist(sync = false)
+            }
+            CollectionRemoteApplyResult.MergedNeedsPush -> {
+                publish()
+                persist(sync = false)
+                _localChangeEvents.tryEmit(Unit)
+            }
+            // The merge base may have moved even when the list did not change.
+            CollectionRemoteApplyResult.Unchanged -> persistSyncMeta()
+            CollectionRemoteApplyResult.Rejected -> Unit
+        }
+        result
+    }
+
+    internal val hasUnpushedLocalChanges: Boolean
+        get() = synchronized(lock) {
+            ensureLoaded()
+            state.hasUnpushedLocalChanges
+        }
+
+    internal fun snapshotForPush(): CollectionPushSnapshot = synchronized(lock) {
+        ensureLoaded()
+        state.snapshotForPush()
+    }
+
+    internal fun isAlreadyOnServer(snapshot: CollectionPushSnapshot): Boolean =
+        state.isAlreadyOnServer(snapshot)
+
+    internal fun onPushSucceeded(snapshot: CollectionPushSnapshot) {
+        synchronized(lock) {
+            state.onPushSucceeded(snapshot)
+            persistSyncMeta()
+        }
     }
 
     internal fun onMobileSettingsChanged() {
-        if (!hasLoaded) return
-        _collections.value = CollectionMobileSettingsRepository.applyToCollections(
-            _collections.value.deduplicatedById(),
-        )
-    }
-
-    private fun normalizeCollections(collections: List<Collection>, source: String): List<Collection> {
-        val normalized = collections.deduplicatedById()
-        if (normalized.size != collections.size) {
-            log.w {
-                "Dropped ${collections.size - normalized.size} duplicate collection IDs from $source"
-            }
+        synchronized(lock) {
+            if (hasLoaded) publish()
         }
-        return normalized
     }
 
+    /** Caller holds [lock]. */
     private fun ensureLoaded() {
-        if (!hasLoaded) initialize()
+        if (!hasLoaded) initializeLocked()
     }
 
+    private fun publish() {
+        _collections.value = CollectionMobileSettingsRepository.applyToCollections(state.collections)
+    }
+
+    /**
+     * Stores payload and sync meta. User edits ([sync] = true) already marked themselves as
+     * unpushed in [state]; the "unpushed" meta is written before the payload, so a crash in
+     * between can at worst leave an extra (harmless) merge, never a lost edit. Caller holds
+     * [lock].
+     */
     private fun persist(sync: Boolean = true) {
         runCatching {
-            CollectionStorage.savePayload(mergedCollectionsJson().toString())
+            val payload = state.export().toString()
+            if (state.hasUnpushedLocalChanges) {
+                persistSyncMeta()
+                CollectionStorage.savePayload(payload)
+            } else {
+                CollectionStorage.savePayload(payload)
+                persistSyncMeta()
+            }
             if (sync) {
                 _localChangeEvents.tryEmit(Unit)
             }
@@ -241,10 +337,20 @@ object CollectionRepository {
         }
     }
 
-    private fun mergedCollectionsJson(): JsonArray =
-        CollectionJsonPreserver.merge(json, rawCollectionsJson, _collections.value).also {
-            rawCollectionsJson = it
+    /** Caller holds [lock]. */
+    private fun persistSyncMeta() {
+        if (!hasLoaded) return
+        runCatching {
+            val encoded = state.syncMeta().encode()
+            if (encoded == lastStoredMeta) return@runCatching
+            CollectionStorage.saveSyncMeta(encoded)
+            lastStoredMeta = encoded
+        }.onFailure { e ->
+            log.e(e) { "Failed to persist collection sync state" }
         }
+    }
+
+    private fun mergedCollectionsJson(): JsonArray = state.export()
 }
 
 internal fun List<Collection>.deduplicatedById(): List<Collection> {

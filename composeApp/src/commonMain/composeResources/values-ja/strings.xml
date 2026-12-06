@@ -1610,8 +1610,6 @@
     <string name="profile_manage_profiles">プロフィールを管理</string>
     <string name="profile_name_placeholder">プロフィール名</string>
     <string name="profile_new">新しいプロフィール</string>
-    <string name="profile_primary_addons_off">プライマリアドオンオフ</string>
-    <string name="profile_primary_addons_on">プライマリアドオンオン</string>
     <string name="profile_remove_pin_for">%1$s のPINロックを解除</string>
     <string name="profile_remove_pin_lock">PINロックを解除</string>
     <string name="profile_saving">保存中...</string>
@@ -1621,8 +1619,6 @@
     <string name="profile_select_avatar">このプロフィールのアバターを選択してください。</string>
     <string name="profile_set_pin_lock">PINロックを設定</string>
     <string name="profile_unnamed">名前のないプロフィール</string>
-    <string name="profile_use_primary_addons">プライマリアドオンを使用</string>
-    <string name="profile_use_primary_addons_description">個別のリストを管理する代わりに、メインプロフィールのアドオン設定を共有します。</string>
     <string name="profile_who_is_watching">誰が視聴しますか？</string>
     <string name="profile_already_active">すでに「%1$s」を使用中です</string>
     <string name="provider_downloaded">ダウンロード済み</string>
@@ -1753,7 +1749,6 @@
     <string name="profile_pin_offline_verification_requires_online">このPINはこのデバイスでオフライン確認できません。オンラインで一度解除してください。</string>
     <string name="profile_pin_set_failed">PINを設定できませんでした。再試行してください。</string>
     <string name="profile_pin_set_requires_internet">PINを設定するにはインターネットに接続してください。</string>
-    <string name="profile_primary_addons_required">このプロフィールはプライマリアドオンを使用しています。</string>
     <string name="stream_default_name">ストリーム</string>
     <string name="source_embedded">埋め込み</string>
     <string name="trakt_authorization_denied">認証が拒否されました</string>

@@ -88,6 +88,8 @@ internal fun AddonsSettingsPageContent(
     }
 
     val uiState by AddonRepository.uiState.collectAsStateWithLifecycle()
+    // "Only Tivio": the server manages the add-on list, so the page turns into read-only info.
+    val onlyTivio by AddonRepository.isOnlyTivio.collectAsStateWithLifecycle()
     val pendingTrackingConsent by AddonRepository.pendingTrackingConsent.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
     val coroutineScope = rememberCoroutineScope()
@@ -107,44 +109,48 @@ internal fun AddonsSettingsPageContent(
         SectionHeader(stringResource(Res.string.addons_section_overview))
         OverviewCard(overview = overview)
 
-        SectionHeader(stringResource(Res.string.addons_section_add_addon))
-        AddAddonCard(
-            addonUrl = addonUrl,
-            formMessage = formMessage,
-            usePersonalMediaCopy = usePersonalMediaCopy,
-            onAddonUrlChange = {
-                addonUrl = it
-                formMessage = null
-            },
-            onAddClick = {
-                val requestedUrl = addonUrl.trim()
-                if (requestedUrl.isBlank()) {
-                    formMessage = enterAddonUrlMessage
-                    return@AddAddonCard
-                }
+        if (onlyTivio) {
+            ManagedByTivioCard()
+        } else {
+            SectionHeader(stringResource(Res.string.addons_section_add_addon))
+            AddAddonCard(
+                addonUrl = addonUrl,
+                formMessage = formMessage,
+                usePersonalMediaCopy = usePersonalMediaCopy,
+                onAddonUrlChange = {
+                    addonUrl = it
+                    formMessage = null
+                },
+                onAddClick = {
+                    val requestedUrl = addonUrl.trim()
+                    if (requestedUrl.isBlank()) {
+                        formMessage = enterAddonUrlMessage
+                        return@AddAddonCard
+                    }
 
-                formMessage = null
-                installModalState = AddonInstallModalState.Checking
-                coroutineScope.launch {
-                    val result = AddonRepository.addAddon(requestedUrl)
-                    installModalState = when (result) {
-                        is AddAddonResult.Success -> {
-                            addonUrl = ""
-                            AddonInstallModalState.Success(result.manifest.name)
-                        }
+                    formMessage = null
+                    installModalState = AddonInstallModalState.Checking
+                    coroutineScope.launch {
+                        val result = AddonRepository.addAddon(requestedUrl)
+                        installModalState = when (result) {
+                            is AddAddonResult.Success -> {
+                                addonUrl = ""
+                                AddonInstallModalState.Success(result.manifest.name)
+                            }
 
-                        is AddAddonResult.TrackingConsentRequired -> {
-                            AddonRepository.requestTrackingConsent(result.manifest)
-                            null
-                        }
+                            is AddAddonResult.TrackingConsentRequired -> {
+                                AddonRepository.requestTrackingConsent(result.manifest)
+                                null
+                            }
 
-                        is AddAddonResult.Error -> {
-                            AddonInstallModalState.Error(result.message)
+                            is AddAddonResult.Error -> {
+                                AddonInstallModalState.Error(result.message)
+                            }
                         }
                     }
-                }
-            },
-        )
+                },
+            )
+        }
 
         SectionHeader(stringResource(Res.string.addons_section_installed))
         if (uiState.addons.isEmpty()) {
@@ -152,7 +158,24 @@ internal fun AddonsSettingsPageContent(
         }
         val rowCount = uiState.addons.size
         uiState.addons.forEachIndexed { row, addon ->
-            run {
+            if (onlyTivio) {
+                // Read-only: no enable switch, reorder, configure or delete. A manifest refresh changes
+                // nothing on the server, so it stays available.
+                InstalledAddonCard(
+                    addon = addon,
+                    onMoveUpClick = null,
+                    onMoveDownClick = null,
+                    onRefreshClick = {
+                        AddonRepository.refreshAddon(
+                            manifestUrl = addon.manifestUrl,
+                            forceRefresh = true,
+                        )
+                    },
+                    onEnabledChange = null,
+                    onConfigureClick = null,
+                    onDeleteClick = null,
+                )
+            } else {
                 val manifest = addon.manifest
                 val behaviorHints = manifest?.behaviorHints
                 val showConfigureAction = behaviorHints?.configurable == true || behaviorHints?.configurationRequired == true
@@ -194,7 +217,10 @@ internal fun AddonsSettingsPageContent(
     }
 
     val pendingDeletionUrl = addonPendingDeletionUrl
-    if (pendingDeletionUrl != null) {
+    if (pendingDeletionUrl != null && onlyTivio) {
+        // The list became managed while the dialog was open: drop the pending removal.
+        LaunchedEffect(pendingDeletionUrl) { addonPendingDeletionUrl = null }
+    } else if (pendingDeletionUrl != null) {
         NuvioStatusModal(
             title = stringResource(Res.string.addons_delete_confirm_title),
             message = stringResource(Res.string.action_delete_confirm_message),
@@ -211,7 +237,7 @@ internal fun AddonsSettingsPageContent(
     }
 
     val trackingConsentManifest = pendingTrackingConsent
-    if (trackingConsentManifest != null) {
+    if (trackingConsentManifest != null && !onlyTivio) {
         TrackingAddonConsentDialog(
             manifest = trackingConsentManifest,
             onInstall = {
@@ -407,6 +433,17 @@ private sealed interface AddonInstallModalState {
 }
 
 @Composable
+private fun ManagedByTivioCard() {
+    NuvioSurfaceCard {
+        Text(
+            text = stringResource(Res.string.addons_managed_by_tivio),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
 private fun EmptyStateCard(
     usePersonalMediaCopy: Boolean,
 ) {
@@ -443,9 +480,9 @@ private fun InstalledAddonCard(
     onMoveUpClick: (() -> Unit)?,
     onMoveDownClick: (() -> Unit)?,
     onRefreshClick: () -> Unit,
-    onEnabledChange: (Boolean) -> Unit,
+    onEnabledChange: ((Boolean) -> Unit)?,
     onConfigureClick: (() -> Unit)?,
-    onDeleteClick: () -> Unit,
+    onDeleteClick: (() -> Unit)?,
 ) {
     val manifest = addon.manifest
 
@@ -477,17 +514,19 @@ private fun InstalledAddonCard(
                     )
                 }
             }
-            Spacer(modifier = Modifier.width(12.dp))
-            Switch(
-                checked = addon.enabled,
-                onCheckedChange = onEnabledChange,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                    checkedTrackColor = MaterialTheme.colorScheme.primary,
-                    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    uncheckedTrackColor = MaterialTheme.colorScheme.outlineVariant,
-                ),
-            )
+            onEnabledChange?.let { onEnabled ->
+                Spacer(modifier = Modifier.width(12.dp))
+                Switch(
+                    checked = addon.enabled,
+                    onCheckedChange = onEnabled,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                        checkedTrackColor = MaterialTheme.colorScheme.primary,
+                        uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        uncheckedTrackColor = MaterialTheme.colorScheme.outlineVariant,
+                    ),
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -527,12 +566,14 @@ private fun InstalledAddonCard(
                     onClick = onConfigure,
                 )
             }
-            NuvioIconActionButton(
-                icon = Icons.Rounded.Delete,
-                contentDescription = stringResource(Res.string.addons_delete),
-                tint = MaterialTheme.colorScheme.error,
-                onClick = onDeleteClick,
-            )
+            onDeleteClick?.let { onDelete ->
+                NuvioIconActionButton(
+                    icon = Icons.Rounded.Delete,
+                    contentDescription = stringResource(Res.string.addons_delete),
+                    tint = MaterialTheme.colorScheme.error,
+                    onClick = onDelete,
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(12.dp))

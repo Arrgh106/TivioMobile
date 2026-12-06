@@ -1243,8 +1243,6 @@
     <string name="profile_manage_profiles">Gestionează profilurile</string>
     <string name="profile_name_placeholder">Nume profil</string>
     <string name="profile_new">Profil nou</string>
-    <string name="profile_primary_addons_off">Extensii principale oprite</string>
-    <string name="profile_primary_addons_on">Extensii principale pornite</string>
     <string name="profile_remove_pin_for">Elimină codul PIN pentru %1$s</string>
     <string name="profile_remove_pin_lock">Elimină blocarea prin PIN</string>
     <string name="profile_saving">Se salvează...</string>
@@ -1254,8 +1252,6 @@
     <string name="profile_select_avatar">Selectează un avatar pentru acest profil.</string>
     <string name="profile_set_pin_lock">Setează blocarea prin PIN</string>
     <string name="profile_unnamed">Profil fără nume</string>
-    <string name="profile_use_primary_addons">Folosește extensiile principale</string>
-    <string name="profile_use_primary_addons_description">Partajează configurația de extensii a profilului principal în loc să gestionezi o listă separată.</string>
     <string name="profile_who_is_watching">Cine vizionează?</string>
     <string name="provider_downloaded">Descărcat</string>
     <string name="resume_prompt_action">Reia</string>
@@ -1353,7 +1349,6 @@
     <string name="profile_pin_offline_verification_requires_online">Acest PIN nu poate fi verificat offline pe acest dispozitiv încă. Conectează-te și deblochează-l mai întâi online.</string>
     <string name="profile_pin_set_failed">Nu s-a putut seta codul PIN. Încearcă din nou.</string>
     <string name="profile_pin_set_requires_internet">Conectează-te la internet pentru a seta un cod PIN.</string>
-    <string name="profile_primary_addons_required">Acest profil folosește extensiile principale.</string>
     <string name="stream_default_name">Flux</string>
     <string name="source_embedded">Integrat (Embedded)</string>
     <string name="trakt_authorization_denied">Autorizare refuzată</string>

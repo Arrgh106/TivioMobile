@@ -193,6 +193,7 @@ fun CatalogScreen(
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         CatalogEmptyState(
                             errorMessage = uiState.errorMessage,
+                            isRateLimited = uiState.isRateLimited,
                             networkCondition = networkStatusUiState.condition,
                             onRetry = {
                                 NetworkStatusRepository.requestRefresh(force = true)
@@ -374,10 +375,12 @@ private fun CatalogPosterTile(
 @Composable
 private fun CatalogEmptyState(
     errorMessage: String?,
+    isRateLimited: Boolean,
     networkCondition: NetworkCondition,
     onRetry: (() -> Unit)? = null,
 ) {
     if (
+        !isRateLimited &&
         !errorMessage.isNullOrBlank() &&
         (networkCondition == NetworkCondition.NoInternet || networkCondition == NetworkCondition.ServersUnreachable)
     ) {
@@ -391,7 +394,11 @@ private fun CatalogEmptyState(
     val loadFailed = !errorMessage.isNullOrBlank()
     HomeEmptyStateCard(
         title = stringResource(
-            if (loadFailed) Res.string.catalog_load_failed_title else Res.string.catalog_empty_title,
+            when {
+                isRateLimited -> Res.string.catalog_rate_limited_title
+                loadFailed -> Res.string.catalog_load_failed_title
+                else -> Res.string.catalog_empty_title
+            },
         ),
         message = errorMessage ?: stringResource(Res.string.catalog_empty_message),
         actionLabel = if (loadFailed) stringResource(Res.string.action_retry) else null,

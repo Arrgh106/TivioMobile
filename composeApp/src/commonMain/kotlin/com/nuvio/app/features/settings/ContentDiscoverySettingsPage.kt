@@ -5,8 +5,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.build.AppFeaturePolicy
+import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.search.SearchHistoryRepository
 import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.addons_managed_by_tivio
 import nuvio.composeapp.generated.resources.compose_settings_page_addons
 import nuvio.composeapp.generated.resources.settings_content_discovery_addons_description
 import nuvio.composeapp.generated.resources.settings_content_discovery_addons_description_appstore
@@ -43,6 +45,9 @@ internal fun LazyListScope.contentDiscoveryContent(
     }
 
     item {
+        // "Only Tivio": the entry stays, but opens a read-only page; the description says so instead
+        // of promising install/remove/sort.
+        val onlyTivio by AddonRepository.isOnlyTivio.collectAsStateWithLifecycle()
         SettingsSection(
             title = stringResource(Res.string.settings_content_discovery_section_sources),
             isTablet = isTablet,
@@ -51,7 +56,9 @@ internal fun LazyListScope.contentDiscoveryContent(
                 SettingsNavigationRow(
                     title = stringResource(Res.string.compose_settings_page_addons),
                     description = stringResource(
-                        if (AppFeaturePolicy.personalMediaAddonCopyEnabled) {
+                        if (onlyTivio) {
+                            Res.string.addons_managed_by_tivio
+                        } else if (AppFeaturePolicy.personalMediaAddonCopyEnabled) {
                             Res.string.settings_content_discovery_addons_description_appstore
                         } else {
                             Res.string.settings_content_discovery_addons_description

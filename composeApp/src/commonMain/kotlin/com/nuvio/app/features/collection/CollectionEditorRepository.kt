@@ -36,6 +36,8 @@ import kotlin.uuid.Uuid
 data class CollectionEditorUiState(
     val isNew: Boolean = true,
     val collectionId: String = "",
+    /** True for Tivio collections (`tivio-` id): shown, but nothing can be changed or saved. */
+    val isReadOnly: Boolean = false,
     val title: String = "",
     val backdropImageUrl: String = "",
     val pinToTop: Boolean = false,
@@ -102,6 +104,7 @@ object CollectionEditorRepository {
                 _uiState.value = CollectionEditorUiState(
                     isNew = false,
                     collectionId = existing.id,
+                    isReadOnly = existing.isTivioManaged,
                     title = existing.title,
                     backdropImageUrl = existing.backdropImageUrl.orEmpty(),
                     pinToTop = existing.pinToTop,
@@ -155,6 +158,7 @@ object CollectionEditorRepository {
 
     @OptIn(ExperimentalUuidApi::class)
     fun addFolder(defaultTitle: String) {
+        if (_uiState.value.isReadOnly) return
         val newFolder = CollectionFolder(
             id = Uuid.random().toString(),
             title = defaultTitle,
@@ -166,6 +170,7 @@ object CollectionEditorRepository {
     }
 
     fun editFolder(folderId: String) {
+        if (_uiState.value.isReadOnly || isTivioManagedId(folderId)) return
         val folder = _uiState.value.folders.find { it.id == folderId } ?: return
         _uiState.value = _uiState.value.copy(
             editingFolder = folder,
@@ -174,6 +179,7 @@ object CollectionEditorRepository {
     }
 
     fun removeFolder(folderId: String) {
+        if (_uiState.value.isReadOnly || isTivioManagedId(folderId)) return
         _uiState.value = _uiState.value.copy(
             folders = _uiState.value.folders.filter { it.id != folderId },
         )
@@ -191,6 +197,8 @@ object CollectionEditorRepository {
         if (fromIndex == toIndex) return
         val list = _uiState.value.folders.toMutableList()
         if (fromIndex !in list.indices || toIndex !in list.indices) return
+        if (_uiState.value.isReadOnly) return
+        if (list[fromIndex].isTivioManaged || list[toIndex].isTivioManaged) return
         val item = list.removeAt(fromIndex)
         list.add(toIndex, item)
         _uiState.value = _uiState.value.copy(folders = list)
@@ -481,6 +489,7 @@ object CollectionEditorRepository {
 
     fun saveFolderEdit() {
         val folder = _uiState.value.editingFolder ?: return
+        if (_uiState.value.isReadOnly || folder.isTivioManaged) return
         val normalizedFolder = folder.withSources(folder.resolvedSources)
         val existing = _uiState.value.folders
         val updated = if (existing.any { it.id == normalizedFolder.id }) {
@@ -842,6 +851,7 @@ object CollectionEditorRepository {
     fun save(): Boolean {
         val state = _uiState.value
         if (state.title.isBlank()) return false
+        if (state.isReadOnly || isTivioManagedId(state.collectionId)) return false
 
         val collection = Collection(
             id = state.collectionId,
@@ -855,12 +865,11 @@ object CollectionEditorRepository {
 
         CollectionMobileSettingsRepository.replaceCollectionFolderGifSettings(collection.id, collection.folders)
 
-        if (state.isNew) {
+        return if (state.isNew) {
             CollectionRepository.addCollection(collection)
         } else {
             CollectionRepository.updateCollection(collection)
         }
-        return true
     }
 }
 

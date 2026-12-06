@@ -1630,8 +1630,6 @@
     <string name="profile_manage_profiles">管理個人檔案</string>
     <string name="profile_name_placeholder">個人檔案名稱</string>
     <string name="profile_new">新個人檔案</string>
-    <string name="profile_primary_addons_off">主要附加元件關閉</string>
-    <string name="profile_primary_addons_on">主要附加元件開啟</string>
     <string name="profile_remove_pin_for">移除 %1$s 的 PIN</string>
     <string name="profile_remove_pin_lock">移除 PIN 鎖定</string>
     <string name="profile_saving">儲存中...</string>
@@ -1641,8 +1639,6 @@
     <string name="profile_select_avatar">為此個人檔案選擇頭像。</string>
     <string name="profile_set_pin_lock">設定 PIN 鎖定</string>
     <string name="profile_unnamed">未命名個人檔案</string>
-    <string name="profile_use_primary_addons">使用主要附加元件</string>
-    <string name="profile_use_primary_addons_description">共用主個人檔案的附加元件設定，而不是管理個別清單。</string>
     <string name="profile_who_is_watching">誰在觀看？</string>
     <string name="profile_already_active">你已經在「%1$s」</string>
     <string name="provider_downloaded">已下載</string>
@@ -1774,7 +1770,6 @@
     <string name="profile_pin_offline_verification_requires_online">此 PIN 尚無法在此裝置上離線驗證。請連接一次並先在線上解鎖。</string>
     <string name="profile_pin_set_failed">無法設定 PIN。請再試一次。</string>
     <string name="profile_pin_set_requires_internet">請連接網際網路以設定 PIN。</string>
-    <string name="profile_primary_addons_required">此個人檔案使用主要附加元件。</string>
     <string name="stream_default_name">串流</string>
     <string name="source_embedded">內嵌</string>
     <string name="trakt_authorization_denied">授權被拒絕</string>

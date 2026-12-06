@@ -11,8 +11,13 @@ import com.nuvio.app.features.addons.hasPendingEnabledManifests
 import com.nuvio.app.features.catalog.CATALOG_PAGE_SIZE
 import com.nuvio.app.features.catalog.CatalogPage
 import com.nuvio.app.features.catalog.CatalogTarget
-import com.nuvio.app.features.catalog.buildCatalogUrl
+import com.nuvio.app.features.catalog.addonRateLimitRetryDelayMs
+import com.nuvio.app.features.catalog.catalogFailureMessage
 import com.nuvio.app.features.catalog.fetchCatalogPage
+import com.nuvio.app.features.catalog.genrePickerOptions
+import com.nuvio.app.features.catalog.isAddonRateLimited
+import com.nuvio.app.features.catalog.isTivioSearchCatalogId
+import com.nuvio.app.features.catalog.resolveCatalogGenre
 import com.nuvio.app.features.catalog.mergeCatalogItems
 import com.nuvio.app.features.catalog.nextCatalogPaginationState
 import com.nuvio.app.features.catalog.supportsPagination
@@ -28,6 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -51,6 +57,34 @@ internal fun resolveDiscoverCatalog(
         ?: sources.firstOrNull { it.key == currentCatalogKey }
         ?: sources.firstOrNull()
 
+/** The Tivio search uses at most this many characters of the query (contract "Suche"). */
+internal const val SEARCH_QUERY_MAX_LENGTH = 200
+
+/** How often a search whose catalogs all ended with a final 429 is tried again before giving up. */
+private const val SEARCH_RATE_LIMIT_MAX_ROUNDS = 3
+
+/**
+ * The empty state after a search round (no catalog returned a title).
+ * - [failedCount]: catalogs that really failed (HTTP other than 429, parse, network). One real
+ *   failure is enough for [SearchEmptyStateReason.RequestFailed]: an empty answer from the other
+ *   catalogs must not hide it behind "no results".
+ * - [rateLimitedCount]: catalogs that still answered 429 after the bounded waits
+ *   ([SearchEmptyStateReason.RateLimited], a calm "busy, try again" state, never an error).
+ * - Otherwise every catalog answered with an empty `metas` list: [SearchEmptyStateReason.NoResults].
+ */
+internal fun searchEmptyStateReason(
+    hasSections: Boolean,
+    hasPendingAddonManifests: Boolean,
+    failedCount: Int,
+    rateLimitedCount: Int,
+): SearchEmptyStateReason? = when {
+    hasSections -> null
+    hasPendingAddonManifests -> null
+    failedCount > 0 -> SearchEmptyStateReason.RequestFailed
+    rateLimitedCount > 0 -> SearchEmptyStateReason.RateLimited
+    else -> SearchEmptyStateReason.NoResults
+}
+
 private data class DiscoverRequestKey(
     val sources: List<DiscoverCatalogOption>,
     val hideUnreleasedContent: Boolean,
@@ -70,13 +104,14 @@ object SearchRepository {
     private var lastRequestKey: String? = null
     private var discoverSources: List<DiscoverCatalogOption> = emptyList()
     private var lastDiscoverRequestKey: DiscoverRequestKey? = null
+    private var discoverRateLimitRetries: Int = 0
 
     fun search(
         query: String,
         addons: List<ManagedAddon>,
         forceRefresh: Boolean = false,
     ) {
-        val normalizedQuery = query.trim()
+        val normalizedQuery = query.trim().take(SEARCH_QUERY_MAX_LENGTH).trim()
         if (normalizedQuery.isBlank()) {
             clear()
             return
@@ -135,69 +170,111 @@ object SearchRepository {
         _uiState.value = SearchUiState(isLoading = true)
 
         activeJob = scope.launch {
-            val resultChannel = Channel<IndexedSearchResult>(Channel.UNLIMITED)
-            val jobs = requests.mapIndexed { index, request ->
-                launch {
-                    runCatching { request.toSection(forceRefresh = forceRefresh) }
-                        .fold(
-                            onSuccess = { section ->
-                                resultChannel.trySend(
-                                    IndexedSearchResult(
-                                        index = index,
-                                        section = section,
-                                    ),
-                                )
-                            },
-                            onFailure = { error ->
-                                if (error is CancellationException) throw error
-                                resultChannel.trySend(
-                                    IndexedSearchResult(
-                                        index = index,
-                                        error = error,
-                                    ),
-                                )
-                            },
-                        )
-                }
-            }
-            val closeChannelJob = launch {
-                jobs.joinAll()
-                resultChannel.close()
-            }
             val results = arrayOfNulls<IndexedSearchResult>(requests.size)
-
-            try {
-                for (result in resultChannel) {
-                    results[result.index] = result
-                    val sections = results.orderedSections()
-                    if (sections.isNotEmpty()) {
-                        _uiState.value = SearchUiState(
-                            isLoading = true,
-                            sections = sections,
-                        )
-                    }
+            var pendingIndices = requests.indices.toList()
+            var round = 0
+            while (true) {
+                runSearchRound(
+                    requests = requests,
+                    indices = pendingIndices,
+                    forceRefresh = forceRefresh && round == 0,
+                    results = results,
+                )
+                // A final 429 is not a failure: wait and ask those catalogs again (bounded).
+                val rateLimited = pendingIndices.filter { index ->
+                    results[index]?.error?.isAddonRateLimited() == true
                 }
-            } finally {
-                closeChannelJob.cancel()
-                resultChannel.close()
+                if (rateLimited.isEmpty() || round + 1 >= SEARCH_RATE_LIMIT_MAX_ROUNDS) break
+                val waitMs = rateLimited.maxOf { index ->
+                    results[index]?.error?.addonRateLimitRetryDelayMs() ?: 0L
+                }
+                _uiState.value = SearchUiState(
+                    isLoading = true,
+                    sections = results.orderedSections(),
+                )
+                delay(waitMs)
+                pendingIndices = rateLimited
+                round++
             }
 
             val completedResults = results.filterNotNull()
             val sections = results.orderedSections()
-            val firstFailure = completedResults.firstNotNullOfOrNull { it.error?.message }
-            val allFailed = completedResults.isNotEmpty() && completedResults.all { it.error != null }
+            val realFailures = completedResults.filter { result ->
+                result.error != null && !result.error.isAddonRateLimited()
+            }
+            val rateLimitedCount = completedResults.count { it.error?.isAddonRateLimited() == true }
+            val firstFailure = realFailures.firstNotNullOfOrNull { it.error?.message }
+            val reason = searchEmptyStateReason(
+                hasSections = sections.isNotEmpty(),
+                hasPendingAddonManifests = hasPendingAddonManifests,
+                failedCount = realFailures.size,
+                rateLimitedCount = rateLimitedCount,
+            )
+            if (sections.isEmpty() && rateLimitedCount > 0) {
+                // Still rate-limited after several waits: a calm "busy" state with a retry; the next
+                // keystroke or a revisit also tries again.
+                lastRequestKey = null
+            }
 
             _uiState.value = SearchUiState(
                 isLoading = sections.isEmpty() && hasPendingAddonManifests,
                 sections = sections,
-                emptyStateReason = when {
-                    sections.isNotEmpty() -> null
-                    hasPendingAddonManifests -> null
-                    allFailed -> SearchEmptyStateReason.RequestFailed
-                    else -> SearchEmptyStateReason.NoResults
-                },
-                errorMessage = if (allFailed) firstFailure else null,
+                emptyStateReason = reason,
+                errorMessage = if (reason == SearchEmptyStateReason.RequestFailed) firstFailure else null,
             )
+        }
+    }
+
+    private suspend fun runSearchRound(
+        requests: List<SearchCatalogRequest>,
+        indices: List<Int>,
+        forceRefresh: Boolean,
+        results: Array<IndexedSearchResult?>,
+    ) = kotlinx.coroutines.coroutineScope {
+        val resultChannel = Channel<IndexedSearchResult>(Channel.UNLIMITED)
+        val jobs = indices.map { index ->
+            val request = requests[index]
+            launch {
+                runCatching { request.toSection(forceRefresh = forceRefresh) }
+                    .fold(
+                        onSuccess = { section ->
+                            resultChannel.trySend(
+                                IndexedSearchResult(
+                                    index = index,
+                                    section = section,
+                                ),
+                            )
+                        },
+                        onFailure = { error ->
+                            if (error is CancellationException) throw error
+                            resultChannel.trySend(
+                                IndexedSearchResult(
+                                    index = index,
+                                    error = error,
+                                ),
+                            )
+                        },
+                    )
+            }
+        }
+        val closeChannelJob = launch {
+            jobs.joinAll()
+            resultChannel.close()
+        }
+        try {
+            for (result in resultChannel) {
+                results[result.index] = result
+                val sections = results.orderedSections()
+                if (sections.isNotEmpty()) {
+                    _uiState.value = SearchUiState(
+                        isLoading = true,
+                        sections = sections,
+                    )
+                }
+            }
+        } finally {
+            closeChannelJob.cancel()
+            resultChannel.close()
         }
     }
 
@@ -213,6 +290,7 @@ object SearchRepository {
         lastRequestKey = null
         discoverSources = emptyList()
         lastDiscoverRequestKey = null
+        discoverRateLimitRetries = 0
         _uiState.value = SearchUiState()
         _discoverUiState.value = DiscoverUiState()
     }
@@ -260,6 +338,8 @@ object SearchRepository {
 
         discoverSources = sources
         lastDiscoverRequestKey = requestKey
+        // New sources or a forced refresh: the 429 retry budget starts again.
+        discoverRateLimitRetries = 0
         if (sources.isEmpty()) {
             activeDiscoverJob?.cancel()
             log.d { "Discover refresh found no compatible discover catalogs" }
@@ -312,6 +392,8 @@ object SearchRepository {
     fun selectDiscoverType(type: String) {
         val current = _discoverUiState.value
         if (current.selectedType == type) return
+        // Another type, catalog or genre gets its own 429 retry budget.
+        discoverRateLimitRetries = 0
 
         val catalogOptions = discoverSources.filter { it.type == type }
         val selectedCatalog = catalogOptions.firstOrNull() ?: run {
@@ -352,6 +434,7 @@ object SearchRepository {
         if (current.selectedCatalogKey == catalogKey) return
 
         val selectedCatalog = current.catalogOptions.firstOrNull { it.key == catalogKey } ?: return
+        discoverRateLimitRetries = 0
         _discoverUiState.value = current.copy(
             selectedCatalogKey = selectedCatalog.key,
             selectedGenre = selectedCatalog.resolveGenreSelection(null),
@@ -373,6 +456,7 @@ object SearchRepository {
         val selectedCatalog = current.selectedCatalog ?: return
         val normalizedGenre = selectedCatalog.resolveGenreSelection(genre)
         if (current.selectedGenre == normalizedGenre) return
+        discoverRateLimitRetries = 0
 
         _discoverUiState.value = current.copy(
             selectedGenre = normalizedGenre,
@@ -428,6 +512,8 @@ object SearchRepository {
                 .filter { catalog -> catalog.supportsDiscover() }
                 .map { catalog ->
                     val genreExtra = catalog.genreExtra()
+                    // A `genre` without `options` (allowed by the Tivio contract) gives no picker
+                    // and is never sent: there is nothing to choose from.
                     DiscoverCatalogOption(
                         key = "${manifest.id}:${catalog.type}:${catalog.id}",
                         addonName = addon.displayTitle,
@@ -435,14 +521,15 @@ object SearchRepository {
                         type = catalog.type,
                         catalogId = catalog.id,
                         catalogName = catalog.name,
-                        genreOptions = genreExtra?.options.orEmpty(),
+                        genreOptions = catalog.genrePickerOptions(),
                         genreRequired = genreExtra?.isRequired == true,
                         supportsPagination = catalog.supportsPagination(),
                     )
                 }
         }
 
-    private suspend fun SearchCatalogRequest.toSection(forceRefresh: Boolean): HomeCatalogSection {
+    /** The search section of one catalog, or null when it found nothing (not an error). */
+    private suspend fun SearchCatalogRequest.toSection(forceRefresh: Boolean): HomeCatalogSection? {
         val manifest = requireNotNull(addon.manifest)
         val page = fetchCatalogPage(
             manifestUrl = manifest.transportUrl,
@@ -456,9 +543,7 @@ object SearchRepository {
             it.patternForScreen(com.nuvio.app.core.poster.CustomPosterScreen.SEARCH)
         }
         val items = page.items.withCustomPosterUrls(posterPattern)
-        require(items.isNotEmpty()) {
-            getString(Res.string.search_error_no_results_for_catalog, catalogName)
-        }
+        if (items.isEmpty()) return null
 
         return HomeCatalogSection(
             key = "${manifest.id}:search:$type:$catalogId:${query.lowercase()}",
@@ -469,11 +554,12 @@ object SearchRepository {
                 manifestUrl = manifest.transportUrl,
                 contentType = type,
                 catalogId = catalogId,
-                supportsPagination = supportsPagination,
+                supportsPagination = supportsPagination && !isTivioSearchCatalogId(catalogId),
             ),
             items = items,
             availableItemCount = page.rawItemCount,
-            hasMore = supportsPagination && page.nextSkip != null,
+            // Tivio's search (best 20) is never paged.
+            hasMore = supportsPagination && !isTivioSearchCatalogId(catalogId) && page.nextSkip != null,
         )
     }
 
@@ -485,19 +571,10 @@ object SearchRepository {
         val current = _discoverUiState.value
         val selectedCatalog = current.selectedCatalog ?: return
         val requestedSkip = if (reset) 0 else current.nextSkip ?: return
-        val requestUrl = buildCatalogUrl(
-            manifestUrl = selectedCatalog.manifestUrl,
-            type = selectedCatalog.type,
-            catalogId = selectedCatalog.catalogId,
-            genre = current.selectedGenre,
-            search = null,
-            skip = requestedSkip.takeIf { it > 0 },
-        )
-
         log.d {
             "Discover request reset=$reset addon=${selectedCatalog.addonName} type=${selectedCatalog.type} " +
                 "catalogId=${selectedCatalog.catalogId} catalogKey=${selectedCatalog.key} " +
-                "genre=${current.selectedGenre ?: "<all>"} skip=$requestedSkip url=$requestUrl"
+                "genre=${current.selectedGenre ?: "<all>"} skip=$requestedSkip"
         }
 
         _discoverUiState.value = current.copy(
@@ -545,6 +622,7 @@ object SearchRepository {
                         loadedNewItems = loadedNewItems,
                         consecutiveDuplicatePages = if (reset) 0 else latest.consecutiveDuplicatePages,
                     )
+                    discoverRateLimitRetries = 0
                     log.d {
                         "Discover response catalogKey=${selectedCatalog.key} returned=${page.items.size} " +
                             "merged=${mergedItems.size} rawItemCount=${page.rawItemCount} nextSkip=${page.nextSkip} " +
@@ -573,17 +651,48 @@ object SearchRepository {
                     if (latest.selectedCatalogKey != selectedCatalog.key || latest.selectedGenre != current.selectedGenre) {
                         return@fold
                     }
+                    if (error.isAddonRateLimited() && discoverRateLimitRetries < SEARCH_RATE_LIMIT_MAX_ROUNDS) {
+                        // A final 429 is not an error: keep what is shown and ask again later.
+                        discoverRateLimitRetries++
+                        log.d { "Discover request rate-limited catalogKey=${selectedCatalog.key} skip=$requestedSkip" }
+                        _discoverUiState.value = latest.copy(
+                            isLoading = true,
+                            nextSkip = if (reset) null else requestedSkip,
+                            emptyStateReason = null,
+                            errorMessage = null,
+                        )
+                        activeDiscoverJob = scope.launch {
+                            delay(error.addonRateLimitRetryDelayMs())
+                            val now = _discoverUiState.value
+                            if (now.selectedCatalogKey != selectedCatalog.key || now.selectedGenre != current.selectedGenre) {
+                                return@launch
+                            }
+                            _discoverUiState.value = now.copy(isLoading = false)
+                            loadDiscoverFeed(reset = reset, forceRefresh = false)
+                        }
+                        return@fold
+                    }
                     log.e(error) {
                         "Discover request failed catalogKey=${selectedCatalog.key} addon=${selectedCatalog.addonName} " +
                             "type=${selectedCatalog.type} catalogId=${selectedCatalog.catalogId} " +
-                            "genre=${current.selectedGenre ?: "<all>"} skip=$requestedSkip url=$requestUrl"
+                            "genre=${current.selectedGenre ?: "<all>"} skip=$requestedSkip"
                     }
+                    // Still rate-limited after the bounded waits: a calm "busy" state, never "HTTP 429".
+                    val rateLimited = error.isAddonRateLimited()
                     _discoverUiState.value = latest.copy(
                         items = if (reset) emptyList() else latest.items,
                         isLoading = false,
                         nextSkip = null,
-                        emptyStateReason = DiscoverEmptyStateReason.RequestFailed,
-                        errorMessage = error.message ?: getString(Res.string.discover_empty_load_failed_message),
+                        emptyStateReason = if (rateLimited) {
+                            DiscoverEmptyStateReason.RateLimited
+                        } else {
+                            DiscoverEmptyStateReason.RequestFailed
+                        },
+                        errorMessage = catalogFailureMessage(
+                            error = error,
+                            rateLimitedMessage = getString(Res.string.catalog_rate_limited_message),
+                            fallbackMessage = getString(Res.string.discover_empty_load_failed_message),
+                        ),
                     )
                 },
             )
@@ -598,7 +707,7 @@ private data class IndexedSearchResult(
 )
 
 private fun Array<IndexedSearchResult?>.orderedSections(): List<HomeCatalogSection> =
-    mapNotNull { result -> result?.section }
+    mapNotNull { result -> result?.section?.takeIf { section -> section.items.isNotEmpty() } }
 
 private fun CatalogPage.withUnreleasedFilter(): CatalogPage {
     if (!HomeCatalogSettingsRepository.snapshot().hideUnreleasedContent) return this
@@ -638,12 +747,11 @@ private fun AddonCatalog.genreExtra(): AddonExtraProperty? =
     extra.firstOrNull { property -> property.name == "genre" }
 
 private fun DiscoverCatalogOption.resolveGenreSelection(requestedGenre: String?): String? =
-    when {
-        genreOptions.isEmpty() -> null
-        requestedGenre != null && genreOptions.contains(requestedGenre) -> requestedGenre
-        genreRequired -> genreOptions.firstOrNull()
-        else -> null
-    }
+    resolveCatalogGenre(
+        options = genreOptions,
+        genreRequired = genreRequired,
+        requested = requestedGenre,
+    )
 
 private fun List<MetaPreview>.previewNames(limit: Int = 5): String {
     if (isEmpty()) return "[]"

@@ -644,6 +644,8 @@ internal fun MainAppContent(
                         NetworkStatusRepository.requestForegroundRefresh()
                         DeviceSessionRegistration.registerIfAuthenticated()
                         MemberAccessRepository.refreshIfStale()
+                        // Silent, throttled manifest refresh; re-pulls an empty add-on list.
+                        AddonRepository.onAppForeground()
                         if (syncProfileId != null) {
                             SyncManager.startPeriodicNuvioSyncPull(syncProfileId)
                             SyncManager.requestForegroundPull(syncProfileId)
@@ -724,6 +726,12 @@ internal fun MainAppContent(
                     }
 
                     is AppDeepLink.AddonInstall -> {
+                        // "Only Tivio" accounts cannot install add-ons: ignore the link silently.
+                        AddonRepository.initialize()
+                        if (AddonRepository.isAddonInstallBlocked()) {
+                            AppDeepLinkRepository.markConsumed(deepLink)
+                            return@collectLatest
+                        }
                         activateTab(AppScreenTab.Settings)
                         navController.navigate(AddonsSettingsRoute(addonsSettingsTitle)) {
                             launchSingleTop = true
@@ -742,7 +750,9 @@ internal fun MainAppContent(
                             }
 
                             is AddAddonResult.Error -> {
-                                NuvioToastController.show(result.message)
+                                if (!result.blockedByOnlyTivio) {
+                                    NuvioToastController.show(result.message)
+                                }
                             }
                         }
                         AppDeepLinkRepository.markConsumed(deepLink)

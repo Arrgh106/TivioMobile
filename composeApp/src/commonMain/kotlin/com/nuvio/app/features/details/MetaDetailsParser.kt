@@ -28,8 +28,11 @@ internal object MetaDetailsParser {
         val meta = root.extractMetaObject()
             ?: error("Response did not contain a valid meta object")
         val links = meta.links()
-        val tivioSeries = meta.tivioSeries()
-        val videos = meta.videos().let { parsed ->
+        val type = meta.requiredString("type")
+        val tivio = meta.tivioHints()
+        val parsedVideos = meta.videos()
+        val tivioSeries = tivio?.seriesInfo(type, parsedVideos)
+        val videos = parsedVideos.let { parsed ->
             if (tivioSeries == null) {
                 parsed
             } else {
@@ -41,7 +44,7 @@ internal object MetaDetailsParser {
 
         return MetaDetails(
             id = meta.requiredString("id"),
-            type = meta.requiredString("type"),
+            type = type,
             name = meta.requiredString("name"),
             imdbId = meta.string("imdb_id"),
             poster = meta.string("poster"),
@@ -69,19 +72,47 @@ internal object MetaDetailsParser {
             seasonPosters = meta.seasonPosters(videos),
             videos = videos,
             tivioSeries = tivioSeries,
+            fromTivio = tivio != null,
+            tivioRating = tivio?.rating(),
+            tivioAvailable = tivio?.let { (it["available"] as? JsonPrimitive)?.takeUnless(JsonPrimitive::isString)?.booleanOrNull },
+            tivioAttribution = tivio?.text("attribution"),
+            tivioAttributionUrl = tivio?.attributionUrl(),
         )
     }
 
-    /** `behaviorHints.tivio`: the list is Tivio's own, with stable episode ids. */
-    private fun JsonObject.tivioSeries(): TivioSeriesInfo? {
-        val tivio = behaviorHints()["tivio"] as? JsonObject ?: return null
-        fun text(name: String) = (tivio[name] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf(String::isNotEmpty)
+    /** `behaviorHints.tivio`, the Tivio add-on's own hints; null for every other add-on. */
+    private fun JsonObject.tivioHints(): JsonObject? = behaviorHints()["tivio"] as? JsonObject
+
+    private fun JsonObject.text(name: String): String? =
+        (this[name] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.trim()?.takeIf(String::isNotEmpty)
+
+    private fun JsonObject.attributionUrl(): String? =
+        text("attribution_url")?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+
+    /**
+     * The Tivio series list info, only when this is one: a series (not a movie, which carries
+     * `behaviorHints.tivio` too) with an `order` or episodes. Its list then has stable episode ids.
+     */
+    private fun JsonObject.seriesInfo(type: String, videos: List<MetaVideo>): TivioSeriesInfo? {
+        if (type.trim().equals("movie", ignoreCase = true)) return null
+        val order = text("order")
+        if (order == null && videos.isEmpty()) return null
         return TivioSeriesInfo(
-            order = text("order"),
+            order = order,
             orderSource = text("order_source"),
             attribution = text("attribution"),
-            attributionUrl = text("attribution_url")?.takeIf { it.startsWith("https://") || it.startsWith("http://") },
+            attributionUrl = attributionUrl(),
         )
+    }
+
+    /** `rating: {source, value}`; null unless both are present and the value is a finite 0..10 number. */
+    private fun JsonObject.rating(): TivioRating? {
+        val rating = this["rating"] as? JsonObject ?: return null
+        val source = rating.text("source") ?: return null
+        val value = (rating["value"] as? JsonPrimitive)?.takeUnless { it.isString }?.contentOrNull?.toDoubleOrNull()
+            ?.takeIf { it.isFinite() && it in 0.0..10.0 }
+            ?: return null
+        return TivioRating(source = source, value = value)
     }
 
     private fun JsonObject.requiredString(name: String): String =
@@ -280,7 +311,8 @@ internal object MetaDetailsParser {
                     ?.takeIf { IMDB_ID.matches(it) },
                 imdbSeason = video.wholeNumber("imdbSeason"),
                 imdbEpisode = video.wholeNumber("imdbEpisode"),
-                tvdbId = video.wholeNumber("tvdb_id")?.toLong()?.takeIf { it > 0 },
+                tvdbId = video.wholeLong("tvdb_id")?.takeIf { it > 0 },
+                tmdbId = video.wholeLong("tmdb_id")?.takeIf { it > 0 },
                 airedSeason = video.wholeNumber("aired_season"),
                 airedEpisode = video.wholeNumber("aired_episode"),
             )
@@ -294,6 +326,15 @@ internal object MetaDetailsParser {
         val text = value.contentOrNull?.trim() ?: return null
         if (value.isString) return text.toIntOrNull()?.takeIf { it >= 0 }
         return text.toDoubleOrNull()?.takeIf { it % 1.0 == 0.0 && it >= 0.0 && it <= Int.MAX_VALUE }?.toInt()
+    }
+
+    /** Like [wholeNumber], as a Long (episode ids). */
+    private fun JsonObject.wholeLong(name: String): Long? {
+        val value = this[name] as? JsonPrimitive ?: return null
+        val text = value.contentOrNull?.trim() ?: return null
+        if (value.isString) return text.toLongOrNull()?.takeIf { it >= 0 }
+        text.toLongOrNull()?.let { number -> return number.takeIf { it >= 0 } }
+        return text.toDoubleOrNull()?.takeIf { it % 1.0 == 0.0 && it >= 0.0 && it <= 9.0E15 }?.toLong()
     }
 
     private fun JsonObject.seasonPosters(videos: List<MetaVideo>): Map<Int, String> {

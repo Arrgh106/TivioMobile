@@ -15,6 +15,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,6 +31,7 @@ object CatalogRepository {
     private var activeJob: Job? = null
     private var activeRequest: CatalogRequest? = null
     private val scrollPositions = linkedMapOf<CatalogRequest, CatalogScrollPosition>()
+    private var rateLimitRetries: Int = 0
 
     fun load(
         target: CatalogTarget,
@@ -40,6 +42,7 @@ object CatalogRepository {
             return
         }
         activeRequest = request
+        rateLimitRetries = 0
         if (target is CatalogTarget.Library) {
             observeInternalLibrary(request)
             return
@@ -92,6 +95,7 @@ object CatalogRepository {
         _uiState.value = _uiState.value.copy(
             isLoading = true,
             errorMessage = null,
+            isRateLimited = false,
         )
 
         activeJob = scope.launch {
@@ -135,6 +139,7 @@ object CatalogRepository {
             isLoading = true,
             nextSkip = if (reset) null else current.nextSkip,
             errorMessage = null,
+            isRateLimited = false,
         )
 
         activeJob = scope.launch {
@@ -174,6 +179,7 @@ object CatalogRepository {
                         loadedNewItems = loadedNewItems,
                         consecutiveDuplicatePages = if (reset) 0 else current.consecutiveDuplicatePages,
                     )
+                    rateLimitRetries = 0
                     CustomPosterUrlRepository.ensureLoaded()
                     val posterScreen = when (request.target) {
                         is CatalogTarget.Library -> com.nuvio.app.core.poster.CustomPosterScreen.LIBRARY
@@ -192,11 +198,41 @@ object CatalogRepository {
                 onFailure = { error ->
                     if (activeRequest != request) return@fold
 
+                    if (error.isAddonRateLimited() && rateLimitRetries < CATALOG_RATE_LIMIT_MAX_RETRIES) {
+                        // A final 429 is not an error: keep the loaded titles and ask again later.
+                        rateLimitRetries++
+                        _uiState.value = current.copy(
+                            items = if (reset) emptyList() else current.items,
+                            isLoading = true,
+                            nextSkip = if (reset) null else requestedSkip,
+                            errorMessage = null,
+                            isRateLimited = false,
+                        )
+                        activeJob = scope.launch {
+                            delay(error.addonRateLimitRetryDelayMs())
+                            if (activeRequest != request) return@launch
+                            _uiState.value = _uiState.value.copy(isLoading = false)
+                            fetchPage(
+                                request = request,
+                                reset = reset,
+                                forceRefresh = false,
+                            )
+                        }
+                        return@fold
+                    }
+
+                    // Still rate-limited after the bounded retries: a calm "busy" text, never "HTTP 429".
+                    val rateLimited = error.isAddonRateLimited()
                     _uiState.value = current.copy(
                         items = if (reset) emptyList() else current.items,
                         isLoading = false,
                         nextSkip = null,
-                        errorMessage = error.message ?: getString(Res.string.catalog_load_failed),
+                        errorMessage = catalogFailureMessage(
+                            error = error,
+                            rateLimitedMessage = getString(Res.string.catalog_rate_limited_message),
+                            fallbackMessage = getString(Res.string.catalog_load_failed),
+                        ),
+                        isRateLimited = rateLimited,
                     )
                 },
             )
@@ -233,6 +269,21 @@ private suspend fun fetchCollectionSourcePage(
         source.isTrakt -> TraktPublicListSourceResolver.resolve(source = source, page = page)
         else -> error(getString(Res.string.catalog_load_failed))
     }
+}
+
+private const val CATALOG_RATE_LIMIT_MAX_RETRIES = 3
+
+/**
+ * The text shown for a failed catalog request: [rateLimitedMessage] for a final 429 (the technical
+ * "HTTP 429" is never shown), otherwise the error's own message or [fallbackMessage].
+ */
+internal fun catalogFailureMessage(
+    error: Throwable,
+    rateLimitedMessage: String,
+    fallbackMessage: String,
+): String = when {
+    error.isAddonRateLimited() -> rateLimitedMessage
+    else -> error.message?.takeIf { it.isNotBlank() } ?: fallbackMessage
 }
 
 private data class CatalogRequest(

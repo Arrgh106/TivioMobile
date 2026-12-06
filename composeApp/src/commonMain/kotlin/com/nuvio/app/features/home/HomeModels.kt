@@ -17,7 +17,10 @@ data class MetaPreview(
     val rawReleaseDate: String? = null,
     val popularity: Double? = null,
     val voteCount: Int? = null,
+    /** Only real IMDb ratings (add-on catalogs). A TMDB vote goes to [tmdbRating]. */
     val imdbRating: String? = null,
+    /** TMDB's vote average (0-10, e.g. TMDB recommendations/collections). Label it TMDB, never IMDb. */
+    val tmdbRating: Double? = null,
     val genres: List<String> = emptyList(),
     val rawPosterUrl: String? = null,
     val landscapePoster: String? = null,
@@ -56,7 +59,47 @@ data class HomeUiState(
     val heroItems: List<MetaPreview> = emptyList(),
     val sections: List<HomeCatalogSection> = emptyList(),
     val errorMessage: String? = null,
+    /**
+     * True when rows still answered 429 after every scheduled retry. With no rows to show, Home
+     * then offers a calm "Tivio is busy" state with a retry instead of "no rows".
+     */
+    val isRateLimited: Boolean = false,
 )
+
+/** What Home shows when it has no rows at all (and is not loading). */
+internal enum class HomeEmptyReason {
+    LoadFailed,
+    RateLimited,
+    NoRows,
+}
+
+/** A real failure wins over rate limiting; rate limiting wins over a plain "no rows". */
+internal fun homeEmptyReason(
+    errorMessage: String?,
+    isRateLimited: Boolean,
+): HomeEmptyReason = when {
+    !errorMessage.isNullOrBlank() -> HomeEmptyReason.LoadFailed
+    isRateLimited -> HomeEmptyReason.RateLimited
+    else -> HomeEmptyReason.NoRows
+}
+
+/** What a finished Home load does about rows that ended with a final 429. */
+internal data class HomeRateLimitOutcome(
+    /** Another non-forced refresh is scheduled: Home stays in its loading state meanwhile. */
+    val retryScheduled: Boolean,
+    /** Every retry is used up: Home shows the calm "busy" state if it has no rows. */
+    val exhausted: Boolean,
+)
+
+internal fun homeRateLimitOutcome(
+    hasRateLimitedRows: Boolean,
+    retriesSoFar: Int,
+    maxRetries: Int,
+): HomeRateLimitOutcome = when {
+    !hasRateLimitedRows -> HomeRateLimitOutcome(retryScheduled = false, exhausted = false)
+    retriesSoFar < maxRetries -> HomeRateLimitOutcome(retryScheduled = true, exhausted = false)
+    else -> HomeRateLimitOutcome(retryScheduled = false, exhausted = true)
+}
 
 internal fun shouldShowInitialHomeLoading(
     hasRenderableHomeRows: Boolean,

@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -337,7 +336,11 @@ fun TabletDetailHero(
             }
             if (showOverview) {
                 Spacer(modifier = Modifier.height(space.s20))
-                TabletHeroMetaRow(meta = meta, showImdbRating = showOverallRatings && !isMdbListActive)
+                TabletHeroMetaRow(
+                    meta = meta,
+                    showOverallRatings = showOverallRatings,
+                    isMdbListActive = isMdbListActive,
+                )
                 AnimatedVisibility(
                     visible = isMdbListActive && meta.externalRatings.isNotEmpty(),
                     enter = fadeIn() + expandVertically(),
@@ -425,7 +428,11 @@ fun TabletDetailHero(
 }
 
 @Composable
-private fun TabletHeroMetaRow(meta: MetaDetails, showImdbRating: Boolean) {
+private fun TabletHeroMetaRow(
+    meta: MetaDetails,
+    showOverallRatings: Boolean,
+    isMdbListActive: Boolean,
+) {
     val colorScheme = MaterialTheme.colorScheme
     val seasonCount = remember(meta.videos) {
         meta.videos.mapNotNull { it.season }.filter { it > 0 }.toSet().size
@@ -435,11 +442,13 @@ private fun TabletHeroMetaRow(meta: MetaDetails, showImdbRating: Boolean) {
         if (seasonCount > 0) add(pluralStringResource(Res.plurals.details_season_count, seasonCount, seasonCount))
         formatRuntimeForDisplay(meta.runtime)?.let(::add)
     }
-    val validImdbRating = meta.imdbRating
-        ?.takeIf { showImdbRating }
-        ?.toDoubleOrNull()
-        ?.takeIf { it > 0.0 }
-        ?.let(::formatOneDecimal)
+    val overallRating = selectOverallRating(
+        imdbRating = meta.imdbRating,
+        tmdbRating = meta.tmdbRatingForDisplay,
+        showOverallRatings = showOverallRatings,
+        isMdbListActive = isMdbListActive,
+        mdbListRatings = meta.externalRatings,
+    )
     val ratingMedia = remember(meta) { meta.ratingReference() }
     val ratingState by rememberRatingState(ratingMedia)
     val itemStyle = MaterialTheme.typography.titleSmall.copy(
@@ -463,16 +472,8 @@ private fun TabletHeroMetaRow(meta: MetaDetails, showImdbRating: Boolean) {
         meta.ageRating?.takeIf { it.isNotBlank() }?.let { rating ->
             DetailHeroMetaBadge(text = rating)
         }
-        if (validImdbRating != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ImdbRatingSourceLabel(storeTextStyle = itemStyle)
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = validImdbRating,
-                    style = itemStyle,
-                    color = ImdbYellow,
-                )
-            }
+        overallRating?.let { rating ->
+            OverallRatingLabel(rating = rating, textStyle = itemStyle, spacing = 4.dp)
         }
         if (ratingState.isAvailable) {
             DetailRating(

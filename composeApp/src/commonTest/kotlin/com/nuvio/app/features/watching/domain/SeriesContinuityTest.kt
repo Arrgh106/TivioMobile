@@ -6,7 +6,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class SeriesContinuityTest {
-    private val show = WatchingContentRef(type = "series", id = "show")
+    private val show = WatchingContentRef(type = "series", id = "tt1")
     private val episodes = listOf(
         WatchingReleasedEpisode(videoId = "ep1", seasonNumber = 1, episodeNumber = 1, title = "Episode 1", releasedDate = "2026-03-01"),
         WatchingReleasedEpisode(videoId = "ep2", seasonNumber = 1, episodeNumber = 2, title = "Episode 2", releasedDate = "2026-03-08"),
@@ -21,7 +21,7 @@ class SeriesContinuityTest {
             progressRecords = listOf(
                 WatchingProgressRecord(
                     content = show,
-                    videoId = "show:1:3",
+                    videoId = "tt1:1:3",
                     seasonNumber = 1,
                     episodeNumber = 3,
                     lastUpdatedEpochMs = 100L,
@@ -35,7 +35,7 @@ class SeriesContinuityTest {
         )
 
         assertNotNull(action)
-        assertEquals("show:1:1", action.videoId)
+        assertEquals("tt1:1:1", action.videoId)
         assertEquals("Play S1 E1", action.label)
         assertNull(action.resumePositionMs)
     }
@@ -77,7 +77,7 @@ class SeriesContinuityTest {
             progressRecords = listOf(
                 WatchingProgressRecord(
                     content = show,
-                    videoId = "show:1:4",
+                    videoId = "tt1:1:4",
                     seasonNumber = 1,
                     episodeNumber = 4,
                     lastUpdatedEpochMs = 100L,
@@ -85,7 +85,7 @@ class SeriesContinuityTest {
                 ),
                 WatchingProgressRecord(
                     content = show,
-                    videoId = "show:1:5",
+                    videoId = "tt1:1:5",
                     seasonNumber = 1,
                     episodeNumber = 5,
                     lastUpdatedEpochMs = 200L,
@@ -105,7 +105,7 @@ class SeriesContinuityTest {
             progressRecords = listOf(
                 WatchingProgressRecord(
                     content = show,
-                    videoId = "show:1:4",
+                    videoId = "tt1:1:4",
                     seasonNumber = 1,
                     episodeNumber = 4,
                     lastUpdatedEpochMs = 100L,
@@ -113,7 +113,7 @@ class SeriesContinuityTest {
                 ),
                 WatchingProgressRecord(
                     content = show,
-                    videoId = "show:1:5",
+                    videoId = "tt1:1:5",
                     seasonNumber = 1,
                     episodeNumber = 5,
                     lastUpdatedEpochMs = 400L,
@@ -134,22 +134,22 @@ class SeriesContinuityTest {
             ),
         )
 
-        assertEquals(listOf("show:1:5", "movie-a", "movie-b"), result.map { it.videoId })
+        assertEquals(listOf("tt1:1:5", "movie-a", "movie-b"), result.map { it.videoId })
     }
 
     @Test
     fun resumeProgressForSeries_coalesces_series_type_variants_independent_of_input_order() {
         val staleResume = WatchingProgressRecord(
-            content = WatchingContentRef(type = "SeRiEs", id = "show"),
-            videoId = "show:1:4",
+            content = WatchingContentRef(type = "SeRiEs", id = "tt1"),
+            videoId = "tt1:1:4",
             seasonNumber = 1,
             episodeNumber = 4,
             lastUpdatedEpochMs = 100L,
             lastPositionMs = 10_000L,
         )
         val completed = WatchingProgressRecord(
-            content = WatchingContentRef(type = "tV", id = "show"),
-            videoId = "show:1:5",
+            content = WatchingContentRef(type = "tV", id = "tt1"),
+            videoId = "tt1:1:5",
             seasonNumber = 1,
             episodeNumber = 5,
             lastUpdatedEpochMs = 200L,
@@ -164,7 +164,7 @@ class SeriesContinuityTest {
             inputOrders.forEach { progressRecords ->
                 assertNull(
                     resumeProgressForSeries(
-                        content = WatchingContentRef(type = requestedType, id = "show"),
+                        content = WatchingContentRef(type = requestedType, id = "tt1"),
                         progressRecords = progressRecords,
                     ),
                 )
@@ -203,7 +203,7 @@ class SeriesContinuityTest {
             progressRecords = listOf(
                 WatchingProgressRecord(
                     content = show,
-                    videoId = "show:1:2",
+                    videoId = "tt1:1:2",
                     seasonNumber = 1,
                     episodeNumber = 2,
                     lastUpdatedEpochMs = 100L,
@@ -224,7 +224,7 @@ class SeriesContinuityTest {
 
         assertNotNull(action)
         assertEquals("Next Up • S1 E3", action.label)
-        assertEquals("show:1:3", action.videoId)
+        assertEquals("tt1:1:3", action.videoId)
         assertEquals(3, action.episodeNumber)
     }
 
@@ -236,7 +236,7 @@ class SeriesContinuityTest {
             progressRecords = listOf(
                 WatchingProgressRecord(
                     content = show,
-                    videoId = "show:1:2",
+                    videoId = "tt1:1:2",
                     seasonNumber = 1,
                     episodeNumber = 2,
                     lastUpdatedEpochMs = 300L,
@@ -257,7 +257,7 @@ class SeriesContinuityTest {
 
         assertNotNull(action)
         assertEquals("Resume S1 E2", action.label)
-        assertEquals("show:1:2", action.videoId)
+        assertEquals("tt1:1:2", action.videoId)
         assertEquals(1_500L, action.resumePositionMs)
     }
 
@@ -279,7 +279,7 @@ class SeriesContinuityTest {
 
         assertNotNull(action)
         assertEquals("Play S1 E1", action.label)
-        assertEquals("show:1:1", action.videoId)
+        assertEquals("tt1:1:1", action.videoId)
     }
 
     @Test
@@ -397,13 +397,13 @@ class SeriesContinuityTest {
             episodes = twoSeasons,
             progressRecords = listOf(
                 // All of season 1 completed
-                WatchingProgressRecord(content = show, videoId = "show:1:1", seasonNumber = 1, episodeNumber = 1, lastUpdatedEpochMs = 100L, isCompleted = true),
-                WatchingProgressRecord(content = show, videoId = "show:1:2", seasonNumber = 1, episodeNumber = 2, lastUpdatedEpochMs = 200L, isCompleted = true),
-                WatchingProgressRecord(content = show, videoId = "show:1:3", seasonNumber = 1, episodeNumber = 3, lastUpdatedEpochMs = 300L, isCompleted = true),
+                WatchingProgressRecord(content = show, videoId = "tt1:1:1", seasonNumber = 1, episodeNumber = 1, lastUpdatedEpochMs = 100L, isCompleted = true),
+                WatchingProgressRecord(content = show, videoId = "tt1:1:2", seasonNumber = 1, episodeNumber = 2, lastUpdatedEpochMs = 200L, isCompleted = true),
+                WatchingProgressRecord(content = show, videoId = "tt1:1:3", seasonNumber = 1, episodeNumber = 3, lastUpdatedEpochMs = 300L, isCompleted = true),
                 // S2E1 completed
-                WatchingProgressRecord(content = show, videoId = "show:2:1", seasonNumber = 2, episodeNumber = 1, lastUpdatedEpochMs = 400L, isCompleted = true),
+                WatchingProgressRecord(content = show, videoId = "tt1:2:1", seasonNumber = 2, episodeNumber = 1, lastUpdatedEpochMs = 400L, isCompleted = true),
                 // Re-watched S1E1 recently — newer timestamp but earlier episode
-                WatchingProgressRecord(content = show, videoId = "show:1:1", seasonNumber = 1, episodeNumber = 1, lastUpdatedEpochMs = 900L, isCompleted = true),
+                WatchingProgressRecord(content = show, videoId = "tt1:1:1", seasonNumber = 1, episodeNumber = 1, lastUpdatedEpochMs = 900L, isCompleted = true),
             ),
             watchedRecords = emptyList(),
             todayIsoDate = "2026-03-30",
@@ -411,13 +411,13 @@ class SeriesContinuityTest {
 
         assertNotNull(action)
         assertEquals("Next Up • S2 E2", action.label)
-        assertEquals("show:2:2", action.videoId)
+        assertEquals("tt1:2:2", action.videoId)
     }
 
     private val tivioEpisodes = listOf(
-        WatchingReleasedEpisode(videoId = "show:tvdb:101", seasonNumber = 1, episodeNumber = 1, title = "Episode 1", releasedDate = "2026-03-01"),
-        WatchingReleasedEpisode(videoId = "show:tvdb:102", seasonNumber = 1, episodeNumber = 2, title = "Episode 2", releasedDate = "2026-03-08"),
-        WatchingReleasedEpisode(videoId = "show:tvdb:103", seasonNumber = 1, episodeNumber = 3, title = "Episode 3", releasedDate = "2026-03-15"),
+        WatchingReleasedEpisode(videoId = "tt1:tvdb:101", seasonNumber = 1, episodeNumber = 1, title = "Episode 1", releasedDate = "2026-03-01"),
+        WatchingReleasedEpisode(videoId = "tt1:tvdb:102", seasonNumber = 1, episodeNumber = 2, title = "Episode 2", releasedDate = "2026-03-08"),
+        WatchingReleasedEpisode(videoId = "tt1:tvdb:103", seasonNumber = 1, episodeNumber = 3, title = "Episode 3", releasedDate = "2026-03-15"),
     )
 
     @Test
@@ -429,15 +429,15 @@ class SeriesContinuityTest {
             seasonNumber = 1,
             episodeNumber = 1,
             todayIsoDate = "2026-03-30",
-            videoId = "show:tvdb:102",
+            videoId = "tt1:tvdb:102",
         )
 
-        assertEquals("show:tvdb:103", next?.videoId)
+        assertEquals("tt1:tvdb:103", next?.videoId)
     }
 
     @Test
     fun nextReleasedEpisodeAfter_returns_null_for_numbered_seed_on_stable_list() {
-        listOf(null, "show:1:1").forEach { seedVideoId ->
+        listOf(null, "tt1:1:1").forEach { seedVideoId ->
             val next = nextReleasedEpisodeAfter(
                 content = show,
                 episodes = tivioEpisodes,
@@ -459,7 +459,7 @@ class SeriesContinuityTest {
             seasonNumber = 1,
             episodeNumber = 1,
             todayIsoDate = "2026-03-30",
-            videoId = "show:tvdb:999",
+            videoId = "tt1:tvdb:999",
         )
 
         assertNull(next)

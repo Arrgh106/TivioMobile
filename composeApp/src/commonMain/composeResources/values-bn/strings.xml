@@ -1531,8 +1531,6 @@
     <string name="profile_manage_profiles">প্রোফাইল ম্যানেজ করুন</string>
     <string name="profile_name_placeholder">প্রোফাইল নাম</string>
     <string name="profile_new">নতুন প্রোফাইল</string>
-    <string name="profile_primary_addons_off">প্রাইমারি অ্যাডন বন্ধ</string>
-    <string name="profile_primary_addons_on">প্রাইমারি অ্যাডন চালু</string>
     <string name="profile_remove_pin_for">%1$s-এর পিন সরান</string>
     <string name="profile_remove_pin_lock">পিন লক সরান</string>
     <string name="profile_saving">সেভ করা হচ্ছে…</string>
@@ -1542,8 +1540,6 @@
     <string name="profile_select_avatar">এই প্রোফাইলের জন্য একটি অ্যাভাটার নির্বাচন করুন।</string>
     <string name="profile_set_pin_lock">পিন লক সেট করুন</string>
     <string name="profile_unnamed">নামহীন প্রোফাইল</string>
-    <string name="profile_use_primary_addons">প্রাইমারি অ্যাডন ব্যবহার করুন</string>
-    <string name="profile_use_primary_addons_description">আলাদা তালিকা ম্যানেজ করার বদলে মূল প্রোফাইলের অ্যাডন সেটআপ শেয়ার করুন।</string>
     <string name="profile_who_is_watching">কে দেখছেন?</string>
     <string name="profile_already_active">আপনি ইতিমধ্যেই "%1$s" এ আছেন</string>
     <string name="provider_downloaded">ডাউনলোড করা হয়েছে</string>
@@ -1672,7 +1668,6 @@
     <string name="profile_pin_offline_verification_requires_online">এই পিনটি এখনও এই ডিভাইসে অফলাইনে যাচাই করা যাবে না। একবার সংযোগ করুন এবং প্রথমে এটি অনলাইনে আনলক করুন।</string>
     <string name="profile_pin_set_failed">পিন সেট করা যায়নি। আবার চেষ্টা করুন।</string>
     <string name="profile_pin_set_requires_internet">একটি পিন সেট করতে ইন্টারনেটের সাথে সংযোগ করুন।</string>
-    <string name="profile_primary_addons_required">এই প্রোফাইল প্রাথমিক অ্যাডন ব্যবহার করে।</string>
     <string name="stream_default_name">স্ট্রিম</string>
     <string name="source_embedded">এমবেডেড</string>
     <string name="trakt_authorization_denied">অনুমোদন অস্বীকৃত</string>

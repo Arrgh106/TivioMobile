@@ -26,6 +26,10 @@ import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.components.PosterGridRow
 import com.nuvio.app.features.home.components.PosterGridSkeletonRow
 import com.nuvio.app.features.home.components.HomeEmptyStateCard
+import com.nuvio.app.features.home.AddonProvisioningStateCard
+import com.nuvio.app.features.addons.AddonRepository
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -200,6 +204,12 @@ private fun DiscoverEmptyStateCard(
     onRetry: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    val awaitingAddonProvisioning by AddonRepository.awaitingProvisioning.collectAsStateWithLifecycle()
+    if (reason == DiscoverEmptyStateReason.NoActiveAddons && awaitingAddonProvisioning) {
+        // A new profile is still getting its Tivio add-on: calm "setting up" state, not "no add-ons".
+        AddonProvisioningStateCard(modifier = modifier)
+        return
+    }
     if (
         reason == DiscoverEmptyStateReason.RequestFailed &&
         (networkCondition == NetworkCondition.NoInternet || networkCondition == NetworkCondition.ServersUnreachable)
@@ -214,6 +224,7 @@ private fun DiscoverEmptyStateCard(
 
     val title: String
     val message: String
+    val offersRetry = reason == DiscoverEmptyStateReason.RequestFailed || reason == DiscoverEmptyStateReason.RateLimited
 
     when (reason) {
         DiscoverEmptyStateReason.NoActiveAddons -> {
@@ -231,6 +242,11 @@ private fun DiscoverEmptyStateCard(
             message = errorMessage ?: stringResource(Res.string.discover_empty_load_failed_message)
         }
 
+        DiscoverEmptyStateReason.RateLimited -> {
+            title = stringResource(Res.string.catalog_rate_limited_title)
+            message = stringResource(Res.string.catalog_rate_limited_message)
+        }
+
         DiscoverEmptyStateReason.NoResults, null -> {
             title = stringResource(Res.string.discover_empty_no_results_title)
             message = stringResource(Res.string.discover_empty_no_results_message)
@@ -241,12 +257,12 @@ private fun DiscoverEmptyStateCard(
         modifier = modifier,
         title = title,
         message = message,
-        actionLabel = if (reason == DiscoverEmptyStateReason.RequestFailed) {
+        actionLabel = if (offersRetry) {
             stringResource(Res.string.action_retry)
         } else {
             null
         },
-        onActionClick = if (reason == DiscoverEmptyStateReason.RequestFailed) onRetry else null,
+        onActionClick = if (offersRetry) onRetry else null,
     )
 }
 

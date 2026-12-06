@@ -1,11 +1,15 @@
 package com.nuvio.app.features.player
 
+import co.touchlab.kermit.Logger
+import com.nuvio.app.features.addons.AddonHttpException
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.addons.AddonResource
+import com.nuvio.app.features.addons.ManagedAddon
 import com.nuvio.app.features.addons.buildAddonResourceUrl
 import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.addons.encodeAddonPathSegment
-import com.nuvio.app.features.addons.fetchAddonResponseText
+import com.nuvio.app.features.addons.httpGetText
+import com.nuvio.app.features.addons.withAddonRateLimitRetryForUrl
 import com.nuvio.app.features.streams.StreamBehaviorHints
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -86,13 +90,31 @@ internal fun buildSubtitleRequestUrl(
     extraPathSegment = extras?.toPathSegment(),
 )
 
+/**
+ * The subtitle requests for [videoId] against every enabled add-on with a matching `subtitles`
+ * resource. The id goes out unchanged: for an episode it is the episode's own `video.id`
+ * (`tt…:S:E`, `tt…:tvdb:N`, `tmdb:…:tmdb:N`, …), for a movie the title id (`tt…` or `tmdb:<id>`).
+ * Tivio translates its own ids server-side, so the app must not rewrite them.
+ */
 internal fun addonSubtitleRequests(
+    type: String,
+    videoId: String,
+    extras: SubtitleRequestExtras? = null,
+): List<SubtitleAddonRequest> = buildAddonSubtitleRequests(
+    addons = AddonRepository.uiState.value.addons,
+    type = type,
+    videoId = videoId,
+    extras = extras,
+)
+
+internal fun buildAddonSubtitleRequests(
+    addons: List<ManagedAddon>,
     type: String,
     videoId: String,
     extras: SubtitleRequestExtras? = null,
 ): List<SubtitleAddonRequest> {
     val requestType = canonicalSubtitleType(type)
-    return AddonRepository.uiState.value.addons.enabledAddons().mapNotNull { addon ->
+    return addons.enabledAddons().mapNotNull { addon ->
         val manifest = addon.manifest ?: return@mapNotNull null
         if (manifest.resources.none { resource ->
                 (resource.name.equals("subtitles", true) || resource.name.equals("subtitle", true)) &&
@@ -106,18 +128,59 @@ internal fun addonSubtitleRequests(
     }
 }
 
+/** Timeout of one HTTP attempt of a subtitle request; rate-limit waits between attempts are not counted. */
+internal const val ADDON_SUBTITLE_ATTEMPT_TIMEOUT_MS = 10_000L
+
+/**
+ * Fetches one subtitle list. Each attempt gets [attemptTimeoutMs] (null on timeout), while a
+ * `429 Too Many Requests` is waited out (`Retry-After`, shared per-host cooldown) and retried via
+ * [withAddonRateLimitRetryForUrl] – the waits sit outside the per-attempt timeout, so a Retry-After
+ * of up to 30 s is not cut off. A 429 that persists past the retry budget is rethrown as
+ * [AddonHttpException]; callers must not treat it as "no subtitles" in any cache.
+ */
+internal suspend fun fetchAddonSubtitleResponse(
+    url: String,
+    attemptTimeoutMs: Long = ADDON_SUBTITLE_ATTEMPT_TIMEOUT_MS,
+    fetchOnce: suspend (String) -> String = { requestUrl -> httpGetText(requestUrl) },
+): String? = withAddonRateLimitRetryForUrl(url) {
+    withTimeoutOrNull(attemptTimeoutMs) { fetchOnce(url) }
+}
+
+/**
+ * Upper bound for one add-on's subtitle list, rate-limit waits and retries included. Past it the
+ * list stays empty for this load (the player must not wait on subtitles for minutes).
+ */
+internal const val ADDON_SUBTITLE_OVERALL_TIMEOUT_MS = 45_000L
+
+private val subtitleLog = Logger.withTag("AddonSubtitles")
+
 internal suspend fun loadAddonSubtitles(
     requests: List<SubtitleAddonRequest>,
+    overallTimeoutMs: Long = ADDON_SUBTITLE_OVERALL_TIMEOUT_MS,
+    fetch: suspend (String) -> String? = { url -> fetchAddonSubtitleResponse(url) },
     onLoaded: (SubtitleAddonRequest, List<AddonSubtitle>) -> Unit = { _, _ -> },
 ): List<AddonSubtitle> = supervisorScope {
     requests.map { request ->
         async {
             val subtitles = try {
-                withTimeoutOrNull(10_000L) {
-                    parseAddonSubtitles(fetchAddonResponseText(request.url), request)
-                }.orEmpty()
+                val response = withTimeoutOrNull(overallTimeoutMs) {
+                    // Wrapped so a null body ("attempt timed out") is told apart from the overall timeout.
+                    Result.success(fetch(request.url))
+                }
+                if (response == null) {
+                    subtitleLog.w { "Subtitles from add-on '${request.addonName}' timed out after ${overallTimeoutMs} ms" }
+                }
+                response?.getOrNull()
+                    ?.let { body -> parseAddonSubtitles(body, request) }
+                    .orEmpty()
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
+                // A persistent 429 (AddonHttpException.isRateLimited) lands here as well: the list
+                // stays empty for this load only. Nothing is cached, no error is shown, and the next
+                // load (source/episode switch, reopening the player) asks again.
+                // Only the error class (and HTTP status) is logged: messages may carry the URL/key.
+                val status = (error as? AddonHttpException)?.let { " (HTTP ${it.status})" }.orEmpty()
+                subtitleLog.w { "Subtitles from add-on '${request.addonName}' failed: ${error::class.simpleName}$status" }
                 emptyList()
             }
             currentCoroutineContext().ensureActive()

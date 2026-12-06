@@ -1134,9 +1134,6 @@ Du bruker denne funksjonen helt på eget ansvar. P2P kan deaktiveres når som he
     <string name="profile_pin_offline_verification_requires_online">Denne PIN-en kan ikke verifiseres offline på denne enheten ennå. Koble til og lås opp online først.</string>
     <string name="profile_pin_set_failed">Kunne ikke sette PIN. Prøv igjen.</string>
     <string name="profile_pin_set_requires_internet">Koble til internett for å sette PIN.</string>
-    <string name="profile_primary_addons_off">Primære tillegg av</string>
-    <string name="profile_primary_addons_on">Primære tillegg på</string>
-    <string name="profile_primary_addons_required">Denne profilen bruker primære tillegg.</string>
     <string name="profile_remove_pin_for">Fjern PIN for %1$s</string>
     <string name="profile_remove_pin_lock">Fjern PIN-lås</string>
     <string name="profile_saving">Lagrer…</string>
@@ -1146,8 +1143,6 @@ Du bruker denne funksjonen helt på eget ansvar. P2P kan deaktiveres når som he
     <string name="profile_select_avatar">Velg en avatar for denne profilen.</string>
     <string name="profile_set_pin_lock">Sett PIN-lås</string>
     <string name="profile_unnamed">Navnløs profil</string>
-    <string name="profile_use_primary_addons">Bruk primære tillegg</string>
-    <string name="profile_use_primary_addons_description">Del hovedprofilens tilleggsoppsett i stedet for å administrere en egen liste.</string>
     <string name="profile_who_is_watching">Hvem ser?</string>
     <string name="provider_downloaded">Lastet ned</string>
     <string name="rating_audience_score">Publikumspoeng</string>

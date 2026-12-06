@@ -4,7 +4,9 @@ import com.nuvio.app.features.addons.ManagedAddon
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.catalog.CatalogTarget
+import com.nuvio.app.features.catalog.addonRateLimitRetryDelayMs
 import com.nuvio.app.features.catalog.fetchCatalogPage
+import com.nuvio.app.features.catalog.isAddonRateLimited
 import com.nuvio.app.core.poster.CustomPosterUrlRepository
 import com.nuvio.app.core.poster.reapplyCustomPosterUrls
 import com.nuvio.app.core.poster.withCustomPosterUrls
@@ -22,6 +24,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,6 +32,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 import kotlin.random.Random
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 object HomeRepository {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -40,6 +45,12 @@ object HomeRepository {
     private var currentRequestKey: String? = null
     private var currentDefinitions: List<HomeCatalogDefinition> = emptyList()
     private var cachedSections: Map<String, HomeCatalogSection> = emptyMap()
+    /** When each entry of [cachedSections] was last loaded successfully (by cache key). */
+    private var cachedSectionLoadedAt: Map<String, TimeMark> = emptyMap()
+    private var rateLimitRetryJob: Job? = null
+    private var rateLimitRetryCount: Int = 0
+    /** Rows still answered 429 after the last scheduled retry (see [HomeUiState.isRateLimited]). */
+    private var rateLimitExhausted: Boolean = false
     private var cachedCollectionHeroItems: List<MetaPreview> = emptyList()
     private var collectionHeroJob: Job? = null
     private var collectionHeroRequestKey: String? = null
@@ -56,6 +67,7 @@ object HomeRepository {
         currentDefinitions = requests
         val requestCacheKeys = requests.mapTo(mutableSetOf(), HomeCatalogDefinition::cacheKey)
         cachedSections = cachedSections.filterKeys(requestCacheKeys::contains)
+        cachedSectionLoadedAt = cachedSectionLoadedAt.filterKeys(requestCacheKeys::contains)
         val requestKey = requests.joinToString(separator = "|", transform = HomeCatalogDefinition::cacheKey)
         currentRequestKey = requestKey
 
@@ -67,7 +79,9 @@ object HomeRepository {
             activeJob = null
             activeRequestKey = null
             cachedSections = emptyMap()
+            cachedSectionLoadedAt = emptyMap()
             lastErrorMessage = null
+            rateLimitExhausted = false
             publishCurrentState(
                 isLoading = false,
                 requestKey = requestKey,
@@ -81,6 +95,39 @@ object HomeRepository {
             return
         }
 
+        // A non-forced refresh (e.g. the manifest was re-read and a row was added or removed) only
+        // fetches rows that are not cached or no longer fresh; cached rows stay as they are.
+        val freshCacheKeys = if (force) {
+            emptySet()
+        } else {
+            requests.mapNotNullTo(mutableSetOf()) { definition ->
+                definition.cacheKey.takeIf { key -> isSectionFresh(key) }
+            }
+        }
+        if (force) {
+            rateLimitRetryJob?.cancel()
+            rateLimitRetryJob = null
+            rateLimitRetryCount = 0
+            rateLimitExhausted = false
+        }
+        if (!force && requests.all { it.cacheKey in freshCacheKeys }) {
+            activeJob?.cancel()
+            activeJob = null
+            activeRequestKey = null
+            rateLimitExhausted = false
+            publishCurrentState(
+                isLoading = false,
+                requestKey = requestKey,
+            )
+            ensureCollectionHeroFallback(
+                addons = activeAddons,
+                forceRefresh = false,
+                refreshSources = false,
+                requestKey = requestKey,
+            )
+            return
+        }
+
         activeJob?.cancel()
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
         activeJob = scope.launch {
@@ -88,7 +135,7 @@ object HomeRepository {
             val prioritizedRequests = prioritizeDefinitions(
                 definitions = requests,
                 snapshot = settingsSnapshot,
-            )
+            ).filterNot { definition -> definition.cacheKey in freshCacheKeys }
             val loadedSections = linkedMapOf<String, HomeCatalogSection>().apply {
                 putAll(cachedSections)
             }
@@ -98,9 +145,11 @@ object HomeRepository {
                         settingsSnapshot.preferences[definition.key]?.heroSourceEnabled != false
                 }
                 .mapTo(mutableSetOf(), HomeCatalogDefinition::cacheKey)
-            val attemptedKeys = mutableSetOf<String>()
+            val attemptedKeys = freshCacheKeys.toMutableSet()
+            val loadedAt = cachedSectionLoadedAt.toMutableMap()
             var heroSourcesPublished = false
             var firstErrorMessage: String? = null
+            var rateLimitDelayMs: Long? = null
             var batchIndex = 0
 
             prioritizedRequests.chunked(HOME_CATALOG_FETCH_BATCH_SIZE).forEach { batch ->
@@ -118,16 +167,30 @@ object HomeRepository {
                 results.mapNotNull { (request, result) ->
                     result.getOrNull()?.let { section -> request.cacheKey to section }
                 }.forEach { (cacheKey, section) ->
+                    // An empty list (200, `{"metas":[]}`) is a valid answer: the row is just hidden.
                     loadedSections[cacheKey] = section
+                    loadedAt[cacheKey] = TimeSource.Monotonic.markNow()
+                }
+                // A final 429 is not an error: keep whatever is cached for that row (no negative
+                // cache) and try the row again a little later.
+                results.forEach { (_, result) ->
+                    val error = result.exceptionOrNull() ?: return@forEach
+                    if (error.isAddonRateLimited()) {
+                        val wait = error.addonRateLimitRetryDelayMs()
+                        rateLimitDelayMs = maxOf(rateLimitDelayMs ?: 0L, wait)
+                    }
                 }
                 if (firstErrorMessage == null) {
                     firstErrorMessage = results.firstNotNullOfOrNull { (_, result) ->
-                        result.exceptionOrNull()?.message
+                        result.exceptionOrNull()
+                            ?.takeUnless { error -> error.isAddonRateLimited() }
+                            ?.message
                     }
                 }
                 batch.mapTo(attemptedKeys, HomeCatalogDefinition::cacheKey)
                 val heroSourcesResolved = attemptedKeys.containsAll(heroSourceKeys)
                 cachedSections = loadedSections.toMap()
+                cachedSectionLoadedAt = loadedAt.toMap()
                 lastErrorMessage = firstErrorMessage
                 if (
                     batchIndex == 0 ||
@@ -147,17 +210,56 @@ object HomeRepository {
             if (activeRequestKey != requestKey) return@launch
 
             cachedSections = loadedSections.toMap()
+            cachedSectionLoadedAt = loadedAt.toMap()
             lastErrorMessage = firstErrorMessage
             activeRequestKey = null
+            val retryDelay = rateLimitDelayMs
+            val rateLimitOutcome = homeRateLimitOutcome(
+                hasRateLimitedRows = retryDelay != null,
+                retriesSoFar = rateLimitRetryCount,
+                maxRetries = HOME_CATALOG_RATE_LIMIT_MAX_RETRIES,
+            )
+            if (retryDelay != null && rateLimitOutcome.retryScheduled) {
+                scheduleRateLimitRetry(requestKey = requestKey, delayMs = retryDelay)
+            }
+            if (retryDelay == null) rateLimitRetryCount = 0
+            rateLimitExhausted = rateLimitOutcome.exhausted
+            // While a rate-limit retry is scheduled Home stays "loading" (skeleton), never "no rows".
             publishCurrentState(
-                isLoading = false,
+                isLoading = rateLimitOutcome.retryScheduled,
                 requestKey = requestKey,
+                heroSourcesResolved = true,
             )
             ensureCollectionHeroFallback(
                 addons = activeAddons,
                 forceRefresh = force,
                 refreshSources = true,
                 requestKey = requestKey,
+            )
+        }
+    }
+
+    private fun isSectionFresh(cacheKey: String): Boolean {
+        if (cacheKey !in cachedSections) return false
+        val loadedAt = cachedSectionLoadedAt[cacheKey] ?: return false
+        return loadedAt.elapsedNow().inWholeMilliseconds < HOME_CATALOG_SECTION_FRESH_MS
+    }
+
+    /**
+     * Rows that ended with a final 429 are fetched again after [delayMs] by a non-forced refresh
+     * (which skips every row that is still fresh). Bounded by [homeRateLimitOutcome], so a long
+     * outage does not loop forever.
+     */
+    private fun scheduleRateLimitRetry(requestKey: String, delayMs: Long) {
+        rateLimitRetryCount += 1
+        rateLimitRetryJob?.cancel()
+        rateLimitRetryJob = scope.launch {
+            delay(delayMs)
+            if (currentRequestKey != requestKey) return@launch
+            refresh(
+                addons = AddonRepository.uiState.value.addons,
+                force = false,
+                definitions = currentDefinitions,
             )
         }
     }
@@ -182,6 +284,11 @@ object HomeRepository {
         currentRequestKey = null
         currentDefinitions = emptyList()
         cachedSections = emptyMap()
+        cachedSectionLoadedAt = emptyMap()
+        rateLimitRetryJob?.cancel()
+        rateLimitRetryJob = null
+        rateLimitRetryCount = 0
+        rateLimitExhausted = false
         cachedCollectionHeroItems = emptyList()
         collectionHeroJob?.cancel()
         collectionHeroJob = null
@@ -229,6 +336,7 @@ object HomeRepository {
                 heroItems = _uiState.value.heroItems,
                 sections = sections,
                 errorMessage = if (sections.isEmpty()) lastErrorMessage else null,
+                isRateLimited = rateLimitExhausted,
             )
             return
         }
@@ -258,6 +366,7 @@ object HomeRepository {
             heroItems = heroItems,
             sections = sections,
             errorMessage = if (sections.isEmpty()) lastErrorMessage else null,
+            isRateLimited = rateLimitExhausted,
         )
     }
 
@@ -478,6 +587,12 @@ private const val HOME_COLLECTION_HERO_SOURCE_ITEM_LIMIT = 8
 private const val HOME_CATALOG_FETCH_BATCH_SIZE = 4
 private const val HOME_CATALOG_PREVIEW_FETCH_LIMIT = 18
 private const val HOME_CATALOG_PUBLISH_INTERVAL = 2
+
+/** A cached Home row younger than this is not fetched again by a non-forced refresh. */
+private const val HOME_CATALOG_SECTION_FRESH_MS = 30L * 60L * 1_000L
+
+/** How often in a row rate-limited Home rows are retried automatically. */
+private const val HOME_CATALOG_RATE_LIMIT_MAX_RETRIES = 3
 
 private fun prioritizeDefinitions(
     definitions: List<HomeCatalogDefinition>,

@@ -1642,8 +1642,6 @@
     <string name="profile_manage_profiles">Gérer les profils</string>
     <string name="profile_name_placeholder">Nom du profil</string>
     <string name="profile_new">Nouveau profil</string>
-    <string name="profile_primary_addons_off">Addons principaux désactivés</string>
-    <string name="profile_primary_addons_on">Addons principaux activés</string>
     <string name="profile_remove_pin_for">Supprimer le code PIN pour %1$s</string>
     <string name="profile_remove_pin_lock">Supprimer le verrouillage PIN</string>
     <string name="profile_saving">Enregistrement…</string>
@@ -1653,8 +1651,6 @@
     <string name="profile_select_avatar">Sélectionnez un avatar pour ce profil.</string>
     <string name="profile_set_pin_lock">Configurer le verrouillage PIN</string>
     <string name="profile_unnamed">Profil sans nom</string>
-    <string name="profile_use_primary_addons">Utiliser les addons du profil principal</string>
-    <string name="profile_use_primary_addons_description">Partager la configuration des addons du profil principal plutôt que de gérer une liste séparée.</string>
     <string name="profile_who_is_watching">Qui regarde&#160;?</string>
     <string name="profile_already_active">Vous êtes déjà sur «&#160;%1$s&#160;»</string>
     <string name="provider_downloaded">Téléchargé</string>
@@ -1786,7 +1782,6 @@
     <string name="profile_pin_offline_verification_requires_online">Ce code PIN ne peut pas encore être vérifié hors ligne sur cet appareil. Connectez-vous une fois et déverrouillez-le en ligne d’abord.</string>
     <string name="profile_pin_set_failed">Impossible de définir le code PIN. Réessayez.</string>
     <string name="profile_pin_set_requires_internet">Connectez-vous à Internet pour définir un code PIN.</string>
-    <string name="profile_primary_addons_required">Ce profil utilise les addons principaux.</string>
     <string name="stream_default_name">Flux</string>
     <string name="source_embedded">Intégré</string>
     <string name="trakt_authorization_denied">Autorisation refusée</string>

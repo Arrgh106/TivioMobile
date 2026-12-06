@@ -61,6 +61,7 @@ import nuvio.composeapp.generated.resources.settings_homescreen_collection_with_
 import nuvio.composeapp.generated.resources.settings_homescreen_display_name
 import nuvio.composeapp.generated.resources.settings_homescreen_hero_source
 import nuvio.composeapp.generated.resources.settings_homescreen_hidden
+import nuvio.composeapp.generated.resources.settings_homescreen_managed_by_tivio
 import nuvio.composeapp.generated.resources.settings_homescreen_not_in_hero
 import nuvio.composeapp.generated.resources.settings_homescreen_pinned
 import nuvio.composeapp.generated.resources.settings_homescreen_pinned_to_top
@@ -430,6 +431,7 @@ internal fun HomescreenCatalogRow(
     onEnabledChange: (Boolean) -> Unit,
     dragHandleScope: ReorderableCollectionItemScope,
     onPinnedDragAttempt: () -> Unit = {},
+    onManagedRowInfo: () -> Unit = {},
 ) {
     val tokens = MaterialTheme.nuvio
     val horizontalPadding = if (isTablet) 20.dp else 16.dp
@@ -481,6 +483,10 @@ internal fun HomescreenCatalogRow(
                                 stringResource(Res.string.settings_homescreen_hidden)
                             },
                         )
+                        if (item.isManagedByTivio) {
+                            append(" • ")
+                            append(stringResource(Res.string.settings_homescreen_managed_by_tivio))
+                        }
                         if (item.isCollection) {
                             if (item.isPinnedToTop) {
                                 append(" • ")
@@ -505,17 +511,30 @@ internal fun HomescreenCatalogRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Switch(
-                    checked = item.enabled,
-                    onCheckedChange = onEnabledChange,
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = tokens.colors.onAccent,
-                        checkedTrackColor = tokens.colors.accent,
-                        uncheckedThumbColor = tokens.colors.textMuted,
-                        uncheckedTrackColor = tokens.colors.borderDefault,
-                    ),
-                )
-                if (item.isPinnedToTop) {
+                if (!item.isManagedByTivio) {
+                    Switch(
+                        checked = item.enabled,
+                        onCheckedChange = onEnabledChange,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = tokens.colors.onAccent,
+                            checkedTrackColor = tokens.colors.accent,
+                            uncheckedThumbColor = tokens.colors.textMuted,
+                            uncheckedTrackColor = tokens.colors.borderDefault,
+                        ),
+                    )
+                }
+                if (item.isManagedByTivio) {
+                    // Visibility and order come from the Tivio server: no switch, no drag handle.
+                    IconButton(
+                        onClick = onManagedRowInfo,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Lock,
+                            contentDescription = stringResource(Res.string.settings_homescreen_managed_by_tivio),
+                            tint = tokens.colors.textMuted.copy(alpha = tokens.opacity.medium),
+                        )
+                    }
+                } else if (item.isPinnedToTop) {
                     IconButton(
                         onClick = onPinnedDragAttempt,
                     ) {

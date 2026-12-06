@@ -11,6 +11,7 @@ import io.ktor.client.request.post
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.request.url
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -81,21 +82,31 @@ private val addonHttpClient = HttpClient(Darwin) {
     expectSuccess = false
 }
 
+/**
+ * The body of a 2xx [HttpResponse]. A non-2xx answer throws [AddonHttpException] with the status and
+ * the parsed `Retry-After` (message without the URL); an empty body throws [IllegalStateException].
+ */
+private suspend fun HttpResponse.successTextOrThrow(): String {
+    val payload = bodyAsText()
+    if (!status.isSuccess()) {
+        throw AddonHttpException(
+            status = status.value,
+            retryAfterSeconds = parseAddonRetryAfterSeconds(headers[HttpHeaders.RetryAfter]),
+            message = runBlocking { getString(Res.string.network_request_failed_http, status.value) },
+        )
+    }
+    if (payload.isBlank()) {
+        throw IllegalStateException(runBlocking { getString(Res.string.network_empty_response_body) })
+    }
+    return payload
+}
+
 actual suspend fun httpGetText(url: String): String =
     addonHttpClient
         .get(url) {
             accept(ContentType.Application.Json)
         }
-        .let { response ->
-            val payload = response.bodyAsText()
-            if (!response.status.isSuccess()) {
-                error(runBlocking { getString(Res.string.network_request_failed_http, response.status.value) })
-            }
-            if (payload.isBlank()) {
-                throw IllegalStateException(runBlocking { getString(Res.string.network_empty_response_body) })
-            }
-            payload
-        }
+        .let { response -> response.successTextOrThrow() }
 
 actual suspend fun httpPostJson(url: String, body: String): String =
     addonHttpClient
@@ -104,16 +115,7 @@ actual suspend fun httpPostJson(url: String, body: String): String =
             header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
             setBody(body)
         }
-        .let { response ->
-            val payload = response.bodyAsText()
-            if (!response.status.isSuccess()) {
-                error(runBlocking { getString(Res.string.network_request_failed_http, response.status.value) })
-            }
-            if (payload.isBlank()) {
-                throw IllegalStateException(runBlocking { getString(Res.string.network_empty_response_body) })
-            }
-            payload
-        }
+        .let { response -> response.successTextOrThrow() }
 
 actual suspend fun httpGetTextWithHeaders(
     url: String,
@@ -126,16 +128,7 @@ actual suspend fun httpGetTextWithHeaders(
                 header(key, value)
             }
         }
-        .let { response ->
-            val payload = response.bodyAsText()
-            if (!response.status.isSuccess()) {
-                error(runBlocking { getString(Res.string.network_request_failed_http, response.status.value) })
-            }
-            if (payload.isBlank()) {
-                throw IllegalStateException(runBlocking { getString(Res.string.network_empty_response_body) })
-            }
-            payload
-        }
+        .let { response -> response.successTextOrThrow() }
 
 actual suspend fun httpPostJsonWithHeaders(
     url: String,
@@ -151,16 +144,7 @@ actual suspend fun httpPostJsonWithHeaders(
             }
             setBody(body)
         }
-        .let { response ->
-            val payload = response.bodyAsText()
-            if (!response.status.isSuccess()) {
-                error(runBlocking { getString(Res.string.network_request_failed_http, response.status.value) })
-            }
-            if (payload.isBlank()) {
-                throw IllegalStateException(runBlocking { getString(Res.string.network_empty_response_body) })
-            }
-            payload
-        }
+        .let { response -> response.successTextOrThrow() }
 
 actual suspend fun httpRequestRaw(
     method: String,

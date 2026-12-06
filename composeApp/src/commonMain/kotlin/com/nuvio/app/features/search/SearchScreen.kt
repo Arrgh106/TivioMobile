@@ -60,6 +60,7 @@ import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.buildAddonCatalogRefreshSignature
 import com.nuvio.app.features.home.components.HomeCatalogRowSection
 import com.nuvio.app.features.home.components.HomeEmptyStateCard
+import com.nuvio.app.features.home.AddonProvisioningStateCard
 import com.nuvio.app.features.home.components.homeSectionHorizontalPaddingForWidth
 import com.nuvio.app.features.home.components.HomeSkeletonRow
 import com.nuvio.app.features.home.components.posterGridColumnCountForWidth
@@ -72,6 +73,8 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_retry
+import nuvio.composeapp.generated.resources.catalog_rate_limited_message
+import nuvio.composeapp.generated.resources.catalog_rate_limited_title
 import nuvio.composeapp.generated.resources.compose_nav_search
 import nuvio.composeapp.generated.resources.compose_search_clear
 import nuvio.composeapp.generated.resources.compose_search_discover_title
@@ -412,6 +415,12 @@ private fun SearchEmptyStateCard(
     onRetry: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    val awaitingAddonProvisioning by AddonRepository.awaitingProvisioning.collectAsStateWithLifecycle()
+    if (reason == SearchEmptyStateReason.NoActiveAddons && awaitingAddonProvisioning) {
+        // A new profile is still getting its Tivio add-on: calm "setting up" state, not "no add-ons".
+        AddonProvisioningStateCard(modifier = modifier)
+        return
+    }
     if (
         reason == SearchEmptyStateReason.RequestFailed &&
         (networkCondition == NetworkCondition.NoInternet || networkCondition == NetworkCondition.ServersUnreachable)
@@ -426,6 +435,7 @@ private fun SearchEmptyStateCard(
 
     val title: String
     val message: String
+    val offersRetry = reason == SearchEmptyStateReason.RequestFailed || reason == SearchEmptyStateReason.RateLimited
 
     when (reason) {
         SearchEmptyStateReason.NoActiveAddons -> {
@@ -443,6 +453,11 @@ private fun SearchEmptyStateCard(
             message = errorMessage ?: stringResource(Res.string.compose_search_empty_failed_message)
         }
 
+        SearchEmptyStateReason.RateLimited -> {
+            title = stringResource(Res.string.catalog_rate_limited_title)
+            message = stringResource(Res.string.catalog_rate_limited_message)
+        }
+
         SearchEmptyStateReason.NoResults, null -> {
             title = stringResource(Res.string.compose_search_empty_no_results_title)
             message = stringResource(Res.string.compose_search_empty_no_results_message)
@@ -453,12 +468,12 @@ private fun SearchEmptyStateCard(
         modifier = modifier,
         title = title,
         message = message,
-        actionLabel = if (reason == SearchEmptyStateReason.RequestFailed) {
+        actionLabel = if (offersRetry) {
             stringResource(Res.string.action_retry)
         } else {
             null
         },
-        onActionClick = if (reason == SearchEmptyStateReason.RequestFailed) onRetry else null,
+        onActionClick = if (offersRetry) onRetry else null,
     )
 }
 

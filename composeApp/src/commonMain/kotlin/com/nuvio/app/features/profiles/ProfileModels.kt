@@ -18,6 +18,7 @@ data class NuvioProfile(
     @SerialName("avatar_url") val avatarUrl: String? = null,
     @SerialName("profile_background_id") val profileBackgroundId: String? = null,
     @SerialName("profile_background_url") val profileBackgroundUrl: String? = null,
+    /** Decoded for compatibility only; ignored by the app (always the profile's own add-on list). */
     @SerialName("uses_primary_addons") val usesPrimaryAddons: Boolean = false,
     @SerialName("uses_primary_plugins") val usesPrimaryPlugins: Boolean = false,
     @SerialName("pin_enabled") val pinEnabled: Boolean = false,
@@ -31,13 +32,20 @@ data class ProfilePushPayload(
     @SerialName("profile_index") val profileIndex: Int,
     val name: String,
     @SerialName("avatar_color_hex") val avatarColorHex: String,
-    @SerialName("uses_primary_addons") val usesPrimaryAddons: Boolean = false,
     @SerialName("uses_primary_plugins") val usesPrimaryPlugins: Boolean = false,
     @SerialName("avatar_id") val avatarId: String? = null,
     @SerialName("avatar_url") val avatarUrl: String? = null,
     @SerialName("profile_background_id") val profileBackgroundId: String? = null,
     @SerialName("profile_background_url") val profileBackgroundUrl: String? = null,
-)
+) {
+    /**
+     * "Use the add-ons of profile 1" is gone: every profile uses its own add-on list and the server
+     * stores `false` whatever a client writes. Not a constructor parameter, so no caller can send
+     * `true`; still encoded (the profile JSON uses `encodeDefaults`) so the field round-trips as false.
+     */
+    @SerialName("uses_primary_addons")
+    val usesPrimaryAddons: Boolean = false
+}
 
 @Serializable
 data class PinVerifyResult(

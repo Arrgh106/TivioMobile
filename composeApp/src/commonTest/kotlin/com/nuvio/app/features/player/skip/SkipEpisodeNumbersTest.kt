@@ -55,4 +55,20 @@ class SkipEpisodeNumbersTest {
         val ordinary = dvdList.copy(tivioSeries = null)
         assertEquals(1 to 2, skipLookupSeasonEpisode("tt0118480", withAired.id, 1, 2, ordinary))
     }
+
+    @Test
+    fun tmdbListEpisodesSkipTheLookup() {
+        val pilot = MetaVideo(id = "tmdb:4629:tmdb:334079", title = "Pilot", season = 1, episode = 1, tmdbId = 334079)
+        val special = MetaVideo(id = "tmdb:4629:tmdb:900001", title = "Special", season = 0, episode = 1)
+        val tmdbList = MetaDetails(
+            id = "tmdb:4629", type = "series", name = "SG-1", videos = listOf(special, pilot),
+            tivioSeries = TivioSeriesInfo(order = "tmdb", orderSource = "tmdb"),
+        )
+
+        assertTrue(skipLookupNeedsEpisodeList("tmdb:4629", pilot.id, 1, 1))
+        assertNull(skipLookupSeasonEpisode("tmdb:4629", pilot.id, 1, 1, tmdbList))
+        assertNull(skipLookupSeasonEpisode("tmdb:4629", special.id, 0, 1, tmdbList))
+        // Without the list loaded the own id alone keeps the lookup off.
+        assertNull(skipLookupSeasonEpisode("tmdb:4629", pilot.id, 1, 1, meta = null))
+    }
 }

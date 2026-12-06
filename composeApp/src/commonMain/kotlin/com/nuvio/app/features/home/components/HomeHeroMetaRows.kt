@@ -5,10 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,10 +20,10 @@ import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.format.formatReleaseDateForDisplay
 import com.nuvio.app.core.i18n.localizedMediaStatusLabel
 import com.nuvio.app.features.details.components.DetailHeroMetaBadge
-import com.nuvio.app.features.details.components.ImdbRatingSourceLabel
-import com.nuvio.app.features.details.components.ImdbYellow
+import com.nuvio.app.features.details.components.OverallRating
+import com.nuvio.app.features.details.components.OverallRatingLabel
 import com.nuvio.app.features.details.components.RatingsRow
-import com.nuvio.app.features.details.components.formatOneDecimal
+import com.nuvio.app.features.details.components.selectOverallRating
 import com.nuvio.app.features.details.formatRuntimeForDisplay
 import com.nuvio.app.features.home.MetaPreview
 import nuvio.composeapp.generated.resources.Res
@@ -57,13 +55,17 @@ internal fun HomeHeroMetaRows(
     val badges = listOfNotNull(item.ageRating?.trim()?.takeIf { it.isNotBlank() }, status)
     val language = item.language?.trim()?.takeIf { it.isNotBlank() }?.uppercase()
     val ratings = if (showMdbListRatings) item.externalRatings else emptyList()
-    val imdbRating = item.imdbRating?.trim()
-        ?.takeIf { showImdbRating && ratings.isEmpty() }
-        ?.toDoubleOrNull()
-        ?.takeIf { it > 0.0 }
-        ?.let(::formatOneDecimal)
-    val primaryImdbRating = imdbRating?.takeIf { !isSeries && badges.isEmpty() }
-    val secondaryImdbRating = imdbRating?.takeIf { primaryImdbRating == null }
+    // IMDb (real values only) or else TMDB, each with its own logo; hidden while MDBList
+    // ratings are shown (TMDB stays when they carry no TMDB entry).
+    val overallRating = selectOverallRating(
+        imdbRating = item.imdbRating,
+        tmdbRating = item.tmdbRating,
+        showOverallRatings = showImdbRating,
+        isMdbListActive = ratings.isNotEmpty(),
+        mdbListRatings = ratings,
+    )
+    val primaryImdbRating = overallRating?.takeIf { !isSeries && badges.isEmpty() }
+    val secondaryImdbRating = overallRating?.takeIf { primaryImdbRating == null }
     val horizontalAlignment = if (isTablet) Alignment.Start else Alignment.CenterHorizontally
     val rowArrangement = Arrangement.spacedBy(8.dp, horizontalAlignment)
 
@@ -130,18 +132,13 @@ internal fun HomeHeroMetaRows(
 }
 
 @Composable
-private fun HeroImdbRating(rating: String) {
-    val textStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        ImdbRatingSourceLabel(storeTextStyle = textStyle)
-        Spacer(modifier = Modifier.width(5.dp))
-        Text(
-            text = rating,
-            style = textStyle,
-            color = ImdbYellow,
-            maxLines = 1,
-        )
-    }
+private fun HeroImdbRating(rating: OverallRating) {
+    OverallRatingLabel(
+        rating = rating,
+        textStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+        spacing = 5.dp,
+        maxLines = 1,
+    )
 }
 
 @Composable

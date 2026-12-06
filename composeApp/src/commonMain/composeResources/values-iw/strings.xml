@@ -1624,8 +1624,6 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <string name="profile_manage_profiles">ניהול פרופילים</string>
     <string name="profile_name_placeholder">שם פרופיל</string>
     <string name="profile_new">פרופיל חדש</string>
-    <string name="profile_primary_addons_off">תוספים ראשיים כבויים</string>
-    <string name="profile_primary_addons_on">תוספים ראשיים פועלים</string>
     <string name="profile_remove_pin_for">הסרת PIN עבור %1$s</string>
     <string name="profile_remove_pin_lock">הסרת נעילת PIN</string>
     <string name="profile_saving">שומר...</string>
@@ -1635,8 +1633,6 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <string name="profile_select_avatar">בחירת אווטאר לפרופיל זה.</string>
     <string name="profile_set_pin_lock">הגדרת נעילת PIN</string>
     <string name="profile_unnamed">פרופיל ללא שם</string>
-    <string name="profile_use_primary_addons">שימוש בתוספים ראשיים</string>
-    <string name="profile_use_primary_addons_description">שיתוף הגדרת התוספים של הפרופיל הראשי במקום ניהול רשימה נפרדת.</string>
     <string name="profile_who_is_watching">מי צופה?</string>
     <string name="profile_already_active">הפרופיל &quot;%1$s&quot; כבר פעיל</string>
     <string name="provider_downloaded">הורד</string>
@@ -1768,7 +1764,6 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <string name="profile_pin_offline_verification_requires_online">עדיין לא ניתן לאמת PIN זה במצב לא מקוון במכשיר זה. יש להתחבר פעם אחת ולבטל תחילה את הנעילה באופן מקוון.</string>
     <string name="profile_pin_set_failed">לא ניתן להגדיר PIN. יש לנסות שוב.</string>
     <string name="profile_pin_set_requires_internet">יש להתחבר לאינטרנט כדי להגדיר PIN.</string>
-    <string name="profile_primary_addons_required">פרופיל זה משתמש בתוספים הראשיים.</string>
     <string name="stream_default_name">זרם</string>
     <string name="source_embedded">מוטמע</string>
     <string name="trakt_authorization_denied">ההרשאה נדחתה</string>

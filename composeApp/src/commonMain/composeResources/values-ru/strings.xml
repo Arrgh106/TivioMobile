@@ -1464,8 +1464,6 @@
     <string name="profile_manage_profiles">Управление профилями</string>
     <string name="profile_name_placeholder">Имя профиля</string>
     <string name="profile_new">Новый профиль</string>
-    <string name="profile_primary_addons_off">Основные дополнения отключены</string>
-    <string name="profile_primary_addons_on">Основные дополнения включены</string>
     <string name="profile_remove_pin_for">Удалить PIN для %1$s</string>
     <string name="profile_remove_pin_lock">Удалить блокировку PIN</string>
     <string name="profile_saving">Сохранение...</string>
@@ -1475,8 +1473,6 @@
     <string name="profile_select_avatar">Выберите аватар для этого профиля.</string>
     <string name="profile_set_pin_lock">Установить замок PIN</string>
     <string name="profile_unnamed">Безымянный профиль</string>
-    <string name="profile_use_primary_addons">Используйте основные дополнения</string>
-    <string name="profile_use_primary_addons_description">Поделитесь настройками дополнений основного профиля вместо управления отдельным списком.</string>
     <string name="profile_who_is_watching">Кто смотрит?</string>
     <string name="provider_downloaded">Скачано</string>
     <string name="resume_prompt_action">Продолжить</string>
@@ -1592,7 +1588,6 @@
     <string name="profile_pin_offline_verification_requires_online">Этот PIN пока нельзя проверить в автономном режиме на этом устройстве. Подключитесь один раз и сначала разблокируйте его онлайн.</string>
     <string name="profile_pin_set_failed">Не удалось установить PIN. Попробуйте еще раз.</string>
     <string name="profile_pin_set_requires_internet">Подключитесь к Интернету, чтобы установить PIN.</string>
-    <string name="profile_primary_addons_required">В этом профиле используются основные дополнения.</string>
     <string name="stream_default_name">поток</string>
     <string name="source_embedded">Встроенный</string>
     <string name="trakt_authorization_denied">Авторизация отклонена</string>

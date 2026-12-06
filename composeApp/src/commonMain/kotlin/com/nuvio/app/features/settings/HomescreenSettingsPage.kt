@@ -53,6 +53,7 @@ import nuvio.composeapp.generated.resources.settings_homescreen_empty_title
 import nuvio.composeapp.generated.resources.settings_homescreen_keep_home_focused
 import nuvio.composeapp.generated.resources.settings_homescreen_limit_reached
 import nuvio.composeapp.generated.resources.settings_homescreen_load_failed_title
+import nuvio.composeapp.generated.resources.settings_homescreen_managed_by_tivio_toast
 import nuvio.composeapp.generated.resources.settings_homescreen_no_sources_selected
 import nuvio.composeapp.generated.resources.settings_homescreen_pin_to_move_toast
 import nuvio.composeapp.generated.resources.settings_homescreen_section_catalogs
@@ -183,6 +184,7 @@ internal fun LazyListScope.homescreenSettingsContent(
             ) {
                 val hapticFeedback = LocalHapticFeedback.current
                 val pinToMoveToast = stringResource(Res.string.settings_homescreen_pin_to_move_toast)
+                val managedByTivioToast = stringResource(Res.string.settings_homescreen_managed_by_tivio_toast)
 
                 HomescreenCatalogList(
                     isTablet = isTablet,
@@ -190,6 +192,10 @@ internal fun LazyListScope.homescreenSettingsContent(
                     onPinnedDragAttempt = {
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                         NuvioToastController.show(pinToMoveToast)
+                    },
+                    onManagedRowInfo = {
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                        NuvioToastController.show(managedByTivioToast)
                     },
                 )
             }
@@ -317,6 +323,7 @@ private fun HomescreenCatalogList(
     isTablet: Boolean,
     items: List<HomeCatalogSettingsItem>,
     onPinnedDragAttempt: () -> Unit,
+    onManagedRowInfo: () -> Unit,
 ) {
     var expandedKey by remember { mutableStateOf<String?>(null) }
     val hapticFeedback = LocalHapticFeedback.current
@@ -327,6 +334,10 @@ private fun HomescreenCatalogList(
         val fromItem = items.getOrNull(from.index)
         val toItem = items.getOrNull(to.index)
         if (fromItem?.isPinnedToTop == true || toItem?.isPinnedToTop == true) {
+            return@rememberReorderableLazyListState
+        }
+        // Rows and collections of the Tivio server keep the server's order at the top.
+        if (fromItem?.isManagedByTivio == true || toItem?.isManagedByTivio == true) {
             return@rememberReorderableLazyListState
         }
         HomeCatalogSettingsRepository.moveByIndex(from.index, to.index)
@@ -344,7 +355,7 @@ private fun HomescreenCatalogList(
                 ReorderableItem(
                     reorderableLazyListState,
                     key = item.key,
-                    enabled = !item.isPinnedToTop,
+                    enabled = !item.isPinnedToTop && !item.isManagedByTivio,
                 ) { isDragging ->
                     val elevation by animateDpAsState(if (isDragging) 4.dp else 0.dp)
 
@@ -364,6 +375,7 @@ private fun HomescreenCatalogList(
                                 onEnabledChange = { HomeCatalogSettingsRepository.setEnabled(item.key, it) },
                                 dragHandleScope = this@ReorderableItem,
                                 onPinnedDragAttempt = onPinnedDragAttempt,
+                                onManagedRowInfo = onManagedRowInfo,
                             )
                         }
                     }

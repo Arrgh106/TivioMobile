@@ -15,13 +15,13 @@ class SeriesPlaybackResolverTest {
     @Test
     fun seriesPrimaryAction_restarts_at_first_episode_when_series_is_marked_watched() {
         val meta = MetaDetails(
-            id = "show",
+            id = "tt1",
             type = "series",
             name = "Show",
             videos = listOf(
-                MetaVideo(id = "show:0:1", title = "Special", season = 0, episode = 1, released = "2026-02-01"),
-                MetaVideo(id = "show:1:1", title = "Pilot", season = 1, episode = 1, released = "2026-03-01"),
-                MetaVideo(id = "show:1:2", title = "Finale", season = 1, episode = 2, released = "2026-03-08"),
+                MetaVideo(id = "tt1:0:1", title = "Special", season = 0, episode = 1, released = "2026-02-01"),
+                MetaVideo(id = "tt1:1:1", title = "Pilot", season = 1, episode = 1, released = "2026-03-01"),
+                MetaVideo(id = "tt1:1:2", title = "Finale", season = 1, episode = 2, released = "2026-03-08"),
             ),
         )
         val todayIsoDate = "2026-03-30"
@@ -38,7 +38,7 @@ class SeriesPlaybackResolverTest {
         )
 
         assertNotNull(action, "A watched series must still select an episode for the Play button")
-        assertEquals("show:1:1", action.videoId)
+        assertEquals("tt1:1:1", action.videoId)
         assertEquals(1, action.seasonNumber)
         assertEquals(1, action.episodeNumber)
         assertEquals("Pilot", action.episodeTitle)
@@ -49,7 +49,7 @@ class SeriesPlaybackResolverTest {
     @Test
     fun seriesPrimaryAction_uses_latest_watched_episode_when_manual_mark_exists() {
         val meta = MetaDetails(
-            id = "show",
+            id = "tt1",
             type = "series",
             name = "Show",
             videos = listOf(
@@ -63,7 +63,7 @@ class SeriesPlaybackResolverTest {
             entries = emptyList(),
             watchedItems = listOf(
                 WatchedItem(
-                    id = "show",
+                    id = "tt1",
                     type = "series",
                     name = "Episode 2",
                     season = 1,
@@ -76,7 +76,7 @@ class SeriesPlaybackResolverTest {
 
         assertNotNull(action)
         assertEquals("Next Up • S1 E3", action.label)
-        assertEquals("show:1:3", action.videoId)
+        assertEquals("tt1:1:3", action.videoId)
         assertEquals(1, action.seasonNumber)
         assertEquals(3, action.episodeNumber)
     }
@@ -84,7 +84,7 @@ class SeriesPlaybackResolverTest {
     @Test
     fun seriesPrimaryAction_prefers_next_up_when_manual_watch_is_newer_than_resume() {
         val meta = MetaDetails(
-            id = "show",
+            id = "tt1",
             type = "series",
             name = "Show",
             videos = listOf(
@@ -98,9 +98,9 @@ class SeriesPlaybackResolverTest {
             entries = listOf(
                 WatchProgressEntry(
                     contentType = "series",
-                    parentMetaId = "show",
+                    parentMetaId = "tt1",
                     parentMetaType = "series",
-                    videoId = "show:1:2",
+                    videoId = "tt1:1:2",
                     title = "Show",
                     seasonNumber = 1,
                     episodeNumber = 2,
@@ -112,7 +112,7 @@ class SeriesPlaybackResolverTest {
             ),
             watchedItems = listOf(
                 WatchedItem(
-                    id = "show",
+                    id = "tt1",
                     type = "series",
                     name = "Episode 2",
                     season = 1,
@@ -125,7 +125,7 @@ class SeriesPlaybackResolverTest {
 
         assertNotNull(action)
         assertEquals("Next Up • S1 E3", action.label)
-        assertEquals("show:1:3", action.videoId)
+        assertEquals("tt1:1:3", action.videoId)
     }
 
     @Test
@@ -171,14 +171,14 @@ class SeriesPlaybackResolverTest {
     @Test
     fun seriesPrimaryAction_prefers_default_video_id_when_nothing_watched() {
         val meta = MetaDetails(
-            id = "show",
+            id = "tt1",
             type = "series",
             name = "Show",
-            defaultVideoId = "show:1:2",
+            defaultVideoId = "tt1:1:2",
             videos = listOf(
-                MetaVideo(id = "show:1:1", title = "Episode 1", season = 1, episode = 1, released = "2026-03-01"),
-                MetaVideo(id = "show:1:2", title = "Episode 2", season = 1, episode = 2, released = "2026-03-08"),
-                MetaVideo(id = "show:1:3", title = "Episode 3", season = 1, episode = 3, released = "2026-03-15"),
+                MetaVideo(id = "tt1:1:1", title = "Episode 1", season = 1, episode = 1, released = "2026-03-01"),
+                MetaVideo(id = "tt1:1:2", title = "Episode 2", season = 1, episode = 2, released = "2026-03-08"),
+                MetaVideo(id = "tt1:1:3", title = "Episode 3", season = 1, episode = 3, released = "2026-03-15"),
             ),
         )
 
@@ -191,7 +191,7 @@ class SeriesPlaybackResolverTest {
 
         assertNotNull(action)
         assertEquals("Play S1 E2", action.label)
-        assertEquals("show:1:2", action.videoId)
+        assertEquals("tt1:1:2", action.videoId)
         assertEquals(1, action.seasonNumber)
         assertEquals(2, action.episodeNumber)
     }
@@ -199,14 +199,14 @@ class SeriesPlaybackResolverTest {
     @Test
     fun seriesPrimaryAction_ignores_default_video_id_when_progress_exists() {
         val meta = MetaDetails(
-            id = "show",
+            id = "tt1",
             type = "series",
             name = "Show",
-            defaultVideoId = "show:1:2",
+            defaultVideoId = "tt1:1:2",
             videos = listOf(
-                MetaVideo(id = "show:1:1", title = "Episode 1", season = 1, episode = 1, released = "2026-03-01"),
-                MetaVideo(id = "show:1:2", title = "Episode 2", season = 1, episode = 2, released = "2026-03-08"),
-                MetaVideo(id = "show:1:3", title = "Episode 3", season = 1, episode = 3, released = "2026-03-15"),
+                MetaVideo(id = "tt1:1:1", title = "Episode 1", season = 1, episode = 1, released = "2026-03-01"),
+                MetaVideo(id = "tt1:1:2", title = "Episode 2", season = 1, episode = 2, released = "2026-03-08"),
+                MetaVideo(id = "tt1:1:3", title = "Episode 3", season = 1, episode = 3, released = "2026-03-15"),
             ),
         )
 
@@ -214,9 +214,9 @@ class SeriesPlaybackResolverTest {
             entries = listOf(
                 WatchProgressEntry(
                     contentType = "series",
-                    parentMetaId = "show",
+                    parentMetaId = "tt1",
                     parentMetaType = "series",
-                    videoId = "show:1:1",
+                    videoId = "tt1:1:1",
                     title = "Show",
                     seasonNumber = 1,
                     episodeNumber = 1,
@@ -232,13 +232,13 @@ class SeriesPlaybackResolverTest {
 
         assertNotNull(action)
         assertEquals("Resume S1 E1", action.label)
-        assertEquals("show:1:1", action.videoId)
+        assertEquals("tt1:1:1", action.videoId)
     }
 
     @Test
     fun nextReleasedEpisodeAfter_global_index_fallback_ignores_specials() {
         val meta = MetaDetails(
-            id = "show",
+            id = "tt1",
             type = "series",
             name = "Show",
             videos = listOf(
@@ -263,24 +263,24 @@ class SeriesPlaybackResolverTest {
     }
 
     private val tivioMeta = MetaDetails(
-        id = "show",
+        id = "tt1",
         type = "series",
         name = "Show",
         videos = listOf(
-            MetaVideo(id = "show:tvdb:101", title = "Episode 1", season = 1, episode = 1, released = "2026-01-08"),
-            MetaVideo(id = "show:tvdb:102", title = "Episode 2", season = 1, episode = 2, released = "2026-01-15"),
-            MetaVideo(id = "show:tvdb:103", title = "Episode 3", season = 1, episode = 3, released = "2026-01-22"),
+            MetaVideo(id = "tt1:tvdb:101", title = "Episode 1", season = 1, episode = 1, released = "2026-01-08"),
+            MetaVideo(id = "tt1:tvdb:102", title = "Episode 2", season = 1, episode = 2, released = "2026-01-15"),
+            MetaVideo(id = "tt1:tvdb:103", title = "Episode 3", season = 1, episode = 3, released = "2026-01-22"),
         ),
         tivioSeries = TivioSeriesInfo(order = "dvd"),
     )
 
     private val ordinaryMeta = MetaDetails(
-        id = "show",
+        id = "tt1",
         type = "series",
         name = "Show",
         videos = listOf(
-            MetaVideo(id = "show:1:1", title = "Episode 1", season = 1, episode = 1, released = "2026-01-08"),
-            MetaVideo(id = "show:1:2", title = "Episode 2", season = 1, episode = 2, released = "2026-01-15"),
+            MetaVideo(id = "tt1:1:1", title = "Episode 1", season = 1, episode = 1, released = "2026-01-08"),
+            MetaVideo(id = "tt1:1:2", title = "Episode 2", season = 1, episode = 2, released = "2026-01-15"),
         ),
     )
 
@@ -290,10 +290,10 @@ class SeriesPlaybackResolverTest {
             seasonNumber = 1,
             episodeNumber = 1,
             todayIsoDate = "2026-02-01",
-            videoId = "show:tvdb:102",
+            videoId = "tt1:tvdb:102",
         )
 
-        assertEquals("show:tvdb:103", next?.id)
+        assertEquals("tt1:tvdb:103", next?.id)
     }
 
     @Test
@@ -306,7 +306,7 @@ class SeriesPlaybackResolverTest {
                 seasonNumber = 1,
                 episodeNumber = 1,
                 todayIsoDate = "2026-02-01",
-                videoId = "show:1:1",
+                videoId = "tt1:1:1",
             ),
         )
     }
@@ -315,23 +315,23 @@ class SeriesPlaybackResolverTest {
     fun nextReleasedEpisodeAfter_matches_numbers_on_ordinary_list() {
         val next = ordinaryMeta.nextReleasedEpisodeAfter(seasonNumber = 1, episodeNumber = 1, todayIsoDate = "2026-02-01")
 
-        assertEquals("show:1:2", next?.id)
+        assertEquals("tt1:1:2", next?.id)
     }
 
     @Test
     fun videoForAction_finds_own_id_on_tivio_list_regardless_of_numbers() {
-        assertEquals("show:tvdb:102", tivioMeta.videoForAction("show:tvdb:102", 1, 1)?.id)
+        assertEquals("tt1:tvdb:102", tivioMeta.videoForAction("tt1:tvdb:102", 1, 1)?.id)
     }
 
     @Test
     fun videoForAction_returns_null_when_own_id_is_missing_from_tivio_list() {
-        assertNull(tivioMeta.videoForAction("show:tvdb:999", 1, 1))
+        assertNull(tivioMeta.videoForAction("tt1:tvdb:999", 1, 1))
     }
 
     @Test
     fun videoForAction_matches_numbers_on_ordinary_list() {
-        assertEquals("show:1:2", ordinaryMeta.videoForAction("show:1:2", 1, 2)?.id)
-        assertEquals("show:1:2", ordinaryMeta.videoForAction("anything", 1, 2)?.id)
+        assertEquals("tt1:1:2", ordinaryMeta.videoForAction("tt1:1:2", 1, 2)?.id)
+        assertEquals("tt1:1:2", ordinaryMeta.videoForAction("anything", 1, 2)?.id)
     }
 
     @Test

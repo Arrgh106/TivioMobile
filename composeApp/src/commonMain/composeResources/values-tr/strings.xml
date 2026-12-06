@@ -1390,8 +1390,6 @@
     <string name="profile_manage_profiles">Profilleri yönet</string>
     <string name="profile_name_placeholder">Profil adı</string>
     <string name="profile_new">Yeni profil</string>
-    <string name="profile_primary_addons_off">Ana eklentiler kapalı</string>
-    <string name="profile_primary_addons_on">Ana eklentiler açık</string>
     <string name="profile_remove_pin_for">%1$s için PIN'i kaldır</string>
     <string name="profile_remove_pin_lock">PIN kilidini kaldır</string>
     <string name="profile_saving">Kaydediliyor...</string>
@@ -1401,8 +1399,6 @@
     <string name="profile_select_avatar">Bu profil için bir avatar seç.</string>
     <string name="profile_set_pin_lock">PIN kilidi koy</string>
     <string name="profile_unnamed">Adsız profil</string>
-    <string name="profile_use_primary_addons">Ana eklentileri kullan</string>
-    <string name="profile_use_primary_addons_description">Ayrı bir liste yönetmek yerine ana profilin eklenti ayarlarını paylaş.</string>
     <string name="profile_who_is_watching">Kim izliyor?</string>
     <string name="provider_downloaded">İndirildi</string>
     <string name="resume_prompt_action">Devam et</string>
@@ -1518,7 +1514,6 @@
     <string name="profile_pin_offline_verification_requires_online">Bu PIN bu cihazda henüz çevrimdışı doğrulanamaz. Önce bir kez bağlanıp çevrimiçi kilidini aç.</string>
     <string name="profile_pin_set_failed">PIN ayarlanamadı. Tekrar dene.</string>
     <string name="profile_pin_set_requires_internet">PIN ayarlamak için internete bağlan.</string>
-    <string name="profile_primary_addons_required">Bu profil ana eklentileri kullanıyor.</string>
     <string name="stream_default_name">Yayın</string>
     <string name="source_embedded">Gömülü</string>
     <string name="trakt_authorization_denied">Yetkilendirme reddedildi</string>

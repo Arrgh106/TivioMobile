@@ -2,6 +2,13 @@ package com.nuvio.app.features.collection
 
 import co.touchlab.kermit.Logger
 import com.nuvio.app.features.addons.AddonRepository
+import com.nuvio.app.features.addons.ManagedAddon
+import com.nuvio.app.features.addons.TIVIO_ADDON_MANIFEST_ID
+import com.nuvio.app.features.addons.enabledAddons
+import com.nuvio.app.features.addons.hasPendingEnabledManifests
+import com.nuvio.app.features.addons.isTivio
+import com.nuvio.app.features.catalog.addonRateLimitRetryDelayMs
+import com.nuvio.app.features.catalog.isAddonRateLimited
 import com.nuvio.app.features.catalog.CATALOG_PAGE_SIZE
 import com.nuvio.app.features.catalog.CatalogPage
 import com.nuvio.app.features.catalog.CatalogTarget
@@ -18,10 +25,16 @@ import com.nuvio.app.features.home.filterReleasedItems
 import com.nuvio.app.features.home.stableKey
 import com.nuvio.app.features.trakt.TraktPublicListSourceResolver
 import com.nuvio.app.features.watchprogress.CurrentDateProvider
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,6 +43,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.collections_folder_addon_not_found
+import nuvio.composeapp.generated.resources.collections_folder_rate_limited
 import nuvio.composeapp.generated.resources.collections_folder_trakt_movie_list
 import nuvio.composeapp.generated.resources.collections_folder_trakt_series_list
 import nuvio.composeapp.generated.resources.collections_tab_all
@@ -98,7 +112,12 @@ object FolderDetailRepository {
     private val _uiState = MutableStateFlow(FolderDetailUiState())
     val uiState: StateFlow<FolderDetailUiState> = _uiState.asStateFlow()
 
+    /** Guards [loadJobs] and [generation]: jobs are started from the UI and from coroutines. */
+    private val jobsLock = SynchronizedObject()
     private val loadJobs = mutableMapOf<Int, Job>()
+
+    /** Bumped by [clear]; a manifest wait that finishes for an older folder does nothing. */
+    private var generation = 0
     private var activeCollectionId: String? = null
     private var activeFolderId: String? = null
     private var activeShowCatalogType: Boolean? = null
@@ -137,6 +156,8 @@ object FolderDetailRepository {
         val showAll = collection.showAllTab && sources.size > 1
         val addons = AddonRepository.uiState.value.addons
 
+        // Tab index of every source that got a tab (sources without a usable catalog get none).
+        val sourceTabs = mutableListOf<Pair<Int, CollectionSource>>()
         val tabs = buildList {
             if (showAll) {
                 add(
@@ -147,10 +168,11 @@ object FolderDetailRepository {
                     ),
                 )
             }
-            sources.forEachIndexed { sourceIndex, source ->
+            sources.forEach { source ->
                 if (source.isTmdb) {
                     val mediaType = TmdbCollectionMediaType.fromString(source.mediaType)
                     val type = if (mediaType == TmdbCollectionMediaType.TV) "series" else "movie"
+                    sourceTabs += size to source
                     add(
                         FolderTab(
                             label = source.title?.takeIf { it.isNotBlank() } ?: "TMDB",
@@ -179,6 +201,7 @@ object FolderDetailRepository {
                             },
                         )
                     }
+                    sourceTabs += size to source
                     add(
                         FolderTab(
                             label = source.title?.takeIf { it.isNotBlank() } ?: "Trakt",
@@ -192,31 +215,15 @@ object FolderDetailRepository {
                         ),
                     )
                 } else {
-                    val catalogSource = source.addonCatalogSource() ?: return@forEachIndexed
-                    val resolvedCatalog = addons.findCollectionCatalog(catalogSource)
-                    val addon = resolvedCatalog?.addon
-                    val catalog = resolvedCatalog?.catalog
-                    val typeLabel = localizedMediaTypeLabel(catalogSource.type)
+                    val catalogSource = source.addonCatalogSource() ?: return@forEach
+                    sourceTabs += size to source
                     add(
-                        FolderTab(
-                            label = folderCatalogTabLabel(
-                                catalogName = catalog?.name ?: catalogSource.catalogId,
-                                typeLabel = typeLabel,
-                                genre = catalogSource.genre,
-                                showCatalogType = showCatalogType,
-                                withType = { name, type ->
-                                    runBlocking { getString(Res.string.home_catalog_default_title, name, type) }
-                                },
-                            ),
-                            typeLabel = typeLabel,
+                        addonSourceTab(
                             source = source,
-                            sourceKey = source.catalogRouteKey(),
-                            manifestUrl = addon?.manifestUrl,
-                            type = catalogSource.type,
-                            catalogId = catalogSource.catalogId,
-                            genre = catalogSource.genre,
-                            supportsPagination = catalog?.supportsPagination() == true,
-                            isLoading = true,
+                            catalogSource = catalogSource,
+                            resolved = addons.findCollectionCatalog(catalogSource),
+                            folder = folder,
+                            showCatalogType = showCatalogType,
                         ),
                     )
                 }
@@ -233,30 +240,127 @@ object FolderDetailRepository {
             showAllTab = showAll,
         )
 
-        // Load catalog data for each source
-        sources.forEachIndexed { sourceIndex, source ->
-            val tabIndex = if (showAll) sourceIndex + 1 else sourceIndex
+        // Load catalog data for each source. Add-on sources whose catalog is not in a loaded
+        // manifest yet wait (bounded) for the manifests before they are judged.
+        val pending = mutableListOf<PendingAddonTab>()
+        sourceTabs.forEach { (tabIndex, source) ->
             val catalogSource = source.addonCatalogSource()
-            val resolvedCatalog = catalogSource?.let { addons.findCollectionCatalog(it) }
-            if (!source.isTmdb && !source.isTrakt && resolvedCatalog == null) {
-                updateTab(tabIndex) {
-                    it.copy(
-                        isLoading = false,
-                        error = runBlocking {
-                            getString(Res.string.collections_folder_addon_not_found, catalogSource?.addonId.orEmpty())
-                        },
+            if (source.isTmdb || source.isTrakt || catalogSource == null) {
+                loadTabPage(tabIndex, reset = true)
+            } else if (addons.findCollectionCatalog(catalogSource) != null) {
+                loadTabPage(tabIndex, reset = true)
+            } else {
+                pending += PendingAddonTab(tabIndex, source, catalogSource)
+            }
+        }
+        if (pending.isNotEmpty()) {
+            val catalogSources = pending.map { it.catalogSource }
+            if (folderManifestsSettled(addons, catalogSources)) {
+                resolvePendingAddonTabs(pending, addons, folder, showCatalogType)
+            } else {
+                val startedGeneration = currentGeneration()
+                val waitJob = scope.launch {
+                    val settled = withTimeoutOrNull(FOLDER_MANIFEST_WAIT_MS) {
+                        AddonRepository.uiState.first { state ->
+                            folderManifestsSettled(state.addons, catalogSources)
+                        }
+                    }
+                    if (settled == null) {
+                        log.w { "Add-on manifests still loading after ${FOLDER_MANIFEST_WAIT_MS} ms" }
+                    }
+                    if (currentGeneration() != startedGeneration) return@launch
+                    resolvePendingAddonTabs(
+                        pending = pending,
+                        addons = AddonRepository.uiState.value.addons,
+                        folder = folder,
+                        showCatalogType = showCatalogType,
                     )
                 }
-                return@forEachIndexed
+                putJob(MANIFEST_WAIT_JOB_KEY, waitJob)
             }
-
-            loadTabPage(tabIndex, reset = true)
         }
 
         // If no sources, mark as done
-        if (sources.isEmpty()) {
+        if (sourceTabs.isEmpty()) {
             _uiState.value = _uiState.value.copy(isLoading = false)
         }
+    }
+
+    private fun addonSourceTab(
+        source: CollectionSource,
+        catalogSource: CollectionCatalogSource,
+        resolved: ResolvedCollectionCatalog?,
+        folder: CollectionFolder,
+        showCatalogType: Boolean,
+    ): FolderTab {
+        val catalog = resolved?.catalog
+        val typeLabel = localizedMediaTypeLabel(catalogSource.type)
+        return FolderTab(
+            label = folderCatalogTabLabel(
+                catalogName = catalog?.name
+                    ?: folder.title.takeIf { isTivioCollectionSource(catalogSource, folder) }
+                    ?: catalogSource.catalogId,
+                typeLabel = typeLabel,
+                genre = catalogSource.genre,
+                showCatalogType = showCatalogType,
+                withType = { name, type ->
+                    runBlocking { getString(Res.string.home_catalog_default_title, name, type) }
+                },
+            ),
+            typeLabel = typeLabel,
+            source = source,
+            sourceKey = source.catalogRouteKey(),
+            manifestUrl = resolved?.addon?.manifestUrl,
+            type = catalogSource.type,
+            catalogId = catalogSource.catalogId,
+            genre = catalogSource.genre,
+            supportsPagination = catalog?.supportsPagination() == true,
+            isLoading = true,
+        )
+    }
+
+    /** Judges add-on sources that were not resolvable when the folder opened. */
+    private fun resolvePendingAddonTabs(
+        pending: List<PendingAddonTab>,
+        addons: List<ManagedAddon>,
+        folder: CollectionFolder,
+        showCatalogType: Boolean,
+    ) {
+        pending.forEach { (tabIndex, source, catalogSource) ->
+            val resolved = addons.findCollectionCatalog(catalogSource)
+            if (resolved != null) {
+                val tab = addonSourceTab(source, catalogSource, resolved, folder, showCatalogType)
+                updateTab(tabIndex) { tab }
+                loadTabPage(tabIndex, reset = true)
+                return@forEach
+            }
+            when (unresolvedFolderSourceOutcome(catalogSource, addons)) {
+                UnresolvedFolderSourceOutcome.EmptyTivioCollection -> {
+                    // Contract "Sammlungen" rule 5: the season of this Tivio collection just
+                    // ended and the loaded Tivio manifest no longer lists its catalog. Show an
+                    // empty list, no error, until the server removes the collection.
+                    updateTab(tabIndex) {
+                        it.copy(
+                            isLoading = false,
+                            items = emptyList(),
+                            nextSkip = null,
+                            error = null,
+                        )
+                    }
+                }
+                UnresolvedFolderSourceOutcome.NotAvailable -> {
+                    updateTab(tabIndex) {
+                        it.copy(
+                            isLoading = false,
+                            error = runBlocking {
+                                getString(Res.string.collections_folder_addon_not_found, catalogSource.addonId)
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        rebuildAllTab()
     }
 
     fun selectTab(index: Int) {
@@ -264,12 +368,24 @@ object FolderDetailRepository {
     }
 
     fun clear() {
-        loadJobs.values.forEach { it.cancel() }
-        loadJobs.clear()
+        synchronized(jobsLock) {
+            generation++
+            loadJobs.values.forEach { it.cancel() }
+            loadJobs.clear()
+        }
         activeCollectionId = null
         activeFolderId = null
         activeShowCatalogType = null
         _uiState.value = FolderDetailUiState()
+    }
+
+    private fun currentGeneration(): Int = synchronized(jobsLock) { generation }
+
+    private fun putJob(key: Int, job: Job) {
+        synchronized(jobsLock) {
+            loadJobs.remove(key)?.cancel()
+            loadJobs[key] = job
+        }
     }
 
     fun loadMoreSelectedTab() {
@@ -331,74 +447,117 @@ object FolderDetailRepository {
             }
         }
 
-        loadJobs.remove(index)?.cancel()
+        synchronized(jobsLock) { loadJobs.remove(index)?.cancel() }
         val job = scope.launch {
-            runCatching {
-                val source = currentTab.source
-                when {
-                    source?.isTmdb == true -> TmdbCollectionSourceResolver.resolve(
-                        source = source,
-                        page = if (reset) 1 else requestedSkip,
-                    )
+            var rateLimitRetries = 0
+            while (true) {
+                val result = runCatching {
+                    val source = currentTab.source
+                    when {
+                        source?.isTmdb == true -> TmdbCollectionSourceResolver.resolve(
+                            source = source,
+                            page = if (reset) 1 else requestedSkip,
+                        )
 
-                    source?.isTrakt == true -> TraktPublicListSourceResolver.resolve(
-                        source = source,
-                        page = if (reset) 1 else requestedSkip,
-                    )
+                        source?.isTrakt == true -> TraktPublicListSourceResolver.resolve(
+                            source = source,
+                            page = if (reset) 1 else requestedSkip,
+                        )
 
-                    else -> fetchCatalogPage(
-                        manifestUrl = requireNotNull(currentTab.manifestUrl),
-                        type = currentTab.type,
-                        catalogId = currentTab.catalogId,
-                        genre = currentTab.genre,
-                        skip = requestedSkip.takeIf { it > 0 },
-                    )
-                }.withUnreleasedFilter()
-            }.onSuccess { page ->
-                val posterPattern = com.nuvio.app.core.poster.CustomPosterUrlRepository.let { repo ->
-                    repo.ensureLoaded()
-                    repo.patternForScreen(com.nuvio.app.core.poster.CustomPosterScreen.COLLECTIONS)
+                        else -> fetchCatalogPage(
+                            manifestUrl = requireNotNull(currentTab.manifestUrl),
+                            type = currentTab.type,
+                            catalogId = currentTab.catalogId,
+                            genre = currentTab.genre,
+                            skip = requestedSkip.takeIf { it > 0 },
+                        )
+                    }.withUnreleasedFilter()
                 }
-                updateTab(index) { tab ->
-                    val mergedItems = if (reset) {
-                        page.items
-                    } else {
-                        mergeCatalogItems(tab.items, page.items)
-                    }.withCustomPosterUrls(posterPattern)
-                    val supportsPagination = tab.supportsPagination || page.rawItemCount >= CATALOG_PAGE_SIZE
-                    val loadedNewItems = reset || mergedItems.size > tab.items.size
-                    val paginationState = nextCatalogPaginationState(
-                        supportsPagination = supportsPagination,
-                        requestedSkip = requestedSkip,
-                        page = page,
-                        loadedNewItems = loadedNewItems,
-                        consecutiveDuplicatePages = if (reset) 0 else tab.consecutiveDuplicatePages,
-                    )
-                    tab.copy(
-                        items = mergedItems,
-                        supportsPagination = supportsPagination,
-                        isLoading = false,
-                        isLoadingMore = false,
-                        nextSkip = paginationState.nextSkip,
-                        consecutiveDuplicatePages = paginationState.consecutiveDuplicatePages,
-                        error = null,
-                    )
+                val page = result.getOrNull()
+                if (page != null) {
+                    applyLoadedPage(index, reset, requestedSkip, page)
+                    return@launch
                 }
-                rebuildAllTab()
-            }.onFailure { error ->
-                log.e(error) { "Failed to load source ${currentTab.catalogId}" }
-                updateTab(index) { tab ->
-                    tab.copy(
-                        isLoading = false,
-                        isLoadingMore = false,
-                        nextSkip = if (reset) null else tab.nextSkip,
-                        error = error.message,
+                val error = result.exceptionOrNull() ?: return@launch
+                if (error is CancellationException) throw error
+                when (
+                    folderRateLimitDecision(
+                        isRateLimited = error.isAddonRateLimited(),
+                        retriesSoFar = rateLimitRetries,
                     )
+                ) {
+                    FolderRateLimitDecision.Retry -> {
+                        // A 429 is not an error: keep what is loaded (and the paging position),
+                        // wait as the add-on asks and try again.
+                        rateLimitRetries++
+                        log.w { "Rate limited loading a folder source; retry $rateLimitRetries" }
+                        delay(error.addonRateLimitRetryDelayMs())
+                    }
+                    FolderRateLimitDecision.GiveUpQuietly -> {
+                        log.w { "Still rate limited loading a folder source; stopped for now" }
+                        val busyMessage = getString(Res.string.collections_folder_rate_limited)
+                        updateTab(index) { tab ->
+                            tab.copy(
+                                isLoading = false,
+                                isLoadingMore = false,
+                                // Keep the position so scrolling on tries this page again.
+                                nextSkip = if (reset) null else requestedSkip,
+                                error = busyMessage.takeIf { tab.items.isEmpty() },
+                            )
+                        }
+                        rebuildAllTab()
+                        return@launch
+                    }
+                    FolderRateLimitDecision.Fail -> {
+                        log.e(error) { "Failed to load source ${currentTab.catalogId}" }
+                        updateTab(index) { tab ->
+                            tab.copy(
+                                isLoading = false,
+                                isLoadingMore = false,
+                                nextSkip = if (reset) null else tab.nextSkip,
+                                error = error.message,
+                            )
+                        }
+                        rebuildAllTab()
+                        return@launch
+                    }
                 }
-                rebuildAllTab()
             }
         }
-        loadJobs[index] = job
+        putJob(index, job)
+    }
+
+    private fun applyLoadedPage(index: Int, reset: Boolean, requestedSkip: Int, page: CatalogPage) {
+        val posterPattern = com.nuvio.app.core.poster.CustomPosterUrlRepository.let { repo ->
+            repo.ensureLoaded()
+            repo.patternForScreen(com.nuvio.app.core.poster.CustomPosterScreen.COLLECTIONS)
+        }
+        updateTab(index) { tab ->
+            val mergedItems = if (reset) {
+                page.items
+            } else {
+                mergeCatalogItems(tab.items, page.items)
+            }.withCustomPosterUrls(posterPattern)
+            val supportsPagination = tab.supportsPagination || page.rawItemCount >= CATALOG_PAGE_SIZE
+            val loadedNewItems = reset || mergedItems.size > tab.items.size
+            val paginationState = nextCatalogPaginationState(
+                supportsPagination = supportsPagination,
+                requestedSkip = requestedSkip,
+                page = page,
+                loadedNewItems = loadedNewItems,
+                consecutiveDuplicatePages = if (reset) 0 else tab.consecutiveDuplicatePages,
+            )
+            tab.copy(
+                items = mergedItems,
+                supportsPagination = supportsPagination,
+                isLoading = false,
+                isLoadingMore = false,
+                nextSkip = paginationState.nextSkip,
+                consecutiveDuplicatePages = paginationState.consecutiveDuplicatePages,
+                error = null,
+            )
+        }
+        rebuildAllTab()
     }
 
     private fun rebuildAllTab() {
@@ -481,6 +640,88 @@ object FolderDetailRepository {
 }
 
 private fun Boolean?.orFalse(): Boolean = this == true
+
+/** Sources of Tivio collections point at `tivio-coll-*` catalogs of the Tivio add-on. */
+internal fun isTivioCollectionSource(
+    source: CollectionCatalogSource,
+    folder: CollectionFolder? = null,
+): Boolean =
+    folder?.isTivioManaged == true ||
+        source.addonId == TIVIO_ADDON_MANIFEST_ID ||
+        source.catalogId.startsWith(TIVIO_COLLECTION_CATALOG_PREFIX)
+
+internal const val TIVIO_COLLECTION_CATALOG_PREFIX = "tivio-coll-"
+
+/** How long a folder waits for add-on manifests before judging a source it cannot resolve. */
+internal const val FOLDER_MANIFEST_WAIT_MS = 10_000L
+
+/** How often a rate-limited (HTTP 429) folder page is asked again before stopping quietly. */
+internal const val FOLDER_RATE_LIMIT_MAX_RETRIES = 3
+
+private const val MANIFEST_WAIT_JOB_KEY = -1
+
+internal data class PendingAddonTab(
+    val tabIndex: Int,
+    val source: CollectionSource,
+    val catalogSource: CollectionCatalogSource,
+)
+
+internal enum class UnresolvedFolderSourceOutcome {
+    /** A `tivio-coll-*` catalog the loaded Tivio manifest no longer lists: empty, no error. */
+    EmptyTivioCollection,
+
+    /** Anything else: "add-on not found" error, as before. */
+    NotAvailable,
+}
+
+/**
+ * What a folder shows for an add-on source whose catalog is not in any enabled, loaded manifest
+ * (after waiting for the manifests). Only a `tivio-coll-*` catalog that a *loaded* Tivio manifest
+ * lacks counts as a finished season (contract "Sammlungen" rule 5). A Tivio manifest that is still
+ * loading or failed, a disabled `tivio-row-*`, or any other add-on keeps the error.
+ */
+internal fun unresolvedFolderSourceOutcome(
+    source: CollectionCatalogSource,
+    addons: List<ManagedAddon>,
+): UnresolvedFolderSourceOutcome {
+    if (!source.catalogId.startsWith(TIVIO_COLLECTION_CATALOG_PREFIX)) {
+        return UnresolvedFolderSourceOutcome.NotAvailable
+    }
+    val tivioManifest = addons.enabledAddons()
+        .firstNotNullOfOrNull { addon -> addon.manifest?.takeIf { it.isTivio } }
+        ?: return UnresolvedFolderSourceOutcome.NotAvailable
+    val listed = tivioManifest.catalogs.any { it.id == source.catalogId && it.type == source.type }
+    return if (listed) {
+        UnresolvedFolderSourceOutcome.NotAvailable
+    } else {
+        UnresolvedFolderSourceOutcome.EmptyTivioCollection
+    }
+}
+
+/**
+ * True once [sources] can be judged: every one resolves to a loaded catalog, or no enabled add-on
+ * is still loading its manifest (each one has a manifest or an error).
+ */
+internal fun folderManifestsSettled(
+    addons: List<ManagedAddon>,
+    sources: List<CollectionCatalogSource>,
+): Boolean {
+    if (sources.all { addons.findCollectionCatalog(it) != null }) return true
+    val enabled = addons.enabledAddons()
+    if (enabled.isEmpty()) return false
+    if (addons.hasPendingEnabledManifests()) return false
+    return enabled.all { it.manifest != null || it.errorMessage != null }
+}
+
+internal enum class FolderRateLimitDecision { Retry, GiveUpQuietly, Fail }
+
+/** A failed folder page: retry a 429 up to [FOLDER_RATE_LIMIT_MAX_RETRIES] times, then stop quietly. */
+internal fun folderRateLimitDecision(isRateLimited: Boolean, retriesSoFar: Int): FolderRateLimitDecision =
+    when {
+        !isRateLimited -> FolderRateLimitDecision.Fail
+        retriesSoFar < FOLDER_RATE_LIMIT_MAX_RETRIES -> FolderRateLimitDecision.Retry
+        else -> FolderRateLimitDecision.GiveUpQuietly
+    }
 
 private fun CatalogPage.withUnreleasedFilter(): CatalogPage {
     if (!HomeCatalogSettingsRepository.snapshot().hideUnreleasedContent) return this

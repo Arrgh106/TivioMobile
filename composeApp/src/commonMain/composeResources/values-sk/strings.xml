@@ -1192,8 +1192,6 @@
     <string name="profile_manage_profiles">Spravovať profily</string>
     <string name="profile_name_placeholder">Názov profilu</string>
     <string name="profile_new">Nový profil</string>
-    <string name="profile_primary_addons_off">Primárne doplnky vypnuté</string>
-    <string name="profile_primary_addons_on">Primárne doplnky zapnuté</string>
     <string name="profile_remove_pin_for">Odstrániť PIN pre %1$s</string>
     <string name="profile_remove_pin_lock">Odstrániť zámok PIN</string>
     <string name="profile_saving">Ukladá sa…</string>
@@ -1203,8 +1201,6 @@
     <string name="profile_select_avatar">Vyberte avatar pre tento profil.</string>
     <string name="profile_set_pin_lock">Nastaviť zámok PIN</string>
     <string name="profile_unnamed">Nepomenovaný profil</string>
-    <string name="profile_use_primary_addons">Použiť doplnky primárneho profilu</string>
-    <string name="profile_use_primary_addons_description">Zdieľať nastavenie doplnkov hlavného profilu namiesto správy samostatného zoznamu.</string>
     <string name="profile_who_is_watching">Kto sleduje?</string>
     <string name="provider_downloaded">Stiahnuté</string>
     <string name="resume_prompt_action">Pokračovať</string>
@@ -1308,7 +1304,6 @@
     <string name="profile_pin_offline_verification_requires_online">Tento PIN ešte nie je možné overiť offline na tomto zariadení. Pripojte sa raz a odomknite ho online.</string>
     <string name="profile_pin_set_failed">Nepodarilo sa nastaviť PIN. Skúste znova.</string>
     <string name="profile_pin_set_requires_internet">Pripojte sa na internet, aby ste nastavili PIN.</string>
-    <string name="profile_primary_addons_required">Tento profil používa primárne doplnky.</string>
     <string name="stream_default_name">Stream</string>
     <string name="source_embedded">Vložené</string>
     <string name="trakt_authorization_denied">Autorizácia zamietnutá</string>

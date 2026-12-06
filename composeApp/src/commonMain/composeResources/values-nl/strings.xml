@@ -1610,8 +1610,6 @@
     <string name="profile_manage_profiles">Profielen beheren</string>
     <string name="profile_name_placeholder">Profielnaam</string>
     <string name="profile_new">Nieuw profiel</string>
-    <string name="profile_primary_addons_off">Primaire add-ons uit</string>
-    <string name="profile_primary_addons_on">Primaire add-ons aan</string>
     <string name="profile_remove_pin_for">Pincode verwijderen voor %1$s</string>
     <string name="profile_remove_pin_lock">Pincodevergrendeling verwijderen</string>
     <string name="profile_saving">Opslaan...</string>
@@ -1621,8 +1619,6 @@
     <string name="profile_select_avatar">Selecteer een avatar voor dit profiel.</string>
     <string name="profile_set_pin_lock">Pincodevergrendeling instellen</string>
     <string name="profile_unnamed">Naamloos profiel</string>
-    <string name="profile_use_primary_addons">Primaire add-ons gebruiken</string>
-    <string name="profile_use_primary_addons_description">Deel de add-on-configuratie van het hoofdprofiel in plaats van een aparte lijst te beheren.</string>
     <string name="profile_who_is_watching">Wie kijkt er?</string>
     <string name="profile_already_active">Je gebruikt ‘%1$s’ al</string>
     <string name="provider_downloaded">Gedownload</string>
@@ -1754,7 +1750,6 @@
     <string name="profile_pin_offline_verification_requires_online">Deze pincode kan op dit apparaat nog niet offline worden geverifieerd. Maak eenmalig verbinding en ontgrendel deze eerst online.</string>
     <string name="profile_pin_set_failed">Kon pincode niet instellen. Probeer het opnieuw.</string>
     <string name="profile_pin_set_requires_internet">Maak verbinding met internet om een pincode in te stellen.</string>
-    <string name="profile_primary_addons_required">Dit profiel gebruikt primaire add-ons.</string>
     <string name="stream_default_name">Stream</string>
     <string name="source_embedded">Ingesloten</string>
     <string name="trakt_authorization_denied">Autorisatie geweigerd</string>

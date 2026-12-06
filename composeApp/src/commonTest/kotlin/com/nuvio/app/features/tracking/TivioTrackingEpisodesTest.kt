@@ -187,11 +187,45 @@ class TivioTrackingEpisodesTest {
     }
 
     @Test
-    fun `only IMDb and tvdb ids can have a Tivio list`() {
+    fun `IMDb, tvdb and tmdb ids can have a Tivio list`() {
         assertTrue(isTivioListCandidateId("tt0118480"))
         assertTrue(isTivioListCandidateId("tvdb:72449"))
-        assertFalse(isTivioListCandidateId("tmdb:4629"))
+        assertTrue(isTivioListCandidateId("tmdb:4629"))
+        assertFalse(isTivioListCandidateId("trakt:789"))
         assertFalse(isTivioListCandidateId(null))
+    }
+
+    // TMDB lists (order "tmdb"): no TVDB ids, no aired numbers, never sent to trackers.
+
+    private val tmdbSpecial = MetaVideo(id = "tmdb:4629:tmdb:900001", title = "Special", season = 0, episode = 1, tmdbId = 900001)
+    private val tmdbPilot = MetaVideo(id = "tmdb:4629:tmdb:334079", title = "Pilot", season = 1, episode = 1, tmdbId = 334079)
+    private val tmdbList = MetaDetails(
+        id = "tmdb:4629",
+        type = "series",
+        name = "SG-1",
+        videos = listOf(tmdbSpecial, tmdbPilot),
+        tivioSeries = TivioSeriesInfo(order = "tmdb", orderSource = "tmdb"),
+    )
+
+    @Test
+    fun `episodes of a TMDB list are never resolvable for trackers`() {
+        assertTrue(tmdbList.usesStableEpisodeIds)
+        assertFalse(tivioTrackerEpisodeFor(tmdbList, tmdbPilot.id).isResolvable)
+        assertFalse(tivioTrackerEpisodeFor(tmdbList, tmdbSpecial.id).isResolvable)
+        // Also without the list: the id alone says it is a TMDB list episode.
+        assertFalse(tivioTrackerEpisodeFor(null, tmdbPilot.id).isResolvable)
+        assertFalse(tivioTrackerEpisodeFor(null, "tt0118480:tmdb:334079").isResolvable)
+        assertNull(tvdbIdFromTivioEpisodeId("tt0118480:tmdb:334079"))
+        assertTrue(isTmdbListEpisodeId(" tmdb:4629:tmdb:334079 "))
+        assertFalse(isTmdbListEpisodeId("tmdb:4629:tvdb:7497869"))
+        assertEquals(7497869L, tvdbIdFromTivioEpisodeId("tmdb:4629:tvdb:7497869"))
+    }
+
+    @Test
+    fun `tracker numbers never match an episode of a TMDB list`() {
+        assertNull(tmdbList.tivioVideoForTrackerEpisode(season = 1, episode = 1))
+        assertNull(tmdbList.tivioVideoForTrackerEpisode(season = 1, episode = 1, tvdbId = 334079L))
+        assertNull(tmdbList.tivioVideoForTrackerEpisode(season = 0, episode = 1))
     }
 
     private fun tivioVideo(

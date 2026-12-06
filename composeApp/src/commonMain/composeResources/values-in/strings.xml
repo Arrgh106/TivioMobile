@@ -1107,8 +1107,6 @@
     <string name="profile_manage_profiles">Kelola Profil</string>
     <string name="profile_name_placeholder">Nama profil</string>
     <string name="profile_new">Profil baru</string>
-    <string name="profile_primary_addons_off">Addon utama nonaktif</string>
-    <string name="profile_primary_addons_on">Addon utama aktif</string>
     <string name="profile_remove_pin_for">Hapus PIN untuk %1$s</string>
     <string name="profile_remove_pin_lock">Hapus Kunci PIN</string>
     <string name="profile_saving">Menyimpan...</string>
@@ -1118,8 +1116,6 @@
     <string name="profile_select_avatar">Pilih avatar untuk profil ini.</string>
     <string name="profile_set_pin_lock">Atur Kunci PIN</string>
     <string name="profile_unnamed">Profil tanpa nama</string>
-    <string name="profile_use_primary_addons">Gunakan Addon Utama</string>
-    <string name="profile_use_primary_addons_description">Bagikan pengaturan addon profil utama alih-alih mengelola daftar terpisah.</string>
     <string name="profile_who_is_watching">Siapa yang menonton?</string>
     <string name="provider_downloaded">Diunduh</string>
     <string name="resume_prompt_action">Lanjutkan</string>
@@ -1219,7 +1215,6 @@
     <string name="profile_pin_offline_verification_requires_online">PIN ini belum bisa diverifikasi offline di perangkat ini. Hubungkan sekali dan buka kunci secara online terlebih dahulu.</string>
     <string name="profile_pin_set_failed">Tidak dapat mengatur PIN. Coba lagi.</string>
     <string name="profile_pin_set_requires_internet">Hubungkan ke internet untuk mengatur PIN.</string>
-    <string name="profile_primary_addons_required">Profil ini menggunakan addon utama.</string>
     <string name="stream_default_name">Stream</string>
     <string name="source_embedded">Tertanam</string>
     <string name="trakt_authorization_denied">Otorisasi ditolak</string>

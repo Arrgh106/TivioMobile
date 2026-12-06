@@ -1,6 +1,8 @@
 package com.nuvio.app.features.catalog
 
 import com.nuvio.app.features.addons.AddonCatalog
+import com.nuvio.app.features.addons.AddonExtraProperty
+import com.nuvio.app.features.addons.AddonHttpException
 import com.nuvio.app.features.addons.buildAddonResourceUrl
 import com.nuvio.app.features.addons.fetchAddonResponseText
 import com.nuvio.app.features.home.HomeCatalogParser
@@ -16,6 +18,77 @@ import kotlinx.coroutines.sync.withLock
 
 const val CATALOG_PAGE_SIZE = 100
 private const val DUPLICATE_CATALOG_PAGE_ADVANCE_LIMIT = 3
+
+/** Tivio row catalogs (`tivio-row-<row id>`): positional pages of exactly [CATALOG_PAGE_SIZE] titles. */
+const val TIVIO_ROW_CATALOG_PREFIX = "tivio-row-"
+
+/** Tivio collection folder catalogs (`tivio-coll-<folder uuid>`): same paging rules as rows. */
+const val TIVIO_COLLECTION_CATALOG_PREFIX = "tivio-coll-"
+
+/** Tivio search catalog (one per type): TMDB's best 20 hits, never paged. */
+const val TIVIO_SEARCH_CATALOG_ID = "tivio-search"
+
+/** Shortest / longest pause before a rate-limited (final 429) catalog request is tried again. */
+private const val CATALOG_RATE_LIMIT_MIN_RETRY_MS = 5_000L
+private const val CATALOG_RATE_LIMIT_MAX_RETRY_MS = 30_000L
+
+/**
+ * Whether [catalogId] follows the Tivio paging contract: a page is exactly the titles
+ * `[skip, skip + 100)` of a positional list, and a page with fewer than 100 titles is the last one.
+ */
+fun isTivioPagedCatalogId(catalogId: String): Boolean =
+    catalogId.startsWith(TIVIO_ROW_CATALOG_PREFIX) || catalogId.startsWith(TIVIO_COLLECTION_CATALOG_PREFIX)
+
+/** Whether [catalogId] is Tivio's search catalog, which is never paged. */
+fun isTivioSearchCatalogId(catalogId: String): Boolean = catalogId == TIVIO_SEARCH_CATALOG_ID
+
+/**
+ * The `skip` of the page after the one requested with [requestedSkip], or null when there is none.
+ *
+ * `skip` is positional: it counts the raw titles the add-on returned ([rawItemCount], before any
+ * app-side filtering such as hiding unreleased titles), never the titles the app shows.
+ * - Tivio rows and folders ([isTivioPagedCatalogId]): a page shorter than [CATALOG_PAGE_SIZE] is the
+ *   last one, so no extra (empty) request is made.
+ * - Tivio search ([isTivioSearchCatalogId]): never paged.
+ * - Other add-ons keep the old rule: only an empty page ends the list.
+ */
+fun nextCatalogSkip(
+    catalogId: String,
+    requestedSkip: Int,
+    rawItemCount: Int,
+): Int? = when {
+    rawItemCount <= 0 -> null
+    isTivioSearchCatalogId(catalogId) -> null
+    isTivioPagedCatalogId(catalogId) && rawItemCount < CATALOG_PAGE_SIZE -> null
+    else -> requestedSkip.coerceAtLeast(0) + rawItemCount
+}
+
+/** True when this failure is a final HTTP 429 from an add-on (after the built-in retries). */
+fun Throwable.isAddonRateLimited(): Boolean {
+    var current: Throwable? = this
+    var depth = 0
+    while (current != null && depth < 8) {
+        if (current is AddonHttpException && current.isRateLimited) return true
+        current = current.cause
+        depth++
+    }
+    return false
+}
+
+/** How long to wait before trying a rate-limited catalog request again (honours `Retry-After`). */
+fun Throwable.addonRateLimitRetryDelayMs(): Long {
+    var current: Throwable? = this
+    var depth = 0
+    while (current != null && depth < 8) {
+        if (current is AddonHttpException && current.isRateLimited) {
+            val seconds = current.retryAfterSeconds ?: 0L
+            return (seconds * 1_000L).coerceIn(CATALOG_RATE_LIMIT_MIN_RETRY_MS, CATALOG_RATE_LIMIT_MAX_RETRY_MS)
+        }
+        current = current.cause
+        depth++
+    }
+    return CATALOG_RATE_LIMIT_MIN_RETRY_MS
+}
 
 data class CatalogPage(
     val items: List<MetaPreview>,
@@ -93,11 +166,11 @@ suspend fun fetchCatalogPage(
         payload = payload,
         maxItems = maxItems,
     )
-    val nextSkip = if (parsed.rawItemCount > 0) {
-        (skip ?: 0) + parsed.rawItemCount
-    } else {
-        null
-    }
+    val nextSkip = nextCatalogSkip(
+        catalogId = catalogId,
+        requestedSkip = skip ?: 0,
+        rawItemCount = parsed.rawItemCount,
+    )
     return CatalogPage(
         items = parsed.items,
         rawItemCount = parsed.rawItemCount,
@@ -112,6 +185,34 @@ private data class CatalogFetchKey(
 
 fun AddonCatalog.supportsPagination(): Boolean =
     extra.any { property -> property.name.equals("skip", ignoreCase = true) }
+
+/** The catalog's `genre` extra, if its manifest entry offers one. */
+fun AddonCatalog.genreExtraOrNull(): AddonExtraProperty? =
+    extra.firstOrNull { property -> property.name.equals("genre", ignoreCase = true) }
+
+/**
+ * The genres a picker may offer for this catalog. Empty when the catalog does not offer `genre`, and
+ * also when it offers `genre` without `options` (the contract allows that while TMDB is unavailable):
+ * without a list there is nothing to choose from, so no picker is shown and no `genre` is sent.
+ */
+fun AddonCatalog.genrePickerOptions(): List<String> =
+    genreExtraOrNull()?.options.orEmpty().filter { it.isNotBlank() }.distinct()
+
+/**
+ * The `genre` value to send for a request, or null to send none. A genre is sent only when the
+ * catalog's manifest entry offers it with [options] that contain the [requested] value; when the
+ * extra is required, the first option is used as a fallback.
+ */
+fun resolveCatalogGenre(
+    options: List<String>,
+    genreRequired: Boolean,
+    requested: String?,
+): String? = when {
+    options.isEmpty() -> null
+    requested != null && requested in options -> requested
+    genreRequired -> options.first()
+    else -> null
+}
 
 fun nextCatalogPaginationState(
     supportsPagination: Boolean,

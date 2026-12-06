@@ -1596,8 +1596,6 @@
     <string name="profile_manage_profiles">Gestionar perfiles</string>
     <string name="profile_name_placeholder">Nombre del perfil</string>
     <string name="profile_new">Perfil nuevo</string>
-    <string name="profile_primary_addons_off">Complementos principales desactivados</string>
-    <string name="profile_primary_addons_on">Complementos principales activados</string>
     <string name="profile_remove_pin_for">Quitar PIN para %1$s</string>
     <string name="profile_remove_pin_lock">Quitar bloqueo PIN</string>
     <string name="profile_saving">Guardando...</string>
@@ -1607,8 +1605,6 @@
     <string name="profile_select_avatar">Selecciona un avatar para este perfil.</string>
     <string name="profile_set_pin_lock">Configurar bloqueo PIN</string>
     <string name="profile_unnamed">Perfil sin nombre</string>
-    <string name="profile_use_primary_addons">Usar addons principales</string>
-    <string name="profile_use_primary_addons_description">Comparte la configuración de addons del perfil principal en lugar de gestionar una lista separada.</string>
     <string name="profile_who_is_watching">¿Quién está viendo?</string>
     <string name="profile_already_active">Ya estás en &quot;%1$s&quot;</string>
     <string name="provider_downloaded">Descargado</string>
@@ -1739,7 +1735,6 @@
     <string name="profile_pin_offline_verification_requires_online">Este PIN aún no puede verificarse sin conexión en este dispositivo. Conéctate una vez y desbloquéalo en línea primero.</string>
     <string name="profile_pin_set_failed">No se pudo establecer el PIN. Inténtalo de nuevo.</string>
     <string name="profile_pin_set_requires_internet">Conéctate a internet para establecer un PIN.</string>
-    <string name="profile_primary_addons_required">Este perfil usa los complementos principales.</string>
     <string name="stream_default_name">Fuente</string>
     <string name="source_embedded">Integrado</string>
     <string name="trakt_authorization_denied">Autorización denegada</string>

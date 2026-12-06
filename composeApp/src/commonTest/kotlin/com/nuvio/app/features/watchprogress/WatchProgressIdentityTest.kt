@@ -14,8 +14,8 @@ class WatchProgressIdentityTest {
     @Test
     fun `provider hidden content changes progress ui state without changing entries`() {
         val entry = entry(
-            parentMetaId = "show",
-            videoId = "show:1:2",
+            parentMetaId = "tt1",
+            videoId = "tt1:1:2",
             progressKey = "show-episode",
             lastUpdatedEpochMs = 10L,
         )
@@ -28,7 +28,7 @@ class WatchProgressIdentityTest {
         val hidden = projectWatchProgressUiState(
             source = WatchProgressSource.SIMKL,
             entries = listOf(entry),
-            providerSnapshot = TrackingProgressSnapshot(hiddenContentIds = setOf("show")),
+            providerSnapshot = TrackingProgressSnapshot(hiddenContentIds = setOf("tt1")),
             hasLoadedNuvioRemoteProgress = false,
         )
 
@@ -83,9 +83,9 @@ class WatchProgressIdentityTest {
             {
               "entries": [{
                 "contentType": "series",
-                "parentMetaId": "show",
+                "parentMetaId": "tt1",
                 "parentMetaType": "series",
-                "videoId": "show:1:2",
+                "videoId": "tt1:1:2",
                 "title": "Show",
                 "seasonNumber": 1,
                 "episodeNumber": 2,
@@ -97,7 +97,7 @@ class WatchProgressIdentityTest {
             """.trimIndent(),
         )
 
-        assertEquals("show_s1e2", decoded.single().progressKey)
+        assertEquals("tt1_s1e2", decoded.single().progressKey)
         assertEquals(2_820_000L, decoded.single().lastPositionMs)
         assertTrue(decoded.single().isCompleted)
     }
@@ -184,7 +184,7 @@ class WatchProgressIdentityTest {
         val enriched = enrichWatchProgressEntry(
             current = current,
             meta = MetaDetails(
-                id = "show",
+                id = "tt1",
                 type = "series",
                 name = "",
                 logo = null,
@@ -202,7 +202,7 @@ class WatchProgressIdentityTest {
     @Test
     fun `placeholder id title still requests metadata when artwork exists`() {
         val placeholder = entry().copy(
-            title = "show",
+            title = "tt1",
             poster = "poster",
             background = "background",
         )
@@ -242,7 +242,7 @@ class WatchProgressIdentityTest {
     @Test
     fun `contextual lookup rejects episodes that remain ambiguous within the same parent`() {
         val episodeOne = entry(
-            parentMetaId = "show",
+            parentMetaId = "tt1",
             videoId = "shared-video",
             progressKey = "episode-one",
             lastUpdatedEpochMs = 10L,
@@ -258,14 +258,14 @@ class WatchProgressIdentityTest {
             null,
             state.progressForVideo(
                 videoId = "shared-video",
-                parentMetaId = "show",
+                parentMetaId = "tt1",
             ),
         )
         assertEquals(
             null,
             state.progressForVideo(
                 videoId = "shared-video",
-                parentMetaId = "show",
+                parentMetaId = "tt1",
                 seasonNumber = 1,
             ),
         )
@@ -273,7 +273,7 @@ class WatchProgressIdentityTest {
             "episode-two",
             state.progressForVideo(
                 videoId = "shared-video",
-                parentMetaId = "show",
+                parentMetaId = "tt1",
                 seasonNumber = 1,
                 episodeNumber = 2,
             )?.resolvedProgressKey(),
@@ -320,7 +320,7 @@ class WatchProgressIdentityTest {
     @Test
     fun `snapshot same-key winner is newest and independent of input order`() {
         val older = record(
-            contentId = "show",
+            contentId = "tt1",
             progressKey = "opaque",
             videoId = "older-video",
             lastWatched = 10L,
@@ -344,7 +344,7 @@ class WatchProgressIdentityTest {
         val merged = WatchProgressRepository.mergeWatchProgressEntriesPreservingUnsynced(
             serverEntries = listOf(
                 record(
-                    contentId = "show",
+                    contentId = "tt1",
                     progressKey = "opaque",
                     lastWatched = 100L,
                     position = 100L,
@@ -455,19 +455,19 @@ class WatchProgressIdentityTest {
         val merged = WatchProgressRepository.mergeWatchProgressEntriesPreservingUnsynced(
             serverEntries = listOf(
                 record(
-                    contentId = "show",
+                    contentId = "tt1",
                     progressKey = "server/opaque",
                     lastWatched = 10L,
                 ),
             ),
             localEntries = listOf(
                 entry(
-                    parentMetaId = "show",
-                    progressKey = "show_s1e2",
+                    parentMetaId = "tt1",
+                    progressKey = "tt1_s1e2",
                     lastUpdatedEpochMs = 20L,
                 ),
             ),
-            dirtyProgressKeys = setOf("show_s1e2"),
+            dirtyProgressKeys = setOf("tt1_s1e2"),
         )
 
         assertEquals(setOf("server/opaque"), merged.keys)
@@ -478,17 +478,17 @@ class WatchProgressIdentityTest {
     fun `snapshot reconciliation never moves an own-id episode onto another episode with the same numbers`() {
         val reconciliation = reconcileLocalProgressKeysWithSnapshot(
             serverEntries = listOf(
-                record(contentId = "show", progressKey = "server/other", videoId = "show:tvdb:2", lastWatched = 10L),
+                record(contentId = "tt1", progressKey = "server/other", videoId = "tt1:tvdb:2", lastWatched = 10L),
             ),
             localEntries = listOf(
-                entry(parentMetaId = "show", videoId = "show:tvdb:1"),
-                entry(parentMetaId = "show", videoId = "show:1:2"),
+                entry(parentMetaId = "tt1", videoId = "tt1:tvdb:1"),
+                entry(parentMetaId = "tt1", videoId = "tt1:1:2"),
             ),
         )
 
         assertTrue(reconciliation.migratedKeys.isEmpty())
         assertEquals(
-            listOf("show_v_show:tvdb:1", "show_s1e2"),
+            listOf("tt1_v_tt1:tvdb:1", "tt1_s1e2"),
             reconciliation.entries.map { it.resolvedProgressKey() },
         )
     }
@@ -497,31 +497,31 @@ class WatchProgressIdentityTest {
     fun `snapshot reconciliation migrates an own-id episode to the server row with the same id`() {
         val reconciliation = reconcileLocalProgressKeysWithSnapshot(
             serverEntries = listOf(
-                record(contentId = "show", progressKey = "server/other", videoId = "show:tvdb:2", lastWatched = 10L),
-                record(contentId = "show", progressKey = "server/same", videoId = "show:tvdb:1", lastWatched = 10L),
+                record(contentId = "tt1", progressKey = "server/other", videoId = "tt1:tvdb:2", lastWatched = 10L),
+                record(contentId = "tt1", progressKey = "server/same", videoId = "tt1:tvdb:1", lastWatched = 10L),
             ),
-            localEntries = listOf(entry(parentMetaId = "show", videoId = "show:tvdb:1")),
+            localEntries = listOf(entry(parentMetaId = "tt1", videoId = "tt1:tvdb:1")),
         )
 
-        assertEquals(mapOf("show_v_show:tvdb:1" to "server/same"), reconciliation.migratedKeys)
+        assertEquals(mapOf("tt1_v_tt1:tvdb:1" to "server/same"), reconciliation.migratedKeys)
         assertEquals("server/same", reconciliation.entries.single().progressKey)
     }
 
     @Test
     fun `removing an own-id episode keeps other episodes with the same numbers`() {
-        val ownId = entry(parentMetaId = "show", videoId = "show:tvdb:1", progressKey = "key-own")
-        val otherOwnId = entry(parentMetaId = "show", videoId = "show:tvdb:2", progressKey = "key-other-own")
-        val numbered = entry(parentMetaId = "show", videoId = "show:1:2", progressKey = "key-numbered")
-        val numberedAlias = entry(parentMetaId = "show", videoId = "alias", progressKey = "key-numbered-alias")
+        val ownId = entry(parentMetaId = "tt1", videoId = "tt1:tvdb:1", progressKey = "key-own")
+        val otherOwnId = entry(parentMetaId = "tt1", videoId = "tt1:tvdb:2", progressKey = "key-other-own")
+        val numbered = entry(parentMetaId = "tt1", videoId = "tt1:1:2", progressKey = "key-numbered")
+        val numberedAlias = entry(parentMetaId = "tt1", videoId = "alias", progressKey = "key-numbered-alias")
         val stored = listOf(ownId, otherOwnId, numbered, numberedAlias).associateBy { it.progressKey!! }
 
         assertEquals(
             listOf("key-own"),
-            stored.progressKeysMatching(listOf(entry(parentMetaId = "show", videoId = "show:tvdb:1"))),
+            stored.progressKeysMatching(listOf(entry(parentMetaId = "tt1", videoId = "tt1:tvdb:1"))),
         )
         assertEquals(
             listOf("key-numbered", "key-numbered-alias"),
-            stored.progressKeysMatching(listOf(entry(parentMetaId = "show", videoId = "show:1:2"))),
+            stored.progressKeysMatching(listOf(entry(parentMetaId = "tt1", videoId = "tt1:1:2"))),
         )
     }
 
@@ -561,9 +561,9 @@ class WatchProgressIdentityTest {
             eventId = 1L,
             operation = operation,
             progressKey = progressKey,
-            contentId = "show",
+            contentId = "tt1",
             contentType = "series",
-            videoId = "show:1:2",
+            videoId = "tt1:1:2",
             season = 1,
             episode = 2,
             position = position,
@@ -572,8 +572,8 @@ class WatchProgressIdentityTest {
         )
 
     private fun entry(
-        parentMetaId: String = "show",
-        videoId: String = "show:1:2",
+        parentMetaId: String = "tt1",
+        videoId: String = "tt1:1:2",
         progressKey: String? = null,
         lastUpdatedEpochMs: Long = 10L,
         lastPositionMs: Long = 100L,

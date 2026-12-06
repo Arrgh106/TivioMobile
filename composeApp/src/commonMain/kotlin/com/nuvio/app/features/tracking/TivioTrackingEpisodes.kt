@@ -7,6 +7,7 @@ import com.nuvio.app.features.details.MetaVideo
 import com.nuvio.app.features.details.TIVIO_META_FETCH_TIMEOUT_MS
 import com.nuvio.app.features.details.TivioListLoad
 import com.nuvio.app.features.details.listOrNull
+import com.nuvio.app.features.watching.domain.TIVIO_EPISODE_ID_PATTERN
 import com.nuvio.app.features.watching.domain.stableEpisodeId
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
 import kotlinx.coroutines.CancellationException
@@ -20,6 +21,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  * so it gets the episode's TheTVDB id or, without one, its aired season and episode; the display
  * numbers are never sent. What comes back from a tracker is matched to the Tivio episode the same
  * way and then keyed by the episode's own id.
+ *
+ * TMDB lists (`order: "tmdb"`, ids `…:tmdb:<TMDB episode id>`) carry neither a TVDB id nor aired
+ * numbers: their episodes are never sent to a tracker (skipped, not guessed).
  */
 
 /** How a tracker can find one episode of a Tivio list. */
@@ -57,11 +61,18 @@ internal fun tvdbIdFromTivioEpisodeId(videoId: String?): Long? =
         ?.toLongOrNull()
         ?.takeIf { it > 0L }
 
+/** Whether [videoId] is an episode of a TMDB list (`…:tmdb:<id>`), which trackers never get. */
+internal fun isTmdbListEpisodeId(videoId: String?): Boolean =
+    videoId?.trim()?.let(TIVIO_EPISODE_ID_PATTERN::matchEntire)?.groupValues?.getOrNull(2) == "tmdb"
+
 /**
  * How a tracker can find the Tivio episode [videoId]: from its entry in [tivioList] when the list
- * is loaded and has it, completed by the TVDB id inside the episode id.
+ * is loaded and has it, completed by the TVDB id inside the episode id. An episode of a TMDB list
+ * (by its id or by the list's order) is not resolvable: nothing is sent for it.
  */
 internal fun tivioTrackerEpisodeFor(tivioList: MetaDetails?, videoId: String): TivioTrackerEpisode {
+    if (isTmdbListEpisodeId(videoId)) return TivioTrackerEpisode()
+    if (tivioList?.tivioSeries?.isTmdbOrder == true) return TivioTrackerEpisode()
     val fromList = tivioList
         ?.takeIf { it.usesStableEpisodeIds }
         ?.videos
@@ -82,6 +93,8 @@ internal fun MetaDetails.tivioVideoForTrackerEpisode(
     tvdbId: Long? = null,
 ): MetaVideo? {
     if (!usesStableEpisodeIds) return null
+    // A TMDB list has no TVDB ids or aired numbers: nothing a tracker sends matches it.
+    if (tivioSeries?.isTmdbOrder == true) return null
     if (tvdbId != null && tvdbId > 0L) {
         videos.firstOrNull { video -> video.tvdbId == tvdbId }?.let { return it }
     }
@@ -228,10 +241,10 @@ internal fun TivioListLoad.skipReason(): String = when (this) {
     is TivioListLoad.Loaded -> "no aired numbers"
 }
 
-/** Whether Tivio could serve a list for [contentId]: it takes IMDb ids and `tvdb:<id>`. */
+/** Whether Tivio could serve a list for [contentId]: it takes IMDb ids, `tvdb:<id>` and `tmdb:<id>`. */
 internal fun isTivioListCandidateId(contentId: String?): Boolean {
     val id = contentId?.trim().orEmpty()
-    return id.startsWith("tt") || id.startsWith("tvdb:", ignoreCase = true)
+    return id.startsWith("tt") || id.startsWith("tvdb:", ignoreCase = true) || id.startsWith("tmdb:", ignoreCase = true)
 }
 
 /** Longer than Tivio's own fetch timeout, so a slow Tivio answer is still used here. */

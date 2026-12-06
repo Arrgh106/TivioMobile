@@ -8,6 +8,8 @@ enum class SearchEmptyStateReason {
     NoSearchCatalogs,
     NoResults,
     RequestFailed,
+    /** Tivio still answered 429 after the bounded waits: calm "busy, try again" state. */
+    RateLimited,
 }
 
 data class SearchUiState(
@@ -22,6 +24,8 @@ enum class DiscoverEmptyStateReason {
     NoDiscoverCatalogs,
     NoResults,
     RequestFailed,
+    /** Tivio still answered 429 after the bounded waits: calm "busy, try again" state. */
+    RateLimited,
 }
 
 data class DiscoverCatalogOption(

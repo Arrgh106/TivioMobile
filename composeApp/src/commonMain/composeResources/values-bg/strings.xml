@@ -1600,8 +1600,6 @@
     <string name="profile_manage_profiles">Управлявай профилите</string>
     <string name="profile_name_placeholder">Име на профила</string>
     <string name="profile_new">Нов профил</string>
-    <string name="profile_primary_addons_off">Основните добавки са изключени</string>
-    <string name="profile_primary_addons_on">Основните добавки са включени</string>
     <string name="profile_remove_pin_for">Премахни PIN за %1$s</string>
     <string name="profile_remove_pin_lock">Премахни PIN заключване</string>
     <string name="profile_saving">Запазване...</string>
@@ -1611,8 +1609,6 @@
     <string name="profile_select_avatar">Изберете аватар за този профил.</string>
     <string name="profile_set_pin_lock">Задай PIN заключване</string>
     <string name="profile_unnamed">Неименуван профил</string>
-    <string name="profile_use_primary_addons">Използвай основни добавки</string>
-    <string name="profile_use_primary_addons_description">Споделяй настройките на добавките от основния профил, вместо да управляваш отделен списък.</string>
     <string name="profile_who_is_watching">Кой гледа?</string>
     <string name="provider_downloaded">Изтеглено</string>
     <string name="resume_prompt_action">Продължи</string>
@@ -1730,7 +1726,6 @@
     <string name="profile_pin_offline_verification_requires_online">Този PIN не може да бъде проверен офлайн на това устройство все още. Свържете се веднъж и го отключете онлайн първо.</string>
     <string name="profile_pin_set_failed">PIN не можа да бъде зададен. Опитайте отново.</string>
     <string name="profile_pin_set_requires_internet">Свържете се с интернет, за да зададете PIN.</string>
-    <string name="profile_primary_addons_required">Този профил използва основни добавки.</string>
     <string name="stream_default_name">ИЗточник</string>
     <string name="source_embedded">Вграден</string>
     <string name="trakt_authorization_denied">Разрешението е отказано</string>

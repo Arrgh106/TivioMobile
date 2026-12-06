@@ -41,6 +41,15 @@ internal typealias ContentPlayAction = (
     resumePositionMs: Long?,
 ) -> Unit
 
+/**
+ * Opens a title from a poster list (more like this, person credits, company/network browse,
+ * collection folders). The app's own TMDB lists name every title `tmdb:<id>`; such an id is
+ * opened under the IMDb id when TMDB knows one, else as is. That is Tivio's own rule for catalog
+ * ids ("`tt…` where TMDB knows it"; a `tmdb:` id from Tivio means TMDB knows none, so it stays),
+ * so library, progress and watched marks do not split one title over two ids. Home rows and
+ * search open entries with their id unchanged, and the details screen asks Tivio with exactly the
+ * id it was opened with (no conversion there).
+ */
 @Composable
 internal fun rememberOpenMeta(navController: NuvioNavigator): (MetaPreview) -> Unit {
     val scope = rememberCoroutineScope()

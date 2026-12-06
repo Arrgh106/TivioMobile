@@ -883,8 +883,6 @@
   <string name="profile_manage_profiles">Gestisci profili</string>
   <string name="profile_name_placeholder">Nome profilo</string>
   <string name="profile_new">Nuovo profilo</string>
-  <string name="profile_primary_addons_off">Addon principali disattivati</string>
-  <string name="profile_primary_addons_on">Addon principali attivati</string>
   <string name="profile_remove_pin_for">Rimuovi PIN per %1$s</string>
   <string name="profile_remove_pin_lock">Rimuovi blocco PIN</string>
   <string name="profile_saving">Salvataggio...</string>
@@ -894,8 +892,6 @@
   <string name="profile_select_avatar">Seleziona un avatar per questo profilo.</string>
   <string name="profile_set_pin_lock">Imposta blocco PIN</string>
   <string name="profile_unnamed">Profilo senza nome</string>
-  <string name="profile_use_primary_addons">Usa addon principali</string>
-  <string name="profile_use_primary_addons_description">Condividi la configurazione degli addon del profilo principale invece di gestirne una lista separata.</string>
   <string name="profile_who_is_watching">Chi sta guardando?</string>
   <string name="provider_downloaded">Scaricato</string>
   <string name="resume_prompt_action">Riprendi</string>
@@ -988,7 +984,6 @@
   <string name="profile_pin_offline_verification_requires_online">Questo PIN non può ancora essere verificato offline su questo dispositivo. Connettiti e sbloccalo prima online.</string>
   <string name="profile_pin_set_failed">Impossibile impostare il PIN. Riprova.</string>
   <string name="profile_pin_set_requires_internet">Connettiti a Internet per impostare un PIN.</string>
-  <string name="profile_primary_addons_required">Questo profilo utilizza gli addon principali.</string>
   <string name="stream_default_name">Flusso</string>
   <string name="source_embedded">Incorporato (Embedded)</string>
   <string name="trakt_authorization_denied">Autorizzazione negata</string>

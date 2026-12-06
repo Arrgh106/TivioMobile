@@ -1601,8 +1601,6 @@
     <string name="profile_manage_profiles">إدارة الملفات الشخصية</string>
     <string name="profile_name_placeholder">اسم الملف الشخصي</string>
     <string name="profile_new">ملف شخصي جديد</string>
-    <string name="profile_primary_addons_off">الإضافات الأساسية معطلة</string>
-    <string name="profile_primary_addons_on">الإضافات الأساسية مفعلة</string>
     <string name="profile_remove_pin_for">إزالة رمز PIN لـ %1$s</string>
     <string name="profile_remove_pin_lock">إزالة قفل PIN</string>
     <string name="profile_saving">جارٍ الحفظ...</string>
@@ -1612,8 +1610,6 @@
     <string name="profile_select_avatar">اختر صورة رمزية لهذا الملف الشخصي.</string>
     <string name="profile_set_pin_lock">تعيين قفل PIN</string>
     <string name="profile_unnamed">ملف شخصي بلا اسم</string>
-    <string name="profile_use_primary_addons">استخدام الإضافات الأساسية</string>
-    <string name="profile_use_primary_addons_description">استخدام إعدادات إضافات الملف الشخصي الرئيسي بدل إدارة قائمة مستقلة.</string>
     <string name="profile_who_is_watching">من يشاهد؟</string>
     <string name="profile_already_active">الملف الشخصي &quot;%1$s&quot; نشط بالفعل</string>
     <string name="provider_downloaded">تم التنزيل</string>
@@ -1744,7 +1740,6 @@
     <string name="profile_pin_offline_verification_requires_online">لا يمكن التحقق من رمز PIN هذا دون اتصال على هذا الجهاز بعد. اتصل بالإنترنت مرة واحدة وافتح القفل أولًا.</string>
     <string name="profile_pin_set_failed">تعذر تعيين رمز PIN. حاول مرة أخرى.</string>
     <string name="profile_pin_set_requires_internet">اتصل بالإنترنت لتعيين رمز PIN.</string>
-    <string name="profile_primary_addons_required">يستخدم هذا الملف الشخصي الإضافات الأساسية.</string>
     <string name="stream_default_name">مصدر بث</string>
     <string name="source_embedded">مدمج</string>
     <string name="trakt_authorization_denied">تم رفض التفويض</string>

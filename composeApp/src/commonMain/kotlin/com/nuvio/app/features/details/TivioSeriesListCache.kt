@@ -9,15 +9,16 @@ sealed interface TivioListLoad {
     /** Tivio sent its list. */
     class Loaded(val meta: MetaDetails) : TivioListLoad
 
-    /** Tivio has no list for the series (404, `{"meta":null}`) or is not installed. */
+    /** Tivio has no list for the item (404, `{"meta":null}`) or is not installed. */
     data object NoList : TivioListLoad
 
     /**
      * Tivio did not answer usefully (timeout, network, 5xx, unreadable body, or still backing off
      * after such a failure). It may well have a list, so callers must not act as if it had none.
-     * [reason] never contains a URL.
+     * [reason] never contains a URL. [rateLimited]: Tivio kept answering 429 after waiting; that is
+     * no outage (no backoff) and no "no list", so nothing replaces it and nothing is cached.
      */
-    data class Failed(val reason: String) : TivioListLoad
+    data class Failed(val reason: String, val rateLimited: Boolean = false) : TivioListLoad
 }
 
 /** The list when it loaded, else null (no list or failed). */

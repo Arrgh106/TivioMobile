@@ -122,20 +122,20 @@ class HomeScreenTest {
     @Test
     fun `build home continue watching items prefers progress entry on timestamp tie`() {
         val inProgress = progressEntry(
-            videoId = "show:1:5",
+            videoId = "tt1:1:5",
             title = "Show",
             episodeNumber = 5,
             episodeTitle = "The Wolf and the Lion",
             lastUpdatedEpochMs = 500L,
         )
         val nextUp = continueWatchingItem(
-            videoId = "show:1:5",
+            videoId = "tt1:1:5",
             subtitle = "Next Up • S1E5 • The Wolf and the Lion",
         )
 
         val result = buildHomeContinueWatchingItems(
             visibleEntries = listOf(inProgress),
-            nextUpItemsBySeries = mapOf("show" to (500L to nextUp)),
+            nextUpItemsBySeries = mapOf("tt1" to (500L to nextUp)),
         )
 
         assertEquals(1, result.size)
@@ -172,23 +172,23 @@ class HomeScreenTest {
     @Test
     fun `build home continue watching items suppresses next up when series has in progress resume`() {
         val inProgress = progressEntry(
-            videoId = "show:1:4",
+            videoId = "tt1:1:4",
             title = "Show",
             episodeNumber = 4,
             episodeTitle = "Current",
             lastUpdatedEpochMs = 200L,
         )
         val nextUp = continueWatchingItem(
-            videoId = "show:1:5",
+            videoId = "tt1:1:5",
             subtitle = "Next Up • S1E5 • Next",
         )
 
         val result = buildHomeContinueWatchingItems(
             visibleEntries = listOf(inProgress),
-            nextUpItemsBySeries = mapOf("show" to (500L to nextUp)),
+            nextUpItemsBySeries = mapOf("tt1" to (500L to nextUp)),
         )
 
-        assertEquals(listOf("show:1:4"), result.map(ContinueWatchingItem::videoId))
+        assertEquals(listOf("tt1:1:4"), result.map(ContinueWatchingItem::videoId))
         assertEquals("S1 E4 • Current", result.single().subtitle)
     }
 
@@ -294,7 +294,7 @@ class HomeScreenTest {
     @Test
     fun `build home continue watching items preserves cached in progress identity and metadata`() {
         val progress = progressEntry(
-            videoId = "show:1:4",
+            videoId = "tt1:1:4",
             title = "Show",
             lastUpdatedEpochMs = 500L,
         ).copy(
@@ -306,7 +306,7 @@ class HomeScreenTest {
             pauseDescription = "  ",
         )
         val cached = ContinueWatchingItem(
-            parentMetaId = "show",
+            parentMetaId = "tt1",
             parentMetaType = "series",
             videoId = "stable-show:1:4",
             title = "Cached Show",
@@ -346,7 +346,7 @@ class HomeScreenTest {
     @Test
     fun `continue watching artwork selection skips blank values`() {
         val progress = progressEntry(
-            videoId = "show:1:4",
+            videoId = "tt1:1:4",
             title = "Show",
             lastUpdatedEpochMs = 500L,
         ).copy(
@@ -368,7 +368,7 @@ class HomeScreenTest {
     @Test
     fun `home in progress snapshot preserves cached metadata through serialization round trip`() {
         val progress = progressEntry(
-            videoId = "show:1:4",
+            videoId = "tt1:1:4",
             title = " ",
             lastUpdatedEpochMs = 500L,
         ).copy(
@@ -381,13 +381,13 @@ class HomeScreenTest {
             pauseDescription = "",
         )
         val cached = CachedInProgressItem(
-            contentId = "show",
+            contentId = "tt1",
             contentType = "series",
             name = "Cached Show",
             poster = "https://example.test/poster.jpg",
             backdrop = "https://example.test/backdrop.jpg",
             logo = "https://example.test/logo.png",
-            videoId = "show:1:4",
+            videoId = "tt1:1:4",
             season = 1,
             episode = 4,
             episodeTitle = "Cached Episode",
@@ -518,7 +518,7 @@ class HomeScreenTest {
     @Test
     fun `home next up seed uses completed progress when watched item lags on Nuvio Sync`() {
         val completedProgress = progressEntry(
-            videoId = "show:4:14",
+            videoId = "tt1:4:14",
             title = "Show",
             seasonNumber = 4,
             episodeNumber = 14,
@@ -526,7 +526,7 @@ class HomeScreenTest {
             isCompleted = true,
         )
         val olderWatchedItem = watchedItem(
-            id = "show",
+            id = "tt1",
             season = 4,
             episode = 10,
             markedAtEpochMs = 1_000L,
@@ -541,7 +541,7 @@ class HomeScreenTest {
         )
 
         assertEquals(1, result.size)
-        assertEquals("show", result.single().content.id)
+        assertEquals("tt1", result.single().content.id)
         assertEquals(4, result.single().seasonNumber)
         assertEquals(14, result.single().episodeNumber)
     }
@@ -549,7 +549,7 @@ class HomeScreenTest {
     @Test
     fun `home next up seed uses furthest watched item when progress is older`() {
         val olderCompletedProgress = progressEntry(
-            videoId = "show:4:10",
+            videoId = "tt1:4:10",
             title = "Show",
             seasonNumber = 4,
             episodeNumber = 10,
@@ -557,7 +557,7 @@ class HomeScreenTest {
             isCompleted = true,
         )
         val newerWatchedItem = watchedItem(
-            id = "show",
+            id = "tt1",
             season = 4,
             episode = 14,
             markedAtEpochMs = 1_000L,
@@ -578,7 +578,7 @@ class HomeScreenTest {
     @Test
     fun `provider-owned completed history ignores the separate watched projection`() {
         val traktProgress = progressEntry(
-            videoId = "show:1:2",
+            videoId = "tt1:1:2",
             title = "Show",
             seasonNumber = 1,
             episodeNumber = 2,
@@ -600,7 +600,7 @@ class HomeScreenTest {
             nowEpochMs = 4_000L,
         )
 
-        assertEquals(listOf("show"), result.map { it.content.id })
+        assertEquals(listOf("tt1"), result.map { it.content.id })
     }
 
     @Test
@@ -635,16 +635,16 @@ class HomeScreenTest {
     @Test
     fun `stale live next up item is dropped when current seed advances`() {
         val staleNextUp = continueWatchingItem(
-            videoId = "show:4:11",
+            videoId = "tt1:4:11",
             subtitle = "Next Up • S4E11",
             seedSeasonNumber = 4,
             seedEpisodeNumber = 10,
         )
 
         val result = filterNextUpItemsByCurrentSeeds(
-            nextUpItemsBySeries = mapOf("show" to (1_000L to staleNextUp)),
-            activeSeedContentIds = setOf("show"),
-            currentSeedByContentId = mapOf("show" to (4 to 14)),
+            nextUpItemsBySeries = mapOf("tt1" to (1_000L to staleNextUp)),
+            activeSeedContentIds = setOf("tt1"),
+            currentSeedByContentId = mapOf("tt1" to (4 to 14)),
             shouldDropItemsWithoutActiveSeed = true,
         )
 
@@ -698,7 +698,7 @@ class HomeScreenTest {
     @Test
     fun `home next up progressively merges live results with unprocessed cache`() {
         val cachedResolved = continueWatchingItem(
-            videoId = "show:1:2",
+            videoId = "tt1:1:2",
             subtitle = "Next Up • S1E2 • Cached",
             seedEpisodeNumber = 1,
             imageUrl = "https://example.test/cached-show.jpg",
@@ -710,23 +710,23 @@ class HomeScreenTest {
             imageUrl = "https://example.test/cached-deferred.jpg",
         )
         val liveResolved = continueWatchingItem(
-            videoId = "show:1:3",
+            videoId = "tt1:1:3",
             subtitle = "Next Up • S1E3 • Live",
             seedEpisodeNumber = 1,
         )
 
         val result = mergeHomeNextUpItemsWithCache(
-            resolvedItems = mapOf("show" to (300L to liveResolved)),
+            resolvedItems = mapOf("tt1" to (300L to liveResolved)),
             cachedItems = mapOf(
-                "show" to (100L to cachedResolved),
+                "tt1" to (100L to cachedResolved),
                 "deferred" to (90L to cachedUnprocessed),
             ),
-            conclusivelyProcessedContentIds = setOf("show"),
+            conclusivelyProcessedContentIds = setOf("tt1"),
         )
 
-        assertEquals(setOf("show", "deferred"), result.keys)
-        assertEquals("show:1:3", result.getValue("show").second.videoId)
-        assertEquals("https://example.test/cached-show.jpg", result.getValue("show").second.imageUrl)
+        assertEquals(setOf("tt1", "deferred"), result.keys)
+        assertEquals("tt1:1:3", result.getValue("tt1").second.videoId)
+        assertEquals("https://example.test/cached-show.jpg", result.getValue("tt1").second.imageUrl)
         assertEquals("deferred:1:2", result.getValue("deferred").second.videoId)
     }
 
@@ -811,13 +811,13 @@ class HomeScreenTest {
     @Test
     fun `home next up does not treat placeholder cache as enriched metadata`() {
         val placeholder = continueWatchingItem(
-            videoId = "show:1:2",
+            videoId = "tt1:1:2",
             subtitle = "S1E2",
             imageUrl = " ",
             logo = null,
             episodeThumbnail = null,
         ).copy(
-            title = "show",
+            title = "tt1",
             poster = "",
             background = "\t",
         )
@@ -828,7 +828,7 @@ class HomeScreenTest {
     @Test
     fun `home next up accepts cache with resolved title and artwork`() {
         val enriched = continueWatchingItem(
-            videoId = "show:1:2",
+            videoId = "tt1:1:2",
             subtitle = "S1E2",
             imageUrl = "https://example.test/show.jpg",
         ).copy(title = "Resolved Show")
@@ -839,14 +839,14 @@ class HomeScreenTest {
     @Test
     fun `home next up combines fresh title with cached artwork before classifying metadata`() {
         val fresh = continueWatchingItem(
-            videoId = "show:1:2",
+            videoId = "tt1:1:2",
             subtitle = "S1E2",
         ).copy(title = "Fresh Show")
         val cached = continueWatchingItem(
-            videoId = "show:1:2",
+            videoId = "tt1:1:2",
             subtitle = "S1E2",
             imageUrl = "https://example.test/cached-show.jpg",
-        ).copy(title = "show")
+        ).copy(title = "tt1")
 
         val decision = classifyHomeNextUpCandidateMetadata(
             freshItem = fresh,
@@ -862,12 +862,12 @@ class HomeScreenTest {
     @Test
     fun `home next up combines fresh artwork with cached title before classifying metadata`() {
         val fresh = continueWatchingItem(
-            videoId = "show:1:2",
+            videoId = "tt1:1:2",
             subtitle = "S1E2",
             imageUrl = "https://example.test/fresh-show.jpg",
-        ).copy(title = "show")
+        ).copy(title = "tt1")
         val cached = continueWatchingItem(
-            videoId = "show:1:2",
+            videoId = "tt1:1:2",
             subtitle = "S1E2",
         ).copy(title = "Cached Show")
 
@@ -885,7 +885,7 @@ class HomeScreenTest {
     @Test
     fun `home next up does not count logo alone as card artwork`() {
         val logoOnly = continueWatchingItem(
-            videoId = "show:1:2",
+            videoId = "tt1:1:2",
             subtitle = "S1E2",
             logo = "https://example.test/show-logo.png",
         ).copy(title = "Resolved Show")
@@ -896,14 +896,14 @@ class HomeScreenTest {
     @Test
     fun `dismissed placeholder next up is conclusive instead of transient`() {
         val placeholder = continueWatchingItem(
-            videoId = "show:1:2",
+            videoId = "tt1:1:2",
             subtitle = "S1E2",
             seasonNumber = 1,
             episodeNumber = 2,
             seedSeasonNumber = 1,
             seedEpisodeNumber = 1,
-        ).copy(title = "show")
-        val dismissKey = nextUpDismissKey("show", 1, 1)
+        ).copy(title = "tt1")
+        val dismissKey = nextUpDismissKey("tt1", 1, 1)
 
         val decision = classifyHomeNextUpCandidateMetadata(
             freshItem = placeholder,
@@ -918,7 +918,7 @@ class HomeScreenTest {
     @Test
     fun `dismissed next up stays hidden after its seed episode changes`() {
         val laterEpisode = continueWatchingItem(
-            videoId = "show:1:4",
+            videoId = "tt1:1:4",
             subtitle = "S1E4 • Later",
             seasonNumber = 1,
             episodeNumber = 4,
@@ -929,7 +929,7 @@ class HomeScreenTest {
         val decision = classifyHomeNextUpCandidateMetadata(
             freshItem = laterEpisode,
             cachedFallbackItem = null,
-            dismissedNextUpKeys = setOf(nextUpDismissKey("show", 1, 1)),
+            dismissedNextUpKeys = setOf(nextUpDismissKey("tt1", 1, 1)),
         )
 
         assertEquals(HomeNextUpCandidateMetadataOutcome.Dismissed, decision.outcome)
@@ -938,7 +938,7 @@ class HomeScreenTest {
     @Test
     fun `cached next up is reused for a numbered seed with the same numbers`() {
         val cached = continueWatchingItem(
-            videoId = "show:1:2",
+            videoId = "tt1:1:2",
             subtitle = "S1E2",
             seasonNumber = 1,
             episodeNumber = 2,
@@ -946,7 +946,7 @@ class HomeScreenTest {
             seedEpisodeNumber = 1,
         )
         val candidate = CompletedSeriesCandidate(
-            content = WatchingContentRef(type = "series", id = "show"),
+            content = WatchingContentRef(type = "series", id = "tt1"),
             seasonNumber = 1,
             episodeNumber = 1,
             markedAtEpochMs = 1_000L,
@@ -959,7 +959,7 @@ class HomeScreenTest {
     @Test
     fun `cached next up is not reused by numbers for a seed with its own id`() {
         val cached = continueWatchingItem(
-            videoId = "show:tvdb:102",
+            videoId = "tt1:tvdb:102",
             subtitle = "S1E2",
             seasonNumber = 1,
             episodeNumber = 2,
@@ -967,11 +967,11 @@ class HomeScreenTest {
             seedEpisodeNumber = 1,
         )
         val candidate = CompletedSeriesCandidate(
-            content = WatchingContentRef(type = "series", id = "show"),
+            content = WatchingContentRef(type = "series", id = "tt1"),
             seasonNumber = 1,
             episodeNumber = 1,
             markedAtEpochMs = 1_000L,
-            videoId = "show:tvdb:101",
+            videoId = "tt1:tvdb:101",
         )
 
         assertFalse(cachedNextUpItemMatchesSeed(cached, candidate))
@@ -1052,10 +1052,10 @@ class HomeScreenTest {
         hasAired: Boolean,
     ): CachedNextUpItem =
         CachedNextUpItem(
-            contentId = "show",
+            contentId = "tt1",
             contentType = "series",
             name = "Show",
-            videoId = "show:1:2",
+            videoId = "tt1:1:2",
             season = 1,
             episode = 2,
             released = released,

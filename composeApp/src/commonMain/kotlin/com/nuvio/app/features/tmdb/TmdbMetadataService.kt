@@ -705,6 +705,10 @@ object TmdbMetadataService {
             val headerOnly = settings.copy(useEpisodes = false, useSeasonPosters = false)
             return enrichMetaFor(meta, fallbackItemId, headerOnly).keepingTivioFields(meta)
         }
+        if (meta.fromTivio) {
+            // Tivio's meta is the base (movies too): TMDB only fills what Tivio left empty.
+            return enrichMetaFor(meta, fallbackItemId, settings).keepingTivioFields(meta)
+        }
         return enrichMetaFor(meta, fallbackItemId, settings)
     }
 
@@ -797,7 +801,7 @@ object TmdbMetadataService {
             releaseInfo = enrichment.releaseInfo,
             lastAirDate = enrichment.lastAirDate,
             status = enrichment.status,
-            imdbRating = enrichment.rating?.formatRating(),
+            tmdbRating = enrichment.rating?.roundedRating(),
             ageRating = enrichment.ageRating,
             runtime = enrichment.runtimeMinutes?.formatRuntime(),
             genres = enrichment.genres,
@@ -815,23 +819,73 @@ object TmdbMetadataService {
             trailers = enrichment.trailers,
         )
 
-    /** TMDB values only where Tivio sent nothing; the episode list stays Tivio's. */
+    /**
+     * [tivio] (the meta as the Tivio add-on sent it) with TMDB's values (this) only where Tivio
+     * sent nothing: every non-empty Tivio field wins, TMDB fills the gaps. The episode list of a
+     * Tivio series list stays Tivio's as a whole. Cast keeps Tivio's names and order; a TMDB
+     * person of the same name only adds the role, photo and TMDB id Tivio does not send.
+     */
     internal fun MetaDetails.keepingTivioFields(tivio: MetaDetails): MetaDetails {
         fun String?.orTmdb(tmdb: String?) = this?.takeIf { it.isNotBlank() } ?: tmdb
+        val stableList = tivio.usesStableEpisodeIds
         return copy(
+            id = tivio.id,
+            type = tivio.type,
             name = tivio.name.orTmdb(name) ?: name,
+            imdbId = tivio.imdbId.orTmdb(imdbId),
             poster = tivio.poster.orTmdb(poster),
             background = tivio.background.orTmdb(background),
             logo = tivio.logo.orTmdb(logo),
             description = tivio.description.orTmdb(description),
             releaseInfo = tivio.releaseInfo.orTmdb(releaseInfo),
+            lastAirDate = tivio.lastAirDate.orTmdb(lastAirDate),
+            status = tivio.status.orTmdb(status),
             imdbRating = tivio.imdbRating.orTmdb(imdbRating),
+            tmdbRating = tivio.tmdbRating ?: tmdbRating,
+            ageRating = tivio.ageRating.orTmdb(ageRating),
             runtime = tivio.runtime.orTmdb(runtime),
+            externalRatings = tivio.externalRatings.ifEmpty { externalRatings },
             genres = tivio.genres.ifEmpty { genres },
-            seasonPosters = tivio.seasonPosters,
-            videos = tivio.videos,
+            director = tivio.director.ifEmpty { director },
+            writer = tivio.writer.ifEmpty { writer },
+            cast = tivio.cast.withTmdbPersonDetails(cast).ifEmpty { cast },
+            productionCompanies = tivio.productionCompanies.ifEmpty { productionCompanies },
+            networks = tivio.networks.ifEmpty { networks },
+            country = tivio.country.orTmdb(country),
+            awards = tivio.awards.orTmdb(awards),
+            language = tivio.language.orTmdb(language),
+            website = tivio.website.orTmdb(website),
+            hasScheduledVideos = tivio.hasScheduledVideos || hasScheduledVideos,
+            defaultVideoId = tivio.defaultVideoId.orTmdb(defaultVideoId),
+            moreLikeThis = tivio.moreLikeThis.ifEmpty { moreLikeThis },
+            moreLikeThisSource = if (tivio.moreLikeThis.isNotEmpty()) tivio.moreLikeThisSource else moreLikeThisSource,
+            collectionName = tivio.collectionName.orTmdb(collectionName),
+            collectionItems = tivio.collectionItems.ifEmpty { collectionItems },
+            trailers = tivio.trailers.ifEmpty { trailers },
+            links = tivio.links.ifEmpty { links },
+            seasonPosters = if (stableList) tivio.seasonPosters else tivio.seasonPosters.ifEmpty { seasonPosters },
+            videos = if (stableList) tivio.videos else tivio.videos.ifEmpty { videos },
             tivioSeries = tivio.tivioSeries,
+            fromTivio = tivio.fromTivio,
+            tivioRating = tivio.tivioRating,
+            tivioAvailable = tivio.tivioAvailable,
+            tivioAttribution = tivio.tivioAttribution,
+            tivioAttributionUrl = tivio.tivioAttributionUrl,
         )
+    }
+
+    /** These people (Tivio's) with role, photo and TMDB id from a [tmdb] person of the same name. */
+    private fun List<MetaPerson>.withTmdbPersonDetails(tmdb: List<MetaPerson>): List<MetaPerson> {
+        if (isEmpty() || tmdb.isEmpty()) return this
+        val byName = tmdb.groupBy { it.name.trim().lowercase() }
+        return map { person ->
+            val match = byName[person.name.trim().lowercase()]?.firstOrNull() ?: return@map person
+            person.copy(
+                role = person.role?.takeIf(String::isNotBlank) ?: match.role,
+                photo = person.photo?.takeIf(String::isNotBlank) ?: match.photo,
+                tmdbId = person.tmdbId ?: match.tmdbId,
+            )
+        }
     }
 
     internal fun applyEnrichment(
@@ -856,8 +910,8 @@ object TmdbMetadataService {
             updated = updated.copy(
                 name = enrichment.localizedTitle ?: updated.name,
                 description = enrichment.description ?: updated.description,
-                imdbRating = updated.imdbRating?.takeIf { it.isNotBlank() }
-                    ?: enrichment.rating?.formatRating(),
+                // TMDB's vote is not an IMDb rating: it gets its own, TMDB-labelled field.
+                tmdbRating = enrichment.rating?.roundedRating() ?: updated.tmdbRating,
                 genres = enrichment.genres.ifEmpty { updated.genres },
             )
         }
@@ -1279,7 +1333,7 @@ object TmdbMetadataService {
                     description = recommendation.overview?.trim()?.takeIf(String::isNotBlank),
                     releaseInfo = (recommendation.releaseDate ?: recommendation.firstAirDate)?.take(4),
                     rawReleaseDate = recommendation.releaseDate ?: recommendation.firstAirDate,
-                    imdbRating = recommendation.voteAverage?.formatRating(),
+                    tmdbRating = recommendation.voteAverage?.roundedRating(),
                 )
             }
             .take(12)
@@ -1315,7 +1369,7 @@ object TmdbMetadataService {
                     description = part.overview?.trim()?.takeIf(String::isNotBlank),
                     releaseInfo = part.releaseDate?.take(4),
                     rawReleaseDate = part.releaseDate,
-                    imdbRating = part.voteAverage?.formatRating(),
+                    tmdbRating = part.voteAverage?.roundedRating(),
                 )
             }
 
@@ -1824,12 +1878,9 @@ private fun buildImageUrl(path: String?, size: String): String? {
     return "https://image.tmdb.org/t/p/$size$clean"
 }
 
-private fun Double.formatRating(): String =
-    if (this == 0.0) {
-        "0.0"
-    } else {
-        (kotlin.math.round(this * 10.0) / 10.0).toString()
-    }
+/** A TMDB vote average to one decimal (8.43 → 8.4); null for 0 (TMDB's "no votes"). */
+private fun Double.roundedRating(): Double? =
+    takeIf { it.isFinite() && it > 0.0 }?.let { kotlin.math.round(it * 10.0) / 10.0 }
 
 private fun Int.formatRuntime(): String = "${this}m"
 

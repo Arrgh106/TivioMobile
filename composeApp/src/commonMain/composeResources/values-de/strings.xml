@@ -272,6 +272,8 @@
     <string name="collections_import">Importieren</string>
     <string name="collections_new">Neue Sammlung</string>
     <string name="collections_pinned">Angeheftet</string>
+    <string name="collections_managed_by_server">Vom Server verwaltet</string>
+    <string name="collections_managed_by_server_hint">Diese Sammlung wird vom Server verwaltet. Sie kann angesehen, aber nicht geändert, verschoben oder gelöscht werden.</string>
     <string name="collections_tab_all">Alle</string>
     <string name="collections_your_collections">Deine Sammlungen</string>
     <string name="compose_about_made_with">Mit ❤️ erstellt von Tapframe und Freunden</string>
@@ -896,9 +898,13 @@
     <string name="app_exit_title">App verlassen</string>
     <string name="catalog_empty_message">Dieser Katalog hat keine Einträge zurückgegeben.</string>
     <string name="catalog_empty_title">Keine Titel gefunden</string>
+    <string name="catalog_rate_limited_title">Tivio ist gerade ausgelastet</string>
+    <string name="catalog_rate_limited_message">Gerade kommen zu viele Anfragen auf einmal. Versuche es gleich noch einmal.</string>
     <string name="details_check_connection">Überprüfe deine WLAN- oder Mobilfunkverbindung und versuche es erneut.</string>
     <string name="details_director">Regisseur</string>
     <string name="details_failed_to_load">Laden fehlgeschlagen</string>
+    <string name="details_no_details_title">Keine Details verfügbar</string>
+    <string name="details_no_details_body">Zu diesem Titel gibt es keine Informationen.</string>
     <string name="details_more_like_this">Mehr davon</string>
     <string name="details_seasons">Staffeln</string>
     <string name="details_series_missing_numbers">Dieses Addon hat Videos für die Serie zurückgegeben, aber keines enthielt Staffel- oder Episodennummern.</string>
@@ -985,8 +991,6 @@
     <string name="profile_manage_profiles">Profile verwalten</string>
     <string name="profile_name_placeholder">Profilname</string>
     <string name="profile_new">Neues Profil</string>
-    <string name="profile_primary_addons_off">Primäre Addons aus</string>
-    <string name="profile_primary_addons_on">Primäre Addons ein</string>
     <string name="profile_remove_pin_for">PIN für %1$s entfernen</string>
     <string name="profile_remove_pin_lock">PIN-Sperre entfernen</string>
     <string name="profile_saving">Wird gespeichert...</string>
@@ -996,8 +1000,6 @@
     <string name="profile_select_avatar">Wähle einen Avatar für dieses Profil.</string>
     <string name="profile_set_pin_lock">PIN-Sperre einrichten</string>
     <string name="profile_unnamed">Unbenanntes Profil</string>
-    <string name="profile_use_primary_addons">Primäre Addons verwenden</string>
-    <string name="profile_use_primary_addons_description">Das Addon-Setup des Hauptprofils mitverwenden, statt eine separate Liste zu pflegen.</string>
     <string name="profile_who_is_watching">Wer schaut?</string>
     <string name="provider_downloaded">Heruntergeladen</string>
     <string name="resume_prompt_action">Fortsetzen</string>
@@ -1045,6 +1047,7 @@
     <string name="updates_title_available">Update verfügbar</string>
     <string name="updates_title_status">Update-Status</string>
     <string name="addon_already_installed">Dieses Addon ist bereits installiert.</string>
+    <string name="addons_managed_by_tivio">Add-ons werden für dieses Konto von Tivio verwaltet.</string>
     <string name="addon_invalid_url">Gib eine gültige Addon-URL ein</string>
     <string name="addon_load_manifest_failed">Manifest konnte nicht geladen werden</string>
     <string name="app_brand_name">Nuvio</string>
@@ -1058,6 +1061,7 @@
     <string name="detail_logo_content_description">%1$s-Logo</string>
     <string name="details_comments_load_failed">Kommentare konnten nicht geladen werden</string>
     <string name="details_load_failed_all_addons">Details konnten von keinem Addon geladen werden.</string>
+    <string name="details_tivio_busy">Tivio ist gerade ausgelastet. Versuche es gleich noch einmal.</string>
     <string name="details_networks">Sender</string>
     <string name="details_no_addon_meta">Kein Addon liefert Metadaten für diesen Inhalt.</string>
     <string name="download_failed">Download fehlgeschlagen</string>
@@ -1090,7 +1094,6 @@
     <string name="profile_pin_offline_verification_requires_online">Diese PIN kann auf diesem Gerät noch nicht offline überprüft werden. Verbinde dich einmal und entsperre sie zuerst online.</string>
     <string name="profile_pin_set_failed">PIN konnte nicht gesetzt werden. Versuche es erneut.</string>
     <string name="profile_pin_set_requires_internet">Verbinde dich mit dem Internet, um eine PIN festzulegen.</string>
-    <string name="profile_primary_addons_required">Dieses Profil verwendet primäre Addons.</string>
     <string name="stream_default_name">Stream</string>
     <string name="source_embedded">Eingebettet</string>
     <string name="trakt_authorization_denied">Autorisierung verweigert</string>
@@ -1121,6 +1124,7 @@
     <string name="collections_import_error_trakt_list_id">Quelle %1$d in Ordner &apos;%2$s&apos; fehlt eine Trakt-Listen-ID.</string>
     <string name="collections_import_error_invalid_json">Ungültiges JSON: %1$s</string>
     <string name="collections_folder_addon_not_found">Addon nicht gefunden: %1$s</string>
+    <string name="collections_folder_rate_limited">Gerade zu viele Anfragen. Bitte gleich noch einmal versuchen.</string>
     <string name="date_month_january">Januar</string>
     <string name="date_month_february">Februar</string>
     <string name="date_month_march">März</string>
@@ -1261,6 +1265,14 @@
     <string name="tivio_request_downloading">Wird geladen – %1$s</string>
     <string name="tivio_request_time_left">noch %1$s</string>
     <string name="tivio_request_retrying">Keine Verbindung – neuer Versuch …</string>
+    <string name="settings_licenses_attributions_tmdb_title">The Movie Database (TMDB)</string>
+    <string name="settings_licenses_attributions_tmdb_body">Tivio nutzt die TMDB-API für Film- und Seriendaten, Bilder, Trailer, Besetzung, Produktionsdetails, Sammlungen und Empfehlungen. Dieses Produkt nutzt die TMDB-API, wird aber nicht von TMDB unterstützt oder zertifiziert.</string>
     <string name="settings_licenses_attributions_thetvdb_title">TheTVDB</string>
     <string name="settings_licenses_attributions_thetvdb_body">Folgenlisten, Folgenreihenfolge und Folgendetails von Serien kommen über den Tivio-Server von TheTVDB. Metadaten bereitgestellt von TheTVDB. Fehlende Informationen kannst du dort ergänzen oder TheTVDB mit einem Abo unterstützen.</string>
+    <string name="addon_provisioning_title">Deine Mediathek wird eingerichtet …</string>
+    <string name="addon_provisioning_message">Deine Tivio-Quellen werden vorbereitet. Das dauert meist weniger als eine Minute.</string>
+    <string name="addon_provisioning_retry_title">Deine Mediathek ist noch nicht bereit</string>
+    <string name="addon_provisioning_retry_message">Das Einrichten dauert länger als üblich. Versuche es gleich noch einmal.</string>
+    <string name="settings_homescreen_managed_by_tivio">Von Tivio festgelegt</string>
+    <string name="settings_homescreen_managed_by_tivio_toast">Reihenfolge und Sichtbarkeit dieses Eintrags legt dein Tivio-Server fest.</string>
 </resources>

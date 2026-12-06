@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -135,8 +136,12 @@ fun CollectionManagementScreen(
             item {
                 CollectionReorderableList(
                     collections = collections,
-                    onEdit = { onNavigateToEditor(it) },
-                    onDelete = { showDeleteConfirm = it },
+                    onEdit = { id ->
+                        if (!CollectionRepository.isReadOnly(id)) onNavigateToEditor(id)
+                    },
+                    onDelete = { id ->
+                        if (!CollectionRepository.isReadOnly(id)) showDeleteConfirm = id
+                    },
                 )
             }
         }
@@ -237,8 +242,10 @@ private fun CollectionReorderableList(
     val reorderableLazyListState = rememberReorderableLazyListState(
         lazyListState = lazyListState,
     ) { from, to ->
-        CollectionRepository.moveByIndex(from.index, to.index)
-        hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        // Tivio collections are pinned at the top; the repository rejects moves into that block.
+        if (CollectionRepository.moveByIndex(from.index, to.index)) {
+            hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
     }
 
     LazyColumn(
@@ -250,7 +257,11 @@ private fun CollectionReorderableList(
     ) {
         itemsIndexed(keyedCollections, key = { _, collection -> collection.lazyKey }) { _, keyedCollection ->
             val collection = keyedCollection.value
-            ReorderableItem(reorderableLazyListState, key = keyedCollection.lazyKey) { isDragging ->
+            ReorderableItem(
+                reorderableLazyListState,
+                key = keyedCollection.lazyKey,
+                enabled = !collection.isTivioManaged,
+            ) { isDragging ->
                 val elevation by animateDpAsState(if (isDragging) 4.dp else 0.dp)
 
                 Surface(
@@ -277,8 +288,6 @@ private fun CollectionListItem(
     onDelete: () -> Unit,
     dragHandleScope: ReorderableCollectionItemScope,
 ) {
-    val hapticFeedback = LocalHapticFeedback.current
-
     NuvioSurfaceCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -310,53 +319,90 @@ private fun CollectionListItem(
             }
         }
         Spacer(modifier = Modifier.height(10.dp))
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        if (collection.isTivioManaged) {
+            ManagedByServerHint()
+        } else {
+            CollectionListItemActions(
+                onEdit = onEdit,
+                onDelete = onDelete,
+                dragHandleScope = dragHandleScope,
+            )
+        }
+    }
+}
+
+/** Shown instead of drag/edit/delete for Tivio collections (contract "Sammlungen", rule 1). */
+@Composable
+private fun ManagedByServerHint() {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            imageVector = Icons.Rounded.Lock,
+            contentDescription = null,
+            modifier = Modifier.size(16.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.size(6.dp))
+        Text(
+            text = stringResource(Res.string.collections_managed_by_server),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun CollectionListItemActions(
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    dragHandleScope: ReorderableCollectionItemScope,
+) {
+    val hapticFeedback = LocalHapticFeedback.current
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(
+            modifier = with(dragHandleScope) {
+                Modifier.draggableHandle(
+                    onDragStarted = {
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                    },
+                    onDragStopped = {
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    },
+                ).size(36.dp)
+            },
+            onClick = {},
         ) {
-            IconButton(
-                modifier = with(dragHandleScope) {
-                    Modifier.draggableHandle(
-                        onDragStarted = {
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                        },
-                        onDragStopped = {
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        },
-                    ).size(36.dp)
-                },
-                onClick = {},
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Menu,
-                    contentDescription = stringResource(Res.string.action_reorder),
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Spacer(modifier = Modifier.weight(1f))
-            IconButton(
-                onClick = onEdit,
-                modifier = Modifier.size(36.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Edit,
-                    contentDescription = stringResource(Res.string.action_edit),
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
-            IconButton(
-                onClick = onDelete,
-                modifier = Modifier.size(36.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Delete,
-                    contentDescription = stringResource(Res.string.action_delete),
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.error,
-                )
-            }
+            Icon(
+                imageVector = Icons.Rounded.Menu,
+                contentDescription = stringResource(Res.string.action_reorder),
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        IconButton(
+            onClick = onEdit,
+            modifier = Modifier.size(36.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Edit,
+                contentDescription = stringResource(Res.string.action_edit),
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
+        IconButton(
+            onClick = onDelete,
+            modifier = Modifier.size(36.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Delete,
+                contentDescription = stringResource(Res.string.action_delete),
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.error,
+            )
         }
     }
 }

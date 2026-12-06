@@ -1642,8 +1642,6 @@
     <string name="profile_manage_profiles">Quản lý hồ sơ</string>
     <string name="profile_name_placeholder">Tên hồ sơ</string>
     <string name="profile_new">Hồ sơ mới</string>
-    <string name="profile_primary_addons_off">Không dùng tiện ích chính</string>
-    <string name="profile_primary_addons_on">Đang dùng tiện ích chính</string>
     <string name="profile_remove_pin_for">Xóa mã PIN của %1$s</string>
     <string name="profile_remove_pin_lock">Xóa mã PIN</string>
     <string name="profile_saving">Đang lưu…</string>
@@ -1653,8 +1651,6 @@
     <string name="profile_select_avatar">Chọn ảnh đại diện cho hồ sơ</string>
     <string name="profile_set_pin_lock">Đặt mã PIN</string>
     <string name="profile_unnamed">Hồ sơ chưa đặt tên</string>
-    <string name="profile_use_primary_addons">Sử dụng tiện ích chính</string>
-    <string name="profile_use_primary_addons_description">Dùng chung thiết lập tiện ích của hồ sơ chính thay vì quản lý một danh sách riêng.</string>
     <string name="profile_who_is_watching">Ai đang xem?</string>
     <string name="profile_already_active">Bạn đang trong hồ sơ &quot;%1$s&quot;</string>
     <string name="provider_downloaded">Đã tải xuống</string>
@@ -1786,7 +1782,6 @@
     <string name="profile_pin_offline_verification_requires_online">Chưa thể xác minh mã PIN khi thiết bị ngoại tuyến. Vui lòng kết nối Internet và thử lại sau</string>
     <string name="profile_pin_set_failed">Không thể đặt mã PIN. Vui lòng thử lại</string>
     <string name="profile_pin_set_requires_internet">Vui lòng kết nối Internet để đặt mã PIN</string>
-    <string name="profile_primary_addons_required">Hồ sơ này đang dùng tiện ích chính</string>
     <string name="stream_default_name">Luồng phát</string>
     <string name="source_embedded">Nhúng</string>
     <string name="trakt_authorization_denied">Quyền truy cập bị từ chối</string>

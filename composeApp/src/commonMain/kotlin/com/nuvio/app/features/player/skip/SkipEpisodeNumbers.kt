@@ -6,7 +6,7 @@ import com.nuvio.app.features.watching.domain.stableEpisodeId
 
 /**
  * Whether the skip-segment lookup for this episode depends on its list: the episode has its own
- * id (Tivio's `tt…:tvdb:N`) and is not an anime (`mal:`/`kitsu:`) id, which have their own lookup.
+ * id (Tivio's `tt…:tvdb:N` or `tt…:tmdb:N`) and is not an anime (`mal:`/`kitsu:`) id, which have their own lookup.
  */
 internal fun skipLookupNeedsEpisodeList(
     contentId: String?,
@@ -28,6 +28,7 @@ internal fun skipLookupNeedsEpisodeList(
  *   [season] and [episode] (null when either is missing).
  * - Own-id episodes of a stable list use the aired numbers of the video with that id. A list in
  *   aired order shows them already. Otherwise null: skip the lookup rather than guess.
+ * - Own-id episodes of a TMDB list (`order: "tmdb"`): null. Such lists carry no aired numbers.
  * - Own-id episodes whose list is not loaded ([meta] null): null.
  */
 internal fun skipLookupSeasonEpisode(
@@ -41,6 +42,7 @@ internal fun skipLookupSeasonEpisode(
     if (!skipLookupNeedsEpisodeList(contentId, videoId, season, episode)) return displayed
     val list = meta ?: return null
     if (!list.usesStableEpisodeIds) return displayed
+    if (list.tivioSeries?.isTmdbOrder == true) return null
     val video = list.videoById(videoId) ?: return null
     val airedSeason = video.airedSeason
     val airedEpisode = video.airedEpisode

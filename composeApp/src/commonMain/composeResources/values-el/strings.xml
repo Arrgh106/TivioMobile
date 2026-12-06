@@ -1224,8 +1224,6 @@
     <string name="profile_manage_profiles">Διαχείριση προφίλ</string>
     <string name="profile_name_placeholder">Όνομα προφίλ</string>
     <string name="profile_new">Νέο προφίλ</string>
-    <string name="profile_primary_addons_off">Κύρια πρόσθετα απενεργοποιημένα</string>
-    <string name="profile_primary_addons_on">Κύρια πρόσθετα ενεργοποιημένα</string>
     <string name="profile_remove_pin_for">Αφαίρεση PIN για %1$s</string>
     <string name="profile_remove_pin_lock">Αφαίρεση κλειδώματος PIN</string>
     <string name="profile_saving">Αποθήκευση...</string>
@@ -1235,8 +1233,6 @@
     <string name="profile_select_avatar">Επιλέξτε μια εικόνα για αυτό το προφίλ.</string>
     <string name="profile_set_pin_lock">Ορισμός κλειδώματος PIN</string>
     <string name="profile_unnamed">Προφίλ χωρίς όνομα</string>
-    <string name="profile_use_primary_addons">Χρήση κύριων πρόσθετων</string>
-    <string name="profile_use_primary_addons_description">Κοινή χρήση της ρύθμισης πρόσθετων του κύριου προφίλ αντί για διαχείριση ξεχωριστής λίστας.</string>
     <string name="profile_who_is_watching">Ποιος παρακολουθεί;</string>
     <string name="provider_downloaded">Ληφθέν</string>
     <string name="resume_prompt_action">Συνέχεια</string>
@@ -1357,7 +1353,6 @@
     <string name="profile_pin_offline_verification_requires_online">Αυτό το PIN δεν μπορεί να επαληθευτεί εκτός σύνδεσης σε αυτήν τη συσκευή ακόμα. Συνδεθείτε μία φορά στο διαδίκτυο και ξεκλειδώστε το πρώτα.</string>
     <string name="profile_pin_set_failed">Αδυναμία ορισμού PIN. Δοκιμάστε ξανά.</string>
     <string name="profile_pin_set_requires_internet">Συνδεθείτε στο διαδίκτυο για να ορίσετε PIN.</string>
-    <string name="profile_primary_addons_required">Αυτό το προφίλ χρησιμοποιεί κύρια πρόσθετα.</string>
     <string name="stream_default_name">Ροή</string>
     <string name="source_embedded">Ενσωματωμένο</string>
     <string name="trakt_authorization_denied">Η εξουσιοδότηση απορρίφθηκε</string>

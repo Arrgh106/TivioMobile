@@ -2,6 +2,9 @@ package com.nuvio.app.features.details
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class TivioMetaResponseTest {
     @Test
@@ -46,5 +49,22 @@ class TivioMetaResponseTest {
         val body = "{\"meta\":{\"id\":\"tt0118480\",\"type\":\"series\",\"name\":\"Stargate\"}}"
 
         assertEquals(TivioMetaResponse.Payload(body), classifyTivioMetaResponse(status = 200, body = body))
+    }
+
+    @Test
+    fun `429 is rate limited, neither an outage nor a missing list`() {
+        assertEquals(TivioMetaResponse.RateLimited, classifyTivioMetaResponse(status = 429, body = ""))
+        assertFalse(isTivioServiceFailureStatus(429), "429 must not start the Tivio failure backoff")
+        assertTrue(isTivioServiceFailureStatus(500))
+        assertTrue(isTivioServiceFailureStatus(503))
+        assertFalse(isTivioServiceFailureStatus(404))
+    }
+
+    @Test
+    fun `a failed load may be marked rate limited and is never cached`() {
+        val cache = TivioSeriesListCache()
+        cache.put("tt0118480", TivioListLoad.Failed("rate limited", rateLimited = true))
+        assertNull(cache.get("tt0118480"))
+        assertFalse(TivioListLoad.Failed("HTTP 503").rateLimited)
     }
 }
