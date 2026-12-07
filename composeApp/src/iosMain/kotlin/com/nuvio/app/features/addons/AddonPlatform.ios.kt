@@ -3,22 +3,24 @@ package com.nuvio.app.features.addons
 import com.nuvio.app.core.network.tivioUserAgent
 import com.nuvio.app.core.network.withDefaultUserAgent
 import io.ktor.client.HttpClient
-import io.ktor.client.call.body
 import io.ktor.client.engine.darwin.Darwin
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.accept
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
-import io.ktor.client.request.request
+import io.ktor.client.request.prepareRequest
 import io.ktor.client.request.setBody
 import io.ktor.client.request.url
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.isSuccess
+import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.readAvailable
 import kotlinx.coroutines.runBlocking
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.network_empty_response_body
@@ -150,6 +152,62 @@ actual suspend fun httpPostJsonWithHeaders(
         }
         .let { response -> response.successTextOrThrow() }
 
+/**
+ * Same settings as [addonHttpClient] but without following redirects, for [httpRequestRaw] callers
+ * that pass `followRedirects = false` (e.g. the connectivity probe, which must only ever talk to the
+ * user's own server). Ktor's Darwin engine leaves redirects to Ktor's HttpRedirect plugin, which
+ * this flag disables.
+ */
+private val addonHttpClientNoRedirects: HttpClient by lazy {
+    HttpClient(Darwin) {
+        install(HttpTimeout) {
+            requestTimeoutMillis = 60_000
+            connectTimeoutMillis = 60_000
+            socketTimeoutMillis = 60_000
+        }
+        expectSuccess = false
+        followRedirects = false
+    }
+}
+
+private const val RAW_READ_BUFFER_BYTES = 32 * 1024
+
+private class LimitedBody(val bytes: ByteArray, val truncated: Boolean)
+
+/**
+ * Reads at most [maxBytes] from [channel], then checks for one more byte to know whether the body
+ * was cut off. The rest of the body is never read; leaving `execute {}` cancels it.
+ */
+private suspend fun readAtMostBytes(channel: ByteReadChannel, maxBytes: Int): LimitedBody {
+    val limit = maxBytes.coerceAtLeast(0)
+    val chunks = ArrayList<ByteArray>()
+    var total = 0
+    val buffer = ByteArray(minOf(RAW_READ_BUFFER_BYTES, limit).coerceAtLeast(1))
+    while (total < limit) {
+        val read = channel.readAvailable(buffer, 0, minOf(buffer.size, limit - total))
+        if (read < 0) break
+        if (read == 0) continue
+        chunks += buffer.copyOf(read)
+        total += read
+    }
+    var truncated = false
+    if (total == limit) {
+        val probe = ByteArray(1)
+        var read: Int
+        do {
+            read = channel.readAvailable(probe, 0, 1)
+        } while (read == 0)
+        truncated = read > 0
+    }
+    val bytes = ByteArray(total)
+    var offset = 0
+    for (chunk in chunks) {
+        chunk.copyInto(bytes, offset)
+        offset += chunk.size
+    }
+    return LimitedBody(bytes, truncated)
+}
+
 actual suspend fun httpRequestRaw(
     method: String,
     url: String,
@@ -158,9 +216,10 @@ actual suspend fun httpRequestRaw(
     followRedirects: Boolean,
     maxResponseBodyBytes: Int,
     bodyBytes: ByteArray?,
-): RawHttpResponse =
-    addonHttpClient
-        .request {
+): RawHttpResponse {
+    val client = if (followRedirects) addonHttpClient else addonHttpClientNoRedirects
+    return client
+        .prepareRequest {
             url(url)
             this.method = HttpMethod.parse(method.uppercase())
             headers.withDefaultUserAgent().forEach { (key, value) ->
@@ -170,18 +229,18 @@ actual suspend fun httpRequestRaw(
                 setBody(bodyBytes ?: body)
             }
         }
-        .let { response ->
-            val receivedBytes = response.body<ByteArray>()
-            val limitedBytes = receivedBytes.copyOf(minOf(receivedBytes.size, maxResponseBodyBytes.coerceAtLeast(0)))
-            val decoded = limitedBytes.decodeToString()
+        .execute { response ->
+            val limited = readAtMostBytes(response.bodyAsChannel(), maxResponseBodyBytes)
+            val decoded = limited.bytes.decodeToString()
             RawHttpResponse(
                 status = response.status.value,
                 statusText = response.status.description,
                 url = response.call.request.url.toString(),
-                body = if (receivedBytes.size > limitedBytes.size) "$decoded\n...[truncated]" else decoded,
-                bodyBytes = limitedBytes,
+                body = if (limited.truncated) "$decoded\n...[truncated]" else decoded,
+                bodyBytes = limited.bytes,
                 headers = response.headers.entries().associate { (name, values) ->
                     name.lowercase() to values.joinToString(",")
                 },
             )
         }
+}

@@ -2,7 +2,6 @@ package com.nuvio.app.features.addons
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.nuvio.app.core.diagnostics.SentryNetworkBreadcrumbInterceptor
 import com.nuvio.app.core.network.API_RESPONSE_MAX_BYTES
 import com.nuvio.app.core.network.IPv4FirstDns
 import com.nuvio.app.core.network.NetworkErrorInterceptor
@@ -119,7 +118,6 @@ private fun buildAddonHttpClient(cache: Cache? = null): OkHttpClient =
         .followRedirects(true)
         .followSslRedirects(true)
         .addInterceptor(NetworkErrorInterceptor())
-        .addInterceptor(SentryNetworkBreadcrumbInterceptor())
         .proxy(Proxy.NO_PROXY)
         .apply {
             if (cache != null) {

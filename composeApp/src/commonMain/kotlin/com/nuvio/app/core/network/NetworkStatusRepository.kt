@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.cancellation.CancellationException
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.details_check_connection
 import nuvio.composeapp.generated.resources.details_servers_unreachable
@@ -59,8 +60,7 @@ object NetworkStatusRepository {
     private const val REQUEST_TIMEOUT_MS = 4_500L
     private const val FOREGROUND_REFRESH_DELAY_MS = 6_000L
     private const val FOREGROUND_FAILURE_CONFIRM_DELAY_MS = 2_000L
-    private const val PUBLIC_PROBE_PRIMARY = "https://www.gstatic.com/generate_204"
-    private const val PUBLIC_PROBE_FALLBACK = "https://cloudflare.com/cdn-cgi/trace"
+    private const val PROBE_MAX_BODY_BYTES = 1_024
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val _uiState = MutableStateFlow(NetworkStatusUiState())
@@ -130,44 +130,45 @@ object NetworkStatusRepository {
         _uiState.value = NetworkStatusUiState(condition = nextCondition)
     }
 
+    /**
+     * Asks only the user's own server (see [connectivityProbePlan]); no third-party host is
+     * contacted. Any HTTP response means online; when every target fails, the errors decide
+     * between [NetworkCondition.NoInternet] and [NetworkCondition.ServersUnreachable].
+     */
     private suspend fun probeCondition(): NetworkCondition {
-        val internetReachable = probePublicInternet()
-        if (!internetReachable) {
-            return NetworkCondition.NoInternet
+        val plan = connectivityProbePlan(ServerConfigurationRepository.active.value)
+        if (plan !is ConnectivityProbePlan.ProbeServer) return NetworkCondition.Online
+        val failures = mutableListOf<Throwable?>()
+        for (url in plan.urls) {
+            val outcome = probeReachable(url)
+            if (outcome.reachable) return NetworkCondition.Online
+            failures += outcome.error
         }
-
-        val supabaseReachable = SupabaseEndpointConfig.restEndpointUrls().any { url ->
-            probeReachable(
-                url = url,
-                headers = mapOf("apikey" to ServerConfigurationRepository.active.value.publishableKey),
-            )
-        }
-        if (!supabaseReachable) {
-            return NetworkCondition.ServersUnreachable
-        }
-
-        return NetworkCondition.Online
+        return conditionForUnreachableServer(failures)
     }
 
-    private suspend fun probePublicInternet(): Boolean =
-        probeReachable(PUBLIC_PROBE_PRIMARY) || probeReachable(PUBLIC_PROBE_FALLBACK)
+    private class ProbeOutcome(val reachable: Boolean, val error: Throwable?)
 
-    private suspend fun probeReachable(
-        url: String,
-        headers: Map<String, String> = emptyMap(),
-    ): Boolean {
-        val response = withTimeoutOrNull(REQUEST_TIMEOUT_MS) {
-            runCatching {
+    private suspend fun probeReachable(url: String): ProbeOutcome {
+        var failure: Throwable? = null
+        val status = withTimeoutOrNull(REQUEST_TIMEOUT_MS) {
+            try {
                 httpRequestRaw(
                     method = "GET",
                     url = url,
-                    headers = headers,
+                    headers = emptyMap(),
                     body = "",
-                )
-            }.getOrNull()
-        } ?: return false
-
-        return response.status in 100..599
+                    followRedirects = false,
+                    maxResponseBodyBytes = PROBE_MAX_BODY_BYTES,
+                ).status
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Throwable) {
+                failure = error
+                null
+            }
+        }
+        return ProbeOutcome(reachable = status != null && status in 100..599, error = failure)
     }
 
     private fun NetworkCondition.isOfflineLike(): Boolean =

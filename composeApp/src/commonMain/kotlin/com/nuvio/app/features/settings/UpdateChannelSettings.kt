@@ -106,6 +106,19 @@ internal fun UpdateChannelSettingsRow(isTablet: Boolean) {
     }
 }
 
+/** Per-device opt-in for the start-up update check against GitHub (off by default). */
+@Composable
+internal fun AutoUpdateCheckSettingsRow(isTablet: Boolean) {
+    val autoCheckEnabled by UpdatePreferences.shared.autoCheckEnabled.collectAsState()
+    SettingsSwitchRow(
+        title = stringResource(Res.string.updates_auto_check_title),
+        description = stringResource(Res.string.updates_auto_check_description),
+        checked = autoCheckEnabled,
+        isTablet = isTablet,
+        onCheckedChange = UpdatePreferences.shared::setAutoCheckEnabled,
+    )
+}
+
 @Composable
 private fun updateChannelLabel(channel: UpdateChannel): String = stringResource(
     when (channel) {

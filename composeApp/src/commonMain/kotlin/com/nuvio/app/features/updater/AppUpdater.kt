@@ -65,7 +65,7 @@ class AppUpdaterController internal constructor(
                     downloadJob?.cancel()
                     _uiState.value.downloadedApkPath?.let(AppUpdaterPlatform::deleteDownloadedApk)
                     _uiState.value = AppUpdaterUiState(updateChannel = channel)
-                    if (!AppUpdaterPlatform.isDebugBuild) {
+                    if (automaticCheckAllowed()) {
                         checkForUpdates(force = true, showNoUpdateFeedback = false)
                     }
                 }
@@ -73,15 +73,22 @@ class AppUpdaterController internal constructor(
         }
     }
 
+    /**
+     * Start-up check, only when the user enabled automatic checks on this device. Manual checks
+     * ([checkForUpdates] from Settings → About) are not affected by the setting.
+     */
     fun ensureAutoCheckStarted() {
-        if (autoCheckStarted || !AppFeaturePolicy.inAppUpdaterEnabled ||
-            !AppUpdaterPlatform.isSupported || AppUpdaterPlatform.isDebugBuild
-        ) {
-            return
-        }
+        if (autoCheckStarted || !automaticCheckAllowed()) return
         autoCheckStarted = true
         checkForUpdates(force = false, showNoUpdateFeedback = false)
     }
+
+    private fun automaticCheckAllowed(): Boolean = shouldRunAutomaticUpdateCheck(
+        updaterEnabled = AppFeaturePolicy.inAppUpdaterEnabled,
+        platformSupported = AppUpdaterPlatform.isSupported,
+        debugBuild = AppUpdaterPlatform.isDebugBuild,
+        autoCheckEnabled = preferences.autoCheckEnabled.value,
+    )
 
     fun checkForUpdates(force: Boolean, showNoUpdateFeedback: Boolean) {
         if (!AppFeaturePolicy.inAppUpdaterEnabled || !AppUpdaterPlatform.isSupported) {
@@ -333,6 +340,17 @@ class AppUpdaterController internal constructor(
         }
     }
 }
+
+/**
+ * Whether the app may contact GitHub without a user tap (at start or after a channel change).
+ * Requires the in-app updater in this build and the per-device "check automatically" setting.
+ */
+internal fun shouldRunAutomaticUpdateCheck(
+    updaterEnabled: Boolean,
+    platformSupported: Boolean,
+    debugBuild: Boolean,
+    autoCheckEnabled: Boolean,
+): Boolean = updaterEnabled && platformSupported && !debugBuild && autoCheckEnabled
 
 @Composable
 fun rememberAppUpdaterController(): AppUpdaterController {

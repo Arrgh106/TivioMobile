@@ -143,6 +143,35 @@ class RemovedFeatureDataCleanupTest {
     }
 
     @Test
+    fun crashReportingCleanupHasItsOwnFlagAndRunsAfterEarlierCleanups() {
+        val flagKeys = setOf(
+            RemovedFeatureDataCleanup.DONE_FLAG_KEY,
+            RemovedFeatureDataCleanup.MEDIA_SERVERS_DONE_FLAG_KEY,
+            RemovedFeatureDataCleanup.PLUGINS_DONE_FLAG_KEY,
+            RemovedFeatureDataCleanup.CRASH_REPORTING_DONE_FLAG_KEY,
+        )
+        assertEquals(4, flagKeys.size)
+        assertEquals("removed_features_cleanup_v4_done", RemovedFeatureDataCleanup.CRASH_REPORTING_DONE_FLAG_KEY)
+
+        val flags = mutableMapOf(
+            RemovedFeatureDataCleanup.DONE_FLAG_KEY to true,
+            RemovedFeatureDataCleanup.MEDIA_SERVERS_DONE_FLAG_KEY to true,
+            RemovedFeatureDataCleanup.PLUGINS_DONE_FLAG_KEY to true,
+        )
+        var v4Runs = 0
+        repeat(2) {
+            RemovedFeatureDataCleanup.runOnce(
+                isDone = { flags[RemovedFeatureDataCleanup.CRASH_REPORTING_DONE_FLAG_KEY] == true },
+                markDone = { flags[RemovedFeatureDataCleanup.CRASH_REPORTING_DONE_FLAG_KEY] = true },
+                steps = listOf(RemovedFeatureDataCleanup.Step("v4") { v4Runs++ }),
+            )
+        }
+
+        assertEquals(1, v4Runs)
+        assertTrue(flags[RemovedFeatureDataCleanup.CRASH_REPORTING_DONE_FLAG_KEY] == true)
+    }
+
+    @Test
     fun matchesStoredPluginKeys() {
         listOf(
             "plugins_state_1",

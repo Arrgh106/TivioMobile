@@ -14,6 +14,11 @@ expect object AppUpdaterPlatform {
 
     fun setUpdateChannel(channel: String)
 
+    /** Device-local "check for updates automatically" flag; false when never stored. */
+    fun getAutoCheckEnabled(): Boolean
+
+    fun setAutoCheckEnabled(enabled: Boolean)
+
     fun deleteDownloadedApk(path: String)
 
     suspend fun downloadApk(

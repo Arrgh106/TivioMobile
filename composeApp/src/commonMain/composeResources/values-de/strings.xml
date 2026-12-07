@@ -1046,6 +1046,8 @@
     <string name="updates_title_allow_installs">Installationen erlauben, um fortzufahren</string>
     <string name="updates_title_available">Update verfügbar</string>
     <string name="updates_title_status">Update-Status</string>
+    <string name="updates_auto_check_title">Automatisch nach Updates suchen</string>
+    <string name="updates_auto_check_description">Fragt beim App-Start und beim Wechsel des Update-Kanals bei GitHub nach neuen Versionen</string>
     <string name="addon_already_installed">Dieses Addon ist bereits installiert.</string>
     <string name="addons_managed_by_tivio">Add-ons werden für dieses Konto von Tivio verwaltet.</string>
     <string name="addon_tivio_untrusted_origin">Dieses Add-on gibt sich als Tivio aus, stammt aber nicht von deinem Server. Es wurde nicht installiert.</string>

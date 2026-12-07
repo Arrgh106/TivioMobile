@@ -337,6 +337,17 @@ internal fun settingsSearchEntries(
             category = aboutCategory,
             target = SettingsSearchTarget.CheckForUpdates,
         )
+        // The toggle lives on the About page next to "Check for updates" and is shown under the
+        // same condition (in-app updater enabled), so the search hit opens that page.
+        add(
+            key = "auto-check-updates",
+            title = stringResource(Res.string.updates_auto_check_title),
+            description = stringResource(Res.string.updates_auto_check_description),
+            page = pageTitles.getValue(SettingsPage.About),
+            section = stringResource(Res.string.compose_settings_root_about_section),
+            category = aboutCategory,
+            target = SettingsSearchTarget.Page(SettingsPage.About),
+        )
     }
 
     addRow(
@@ -424,17 +435,6 @@ internal fun settingsSearchEntries(
         section = stringResource(Res.string.settings_advanced_section_startup),
         category = advancedCategory,
     )
-    if (SentrySettingsRepository.isSupported) {
-        addRow(
-            page = SettingsPage.Advanced,
-            key = "sentry-crash-reports",
-            title = stringResource(Res.string.settings_advanced_sentry_reports),
-            description = stringResource(Res.string.settings_advanced_sentry_reports_subtitle),
-            pageLabel = advancedPage,
-            section = stringResource(Res.string.settings_advanced_section_diagnostics),
-            category = advancedCategory,
-        )
-    }
     addRow(
         page = SettingsPage.Advanced,
         key = "clear-cw-cache",

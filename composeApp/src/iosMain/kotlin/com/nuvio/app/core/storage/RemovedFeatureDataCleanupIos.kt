@@ -31,6 +31,7 @@ import platform.Security.kSecClassGenericPassword
  * - v3: the removed JavaScript plugins: plugin state and per-scraper settings in NSUserDefaults,
  *   the auto-play plugin selection of the player settings and the downloaded scraper code under
  *   Application Support.
+ * - v4: the removed crash reporting (Sentry) toggle in NSUserDefaults.
  */
 internal object RemovedFeatureDataCleanupIos {
     /** Keychain service (kSecAttrService) every media server item was stored under. */
@@ -38,6 +39,9 @@ internal object RemovedFeatureDataCleanupIos {
 
     /** Directory of the downloaded scraper code, under Library/Application Support. */
     private const val PLUGIN_SCRAPER_CODE_DIR = "nuvio_plugin_scrapers"
+
+    /** NSUserDefaults key of the removed crash reporting (Sentry) toggle. */
+    private const val CRASH_REPORTING_ENABLED_KEY = "sentry_enabled"
 
     private var started = false
 
@@ -79,6 +83,15 @@ internal object RemovedFeatureDataCleanupIos {
                         .forEach(defaults::removeObjectForKey)
                 },
                 RemovedFeatureDataCleanup.Step("plugin scraper code") { deletePluginScraperCode() },
+            ),
+        )
+        RemovedFeatureDataCleanup.runOnce(
+            isDone = { defaults.boolForKey(RemovedFeatureDataCleanup.CRASH_REPORTING_DONE_FLAG_KEY) },
+            markDone = { defaults.setBool(true, forKey = RemovedFeatureDataCleanup.CRASH_REPORTING_DONE_FLAG_KEY) },
+            steps = listOf(
+                RemovedFeatureDataCleanup.Step("crash reporting defaults") {
+                    defaults.removeObjectForKey(CRASH_REPORTING_ENABLED_KEY)
+                },
             ),
         )
     }

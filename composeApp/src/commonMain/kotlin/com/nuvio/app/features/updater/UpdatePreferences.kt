@@ -9,6 +9,20 @@ internal class UpdatePreferences(versionName: String = AppVersionConfig.VERSION_
     private val _channel = MutableStateFlow(storedChannel ?: UpdateChannel.defaultForVersion(versionName))
     val channel = _channel.asStateFlow()
 
+    /**
+     * Whether the app may ask GitHub for a new release on its own (at start and after a channel
+     * change). Stored per device, off by default and for existing installs; manual checks from
+     * Settings → About work either way.
+     */
+    private val _autoCheckEnabled = MutableStateFlow(AppUpdaterPlatform.getAutoCheckEnabled())
+    val autoCheckEnabled = _autoCheckEnabled.asStateFlow()
+
+    fun setAutoCheckEnabled(enabled: Boolean) {
+        if (_autoCheckEnabled.value == enabled) return
+        AppUpdaterPlatform.setAutoCheckEnabled(enabled)
+        _autoCheckEnabled.value = enabled
+    }
+
     init {
         if (storedChannel == null && AppUpdaterPlatform.isSupported) {
             AppUpdaterPlatform.setUpdateChannel(_channel.value.storedValue)

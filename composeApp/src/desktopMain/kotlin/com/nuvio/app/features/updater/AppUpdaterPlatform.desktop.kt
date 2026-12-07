@@ -19,6 +19,10 @@ actual object AppUpdaterPlatform {
 
     actual fun setUpdateChannel(channel: String) = Unit
 
+    actual fun getAutoCheckEnabled(): Boolean = false
+
+    actual fun setAutoCheckEnabled(enabled: Boolean) = Unit
+
     actual fun deleteDownloadedApk(path: String) = Unit
 
     actual suspend fun downloadApk(

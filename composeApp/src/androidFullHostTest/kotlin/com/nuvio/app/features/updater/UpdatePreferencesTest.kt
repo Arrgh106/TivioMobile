@@ -9,7 +9,9 @@ import org.robolectric.annotation.Config
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
@@ -54,6 +56,25 @@ class UpdatePreferencesTest {
         preferences.setChannel(UpdateChannel.STABLE)
 
         assertEquals("1.2.0", AppUpdaterPlatform.getIgnoredTag())
+    }
+
+    @Test
+    fun automaticChecksAreOffForNewAndExistingInstalls() {
+        assertFalse(UpdatePreferences("1.1.0").autoCheckEnabled.value)
+
+        // An existing install already has a stored channel but no auto-check value.
+        AppUpdaterPlatform.setUpdateChannel("stable")
+        assertFalse(UpdatePreferences("1.1.0").autoCheckEnabled.value)
+        assertFalse(AppUpdaterPlatform.getAutoCheckEnabled())
+    }
+
+    @Test
+    fun automaticCheckChoiceIsStoredOnTheDevice() {
+        UpdatePreferences("1.1.0").setAutoCheckEnabled(true)
+        assertTrue(UpdatePreferences("1.1.0").autoCheckEnabled.value)
+
+        UpdatePreferences("1.1.0").setAutoCheckEnabled(false)
+        assertFalse(UpdatePreferences("1.1.0").autoCheckEnabled.value)
     }
 
     @Test

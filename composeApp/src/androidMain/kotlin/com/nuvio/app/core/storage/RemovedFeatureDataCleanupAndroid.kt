@@ -8,7 +8,8 @@ import kotlin.concurrent.thread
 
 /**
  * Deletes, once, the Android storage of removed features: debrid, cloud library and Usenet (v1),
- * the direct media-server integration (v2) and the JavaScript plugins (v3). Runs on a background
+ * the direct media-server integration (v2), the JavaScript plugins (v3) and the crash reporting
+ * setting (v4). Runs on a background
  * thread so it never delays startup.
  */
 internal object RemovedFeatureDataCleanupAndroid {
@@ -59,6 +60,9 @@ internal object RemovedFeatureDataCleanupAndroid {
      * is removed (see [RemovedFeatureDataCleanup.isObsoletePluginSelectionKey]).
      */
     private const val PLAYER_SETTINGS_PREFERENCES = "nuvio_player_settings"
+
+    /** SharedPreferences file of the removed crash reporting (Sentry) toggle. Deleted whole. */
+    private const val CRASH_REPORTING_PREFERENCES = "nuvio_sentry_settings"
 
     private val started = AtomicBoolean(false)
 
@@ -146,6 +150,21 @@ internal object RemovedFeatureDataCleanupAndroid {
                         obsolete.forEach { key -> editor.remove(key) }
                         check(editor.commit())
                     }
+                },
+            ),
+        )
+        RemovedFeatureDataCleanup.runOnce(
+            isDone = { flags.value.getBoolean(RemovedFeatureDataCleanup.CRASH_REPORTING_DONE_FLAG_KEY, false) },
+            markDone = {
+                check(
+                    flags.value.edit()
+                        .putBoolean(RemovedFeatureDataCleanup.CRASH_REPORTING_DONE_FLAG_KEY, true)
+                        .commit(),
+                )
+            },
+            steps = listOf(
+                RemovedFeatureDataCleanup.Step("crash reporting preferences") {
+                    check(context.deleteSharedPreferences(CRASH_REPORTING_PREFERENCES))
                 },
             ),
         )

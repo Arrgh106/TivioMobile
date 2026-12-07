@@ -11,6 +11,7 @@ import co.touchlab.kermit.Logger
  *   tokens and pending sign-ins. It has its own flag, so devices that already finished v1 run it too.
  * - v3: the JavaScript plugins (scraper repositories): stored plugin state, downloaded scraper code,
  *   per-scraper settings (which may hold API keys) and the auto-play plugin selection. Own flag too.
+ * - v4: the crash reporting (Sentry) opt-out setting. Own flag too.
  */
 internal object RemovedFeatureDataCleanup {
     /** Set once every v1 step succeeded; a failed run is retried on the next start. */
@@ -21,6 +22,9 @@ internal object RemovedFeatureDataCleanup {
 
     /** Set once every v3 (plugins) step succeeded; a failed run is retried on the next start. */
     const val PLUGINS_DONE_FLAG_KEY = "removed_features_cleanup_v3_done"
+
+    /** Set once every v4 (crash reporting) step succeeded; a failed run is retried on the next start. */
+    const val CRASH_REPORTING_DONE_FLAG_KEY = "removed_features_cleanup_v4_done"
 
     /**
      * Still read by the stream-badge migration (StreamBadgeSettingsStorage

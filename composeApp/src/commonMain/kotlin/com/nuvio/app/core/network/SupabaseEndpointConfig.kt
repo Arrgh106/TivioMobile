@@ -9,9 +9,6 @@ internal object SupabaseEndpointConfig {
     val hasFallback: Boolean
         get() = fallbackBaseUrl.isNotBlank() && !fallbackBaseUrl.equals(primaryBaseUrl, ignoreCase = true)
 
-    fun restEndpointUrls(): List<String> =
-        endpointUrls("/rest/v1/")
-
     fun realtimeUrl(backendUrl: String): String {
         val base = backendUrl.normalizedBaseUrl()
         val socketBase = when {
@@ -36,12 +33,6 @@ internal object SupabaseEndpointConfig {
     fun shouldRetryWithFallback(requestUrl: String, statusCode: Int): Boolean {
         return fallbackUrlFor(requestUrl) != null && statusCode.isOriginFailureStatus()
     }
-
-    private fun endpointUrls(path: String): List<String> =
-        buildList {
-            if (primaryBaseUrl.isNotBlank()) add(primaryBaseUrl + path)
-            if (hasFallback) add(fallbackBaseUrl + path)
-        }
 
     private fun String.normalizedBaseUrl(): String =
         trim().trimEnd('/')

@@ -80,9 +80,58 @@ class AppUpdaterControllerTest {
     }
 
     @Test
+    fun automaticChecksAreOffByDefaultAndSkipGitHub() {
+        markReleaseBuild()
+        val requestedChannels = mutableListOf<UpdateChannel>()
+        val controller = controller { channel ->
+            requestedChannels += channel
+            Result.success(update("999.0.0"))
+        }
+
+        assertFalse(preferences.autoCheckEnabled.value)
+        controller.ensureAutoCheckStarted()
+        preferences.setChannel(UpdateChannel.BETA)
+
+        assertTrue(requestedChannels.isEmpty())
+        assertFalse(controller.uiState.value.showDialog)
+    }
+
+    @Test
+    fun manualCheckWorksWithAutomaticChecksOff() {
+        markReleaseBuild()
+        val requestedChannels = mutableListOf<UpdateChannel>()
+        val controller = controller { channel ->
+            requestedChannels += channel
+            Result.success(update("999.0.0"))
+        }
+
+        controller.checkForUpdates(force = true, showNoUpdateFeedback = false)
+
+        assertEquals(listOf(UpdateChannel.STABLE), requestedChannels)
+        assertTrue(controller.uiState.value.showDialog)
+    }
+
+    @Test
+    fun enabledAutomaticCheckRunsOnceAtStart() {
+        markReleaseBuild()
+        preferences.setAutoCheckEnabled(true)
+        val requestedChannels = mutableListOf<UpdateChannel>()
+        val controller = controller { channel ->
+            requestedChannels += channel
+            Result.success(update("999.0.0"))
+        }
+
+        controller.ensureAutoCheckStarted()
+        controller.ensureAutoCheckStarted()
+
+        assertEquals(listOf(UpdateChannel.STABLE), requestedChannels)
+        assertTrue(controller.uiState.value.showDialog)
+    }
+
+    @Test
     fun channelChangeChecksNewChannelAndIgnoresLateResults() {
-        val context = RuntimeEnvironment.getApplication()
-        context.applicationInfo.flags = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE.inv()
+        markReleaseBuild()
+        preferences.setAutoCheckEnabled(true)
         val oldResult = CompletableDeferred<Result<AppUpdate>>()
         val requestedChannels = mutableListOf<UpdateChannel>()
         val controller = controller { channel ->
@@ -124,6 +173,11 @@ class AppUpdaterControllerTest {
         preferences.setChannel(UpdateChannel.BETA)
 
         assertEquals(AppUpdaterUiState(updateChannel = UpdateChannel.BETA), controller.uiState.value)
+    }
+
+    private fun markReleaseBuild() {
+        val context = RuntimeEnvironment.getApplication()
+        context.applicationInfo.flags = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE.inv()
     }
 
     private fun controller(fetch: suspend (UpdateChannel) -> Result<AppUpdate>) =
