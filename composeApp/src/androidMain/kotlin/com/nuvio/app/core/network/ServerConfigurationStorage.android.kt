@@ -12,6 +12,7 @@ internal actual object ServerConfigurationStorage {
     private const val tvLoginKey = "tv_login"
     private const val watchPartyKey = "watch_party"
     private const val discoveryUrlKey = "discovery_url"
+    private const val addonOriginKey = "addon_origin"
 
     private var preferences: SharedPreferences? = null
 
@@ -22,21 +23,15 @@ internal actual object ServerConfigurationStorage {
     actual fun loadCustom(): ServerConfiguration? {
         val values = preferences ?: return null
         if (!values.getBoolean(customEnabledKey, false)) return null
-        val backendUrl = values.getString(backendUrlKey, null)?.trim().orEmpty()
-        val key = values.getString(publishableKey, null)?.trim().orEmpty()
-        val emailPasswordAuth = values.getBoolean(emailPasswordAuthKey, false)
-        val tvLogin = values.getBoolean(tvLoginKey, false)
-        if (backendUrl.isBlank() || key.isBlank() || !emailPasswordAuth) return null
-        return ServerConfiguration(
-            backendUrl = backendUrl,
-            publishableKey = key,
-            capabilities = ServerCapabilities(
-                emailPasswordAuth = emailPasswordAuth,
-                tvLogin = tvLogin,
-                watchParty = values.getBoolean(watchPartyKey, false),
-            ),
-            isCustom = true,
+        return restoreStoredServerConfiguration(
+            backendUrl = values.getString(backendUrlKey, null),
+            publishableKey = values.getString(publishableKey, null),
+            emailPasswordAuth = values.getBoolean(emailPasswordAuthKey, false),
+            tvLogin = values.getBoolean(tvLoginKey, false),
+            watchParty = values.getBoolean(watchPartyKey, false),
             discoveryUrl = values.getString(discoveryUrlKey, null),
+            // Absent in configurations saved before the field existed: then null (backend URL).
+            addonOrigin = values.getString(addonOriginKey, null),
         )
     }
 
@@ -50,6 +45,7 @@ internal actual object ServerConfigurationStorage {
             ?.putBoolean(tvLoginKey, configuration.capabilities.tvLogin)
             ?.putBoolean(watchPartyKey, configuration.capabilities.watchParty)
             ?.putString(discoveryUrlKey, configuration.discoveryUrl)
+            ?.putString(addonOriginKey, configuration.addonOrigin)
             ?.commit() == true
 
     actual fun useOfficial(): Boolean = preferences?.edit()?.clear()?.commit() == true

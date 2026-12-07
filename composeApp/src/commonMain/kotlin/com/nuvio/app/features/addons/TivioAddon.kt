@@ -1,6 +1,8 @@
 package com.nuvio.app.features.addons
 
+import com.nuvio.app.core.network.ServerConfiguration
 import com.nuvio.app.core.network.ServerConfigurationRepository
+import com.nuvio.app.core.network.hasExplicitHost
 import io.ktor.http.Url
 
 /** The manifest id of the Tivio add-on (the user's own backend). */
@@ -15,14 +17,18 @@ val AddonManifest.isTivio: Boolean
     get() = id == TIVIO_ADDON_MANIFEST_ID
 
 /**
- * The backend URL the Tivio trust is anchored to: the server the app was set up with, or null while
- * none is configured (then no add-on is trusted as Tivio).
+ * The URL the Tivio add-on trust is anchored to for [server]: its `addon_origin` from discovery, or
+ * its backend URL when the server reported none (older servers, configurations stored before the
+ * field existed). Null while no server is configured (then no add-on is trusted as Tivio).
  */
-internal fun configuredTivioBackendUrl(): String? =
-    ServerConfigurationRepository.active.value
-        .takeIf { it.isConfigured }
-        ?.backendUrl
+internal fun tivioAddonTrustAnchorOf(server: ServerConfiguration): String? =
+    server.takeIf { it.isConfigured }
+        ?.tivioAddonTrustAnchor
         ?.takeIf { it.isNotBlank() }
+
+/** [tivioAddonTrustAnchorOf] for the active server: pass it as the trust anchor of the checks below. */
+internal fun configuredTivioAddonOrigin(): String? =
+    tivioAddonTrustAnchorOf(ServerConfigurationRepository.active.value)
 
 /** Scheme, lower-case host and effective port of an absolute http(s) URL; null for anything else. */
 private data class HttpOrigin(val scheme: String, val host: String, val port: Int)
@@ -38,16 +44,24 @@ private fun httpOriginOf(url: String?): HttpOrigin? {
     if (scheme != "http" && scheme != "https") return null
     val host = parsed.host.trim().lowercase()
     if (host.isEmpty()) return null
+    // Ktor fills in "localhost" when the host is missing (e.g. "https://"): refuse that.
+    if (!hasExplicitHost(value, parsed)) return null
     return HttpOrigin(scheme = scheme, host = host, port = parsed.port)
 }
 
-/** Whether [backendUrl] is an absolute http(s) URL the app can anchor trust to. */
+/*
+ * Note on naming: the `backendUrl` parameters below take the Tivio trust anchor, i.e.
+ * [configuredTivioAddonOrigin] (the server's `addon_origin`, else its backend URL). The name is kept
+ * for the existing callers; only the origin of the value is compared.
+ */
+
+/** Whether [backendUrl] (the trust anchor) is an absolute http(s) URL the app can anchor trust to. */
 internal fun isUsableTivioBackendUrl(backendUrl: String?): Boolean = httpOriginOf(backendUrl) != null
 
 /**
- * Whether [addonUrl] is served by the configured backend [backendUrl]: same scheme, host (case
- * ignored) and port (an omitted port counts as the scheme's default). False when either URL is
- * missing or not an absolute http(s) URL, so an unknown backend trusts nothing.
+ * Whether [addonUrl] is served by the trust anchor [backendUrl] (see [configuredTivioAddonOrigin]):
+ * same scheme, host (case ignored) and port (an omitted port counts as the scheme's default). False
+ * when either URL is missing or not an absolute http(s) URL, so an unknown anchor trusts nothing.
  */
 internal fun isTivioBackendOrigin(addonUrl: String?, backendUrl: String?): Boolean {
     val backend = httpOriginOf(backendUrl) ?: return false
@@ -56,8 +70,9 @@ internal fun isTivioBackendOrigin(addonUrl: String?, backendUrl: String?): Boole
 }
 
 /**
- * The trusted Tivio add-on: its loaded manifest has the Tivio id AND it is fetched from the
- * configured backend ([backendUrl], see [configuredTivioBackendUrl]). Only this add-on may switch on
+ * The trusted Tivio add-on: its loaded manifest has the Tivio id AND both its manifest URL and its
+ * transport URL are on the trust anchor's origin ([backendUrl], see [configuredTivioAddonOrigin]:
+ * the server's `addon_origin`, else its backend URL). Only this add-on may switch on
  * privileged behaviour (only_tivio pruning, blocking add-on management, provisioning hints).
  */
 internal fun ManagedAddon.isTrustedTivio(backendUrl: String?): Boolean {
@@ -67,7 +82,10 @@ internal fun ManagedAddon.isTrustedTivio(backendUrl: String?): Boolean {
         isTivioBackendOrigin(loaded.transportUrl, backendUrl)
 }
 
-/** A manifest with the Tivio id that is NOT served by the configured backend: it impersonates Tivio. */
+/**
+ * A manifest with the Tivio id that is NOT served from the trust anchor's origin ([backendUrl], see
+ * [configuredTivioAddonOrigin]): it impersonates Tivio and must not be installed.
+ */
 internal fun isTivioImpersonation(manifest: AddonManifest, manifestUrl: String, backendUrl: String?): Boolean =
     manifest.isTivio && !isTivioBackendOrigin(manifestUrl, backendUrl)
 

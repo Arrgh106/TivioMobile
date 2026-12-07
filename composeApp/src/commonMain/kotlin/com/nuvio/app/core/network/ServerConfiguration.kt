@@ -18,7 +18,17 @@ data class ServerConfiguration(
     val isCustom: Boolean,
     val discoveryUrl: String? = null,
     val fallbackBackendUrl: String? = null,
+    /**
+     * Origin (`scheme://host[:port]`) that serves the server's Tivio add-on, from the discovery field
+     * `addon_origin`. Null when the server does not report one (older servers, or configurations
+     * stored before the field existed): then the add-on is expected on [backendUrl].
+     */
+    val addonOrigin: String? = null,
 ) {
+    /** The URL the Tivio add-on trust is anchored to: [addonOrigin], or [backendUrl] without one. */
+    val tivioAddonTrustAnchor: String
+        get() = addonOrigin ?: backendUrl
+
     val isSecure: Boolean
         get() = backendUrl.startsWith("https://", ignoreCase = true)
 
@@ -65,6 +75,37 @@ object ServerConfigurationRepository {
         if (!AppFeaturePolicy.customServerConnectionsEnabled) return officialConfiguration()
         return ServerConfigurationStorage.loadCustom() ?: officialConfiguration()
     }
+}
+
+/**
+ * Rebuilds a stored custom server configuration from the raw values the platform storage read.
+ * Returns null when a required value is missing. [addonOrigin] is absent in configurations stored
+ * before the field existed and is re-validated here, so a missing or invalid value becomes null.
+ */
+internal fun restoreStoredServerConfiguration(
+    backendUrl: String?,
+    publishableKey: String?,
+    emailPasswordAuth: Boolean,
+    tvLogin: Boolean,
+    watchParty: Boolean,
+    discoveryUrl: String?,
+    addonOrigin: String?,
+): ServerConfiguration? {
+    val backend = backendUrl?.trim().orEmpty()
+    val key = publishableKey?.trim().orEmpty()
+    if (backend.isBlank() || key.isBlank() || !emailPasswordAuth) return null
+    return ServerConfiguration(
+        backendUrl = backend,
+        publishableKey = key,
+        capabilities = ServerCapabilities(
+            emailPasswordAuth = emailPasswordAuth,
+            tvLogin = tvLogin,
+            watchParty = watchParty,
+        ),
+        isCustom = true,
+        discoveryUrl = discoveryUrl,
+        addonOrigin = ServerDiscoveryPolicy.normalizeAddonOrigin(addonOrigin),
+    )
 }
 
 internal fun officialConfiguration(): ServerConfiguration =

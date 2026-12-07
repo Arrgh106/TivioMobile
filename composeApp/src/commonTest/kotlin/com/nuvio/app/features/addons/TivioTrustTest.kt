@@ -1,5 +1,8 @@
 package com.nuvio.app.features.addons
 
+import com.nuvio.app.core.network.ServerCapabilities
+import com.nuvio.app.core.network.ServerConfiguration
+import com.nuvio.app.core.network.UNCONFIGURED_BACKEND_URL
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -117,6 +120,89 @@ class TivioTrustTest {
         assertFalse(isTivioBackendOrigin(null, "https://tivio.example"))
         assertFalse(isTivioBackendOrigin(addon, null))
     }
+
+    @Test
+    fun `trust anchor is addon_origin when the server reports one`() {
+        val server = server(backendUrl = "https://api.tivio.example", addonOrigin = "https://addons.tivio.example")
+        val anchor = tivioAddonTrustAnchorOf(server)
+        assertEquals("https://addons.tivio.example", anchor)
+
+        // The add-on on addon_origin is trusted although the backend host differs.
+        val onAddonOrigin = tivioAt("https://addons.tivio.example/addon/key/manifest.json")
+        assertTrue(onAddonOrigin.isTrustedTivio(anchor))
+        assertTrue(isOnlyTivioAddonList(listOf(onAddonOrigin), anchor))
+        assertFalse(
+            isTivioImpersonation(onAddonOrigin.manifest!!, onAddonOrigin.manifestUrl, anchor),
+        )
+
+        // An add-on on the backend host is NOT trusted when addon_origin differs.
+        val onBackend = tivioAt("https://api.tivio.example/addon/key/manifest.json")
+        assertFalse(onBackend.isTrustedTivio(anchor))
+        assertFalse(isOnlyTivioAddonList(listOf(onBackend), anchor))
+        assertTrue(isTivioImpersonation(onBackend.manifest!!, onBackend.manifestUrl, anchor))
+        assertFalse(isAddonInstallBlockedFor(listOf(onBackend), lastKnownOnlyTivio = null, backendUrl = anchor))
+    }
+
+    @Test
+    fun `ipv6 addon_origin trusts the add-on at that origin`() {
+        val server = server(backendUrl = "http://[fd00::2]:8000", addonOrigin = "http://[fd00::1]:8080")
+        val anchor = tivioAddonTrustAnchorOf(server)
+        assertEquals("http://[fd00::1]:8080", anchor)
+        assertTrue(tivioAt("http://[fd00::1]:8080/addon/key/manifest.json").isTrustedTivio(anchor))
+        assertTrue(tivioAt("http://[FD00::1]:8080/addon/key/manifest.json").isTrustedTivio(anchor))
+        assertFalse(tivioAt("http://[fd00::1]:8081/addon/key/manifest.json").isTrustedTivio(anchor))
+        assertFalse(tivioAt("http://[fd00::2]:8000/addon/key/manifest.json").isTrustedTivio(anchor))
+    }
+
+    @Test
+    fun `urls without a host never match (no implicit localhost)`() {
+        val localAddon = "https://localhost/addon/key/manifest.json"
+        listOf("https://", "https:///", "https:///x", "https://:443", "http://:8080/x", "https://?x", "https://#f")
+            .forEach { anchor ->
+                assertFalse(isUsableTivioBackendUrl(anchor), anchor)
+                assertFalse(isTivioBackendOrigin(localAddon, anchor), anchor)
+                assertFalse(isTivioBackendOrigin(anchor, anchor), anchor)
+            }
+        assertFalse(isTivioBackendOrigin("https:///addon/key/manifest.json", "https://localhost"))
+        // A real localhost URL still works as before.
+        assertTrue(isTivioBackendOrigin("http://localhost:8000/addon/k/manifest.json", "http://localhost:8000"))
+    }
+
+    @Test
+    fun `trust anchor falls back to the backend url without addon_origin`() {
+        val server = server(backendUrl = BACKEND, addonOrigin = null)
+        val anchor = tivioAddonTrustAnchorOf(server)
+        assertEquals(BACKEND, anchor)
+
+        val onBackend = trustedTivio(onlyTivio = true)
+        assertTrue(onBackend.isTrustedTivio(anchor))
+        assertFalse(isTivioImpersonation(onBackend.manifest!!, onBackend.manifestUrl, anchor))
+        assertTrue(isAddonInstallBlockedFor(listOf(onBackend), lastKnownOnlyTivio = null, backendUrl = anchor))
+
+        val elsewhere = tivioAt("https://addons.tivio.example/addon/key/manifest.json")
+        assertFalse(elsewhere.isTrustedTivio(anchor))
+        assertTrue(isTivioImpersonation(elsewhere.manifest!!, elsewhere.manifestUrl, anchor))
+    }
+
+    @Test
+    fun `unconfigured server has no trust anchor even with addon_origin`() {
+        val server = server(backendUrl = UNCONFIGURED_BACKEND_URL, addonOrigin = "https://addons.tivio.example")
+        assertNull(tivioAddonTrustAnchorOf(server))
+        assertNull(tivioAddonTrustAnchorOf(server(backendUrl = UNCONFIGURED_BACKEND_URL, addonOrigin = null)))
+    }
+
+    private fun server(backendUrl: String, addonOrigin: String?) = ServerConfiguration(
+        backendUrl = backendUrl,
+        publishableKey = "pk-test",
+        capabilities = ServerCapabilities(emailPasswordAuth = true, tvLogin = false),
+        isCustom = true,
+        addonOrigin = addonOrigin,
+    )
+
+    private fun tivioAt(url: String) = ManagedAddon(
+        manifestUrl = url,
+        manifest = manifest(TIVIO_ADDON_MANIFEST_ID, onlyTivio = true, url = url),
+    )
 
     private fun manifest(
         id: String,
