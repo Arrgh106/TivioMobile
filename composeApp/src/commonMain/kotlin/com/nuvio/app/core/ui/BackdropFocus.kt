@@ -83,36 +83,74 @@ internal expect fun sampleBackdropPixels(image: Image, targetWidth: Int): Sample
  * detail into noise, so every platform goes through this instead.
  */
 internal fun downsampleArgb(pixels: IntArray, srcWidth: Int, srcHeight: Int, targetWidth: Int): SampledPixels {
+    val downsampler = ArgbBoxDownsampler(srcWidth, srcHeight, targetWidth)
+    downsampler.addRows(firstRow = 0, rowCount = srcHeight, pixels = pixels)
+    return downsampler.result()
+}
+
+/**
+ * Streaming form of [downsampleArgb]: source rows are fed in bands of any height, so a large
+ * image is never materialised as one full-size pixel array. The result is identical to
+ * [downsampleArgb] (every source pixel falls into exactly one target cell).
+ */
+internal class ArgbBoxDownsampler(
+    private val srcWidth: Int,
+    private val srcHeight: Int,
+    targetWidth: Int,
+) {
     val width = min(targetWidth, srcWidth).coerceAtLeast(1)
     val height = max(1, (srcHeight.toLong() * width / srcWidth).toInt())
-    val out = IntArray(width * height)
-    for (ty in 0 until height) {
-        val y0 = (ty.toLong() * srcHeight / height).toInt()
-        val y1 = max(y0 + 1, ((ty + 1).toLong() * srcHeight / height).toInt())
-        for (tx in 0 until width) {
-            val x0 = (tx.toLong() * srcWidth / width).toInt()
-            val x1 = max(x0 + 1, ((tx + 1).toLong() * srcWidth / width).toInt())
-            var r = 0L
-            var g = 0L
-            var b = 0L
-            for (y in y0 until y1) {
-                val row = y * srcWidth
-                for (x in x0 until x1) {
-                    val p = pixels[row + x]
-                    r += (p shr 16) and 0xFF
-                    g += (p shr 8) and 0xFF
-                    b += p and 0xFF
-                }
+
+    private val cellOfColumn = cellIndices(srcWidth, width)
+    private val cellOfRow = cellIndices(srcHeight, height)
+    private val red = LongArray(width * height)
+    private val green = LongArray(width * height)
+    private val blue = LongArray(width * height)
+    private val count = LongArray(width * height)
+
+    /** Adds [rowCount] source rows starting at [firstRow]; row `i` of the band is at `offset + i * stride`. */
+    fun addRows(firstRow: Int, rowCount: Int, pixels: IntArray, offset: Int = 0, stride: Int = srcWidth) {
+        for (i in 0 until rowCount) {
+            val cellRowStart = cellOfRow[firstRow + i] * width
+            val rowStart = offset + i * stride
+            for (x in 0 until srcWidth) {
+                val p = pixels[rowStart + x]
+                val cell = cellRowStart + cellOfColumn[x]
+                red[cell] += ((p shr 16) and 0xFF).toLong()
+                green[cell] += ((p shr 8) and 0xFF).toLong()
+                blue[cell] += (p and 0xFF).toLong()
+                count[cell]++
             }
-            val n = (y1 - y0).toLong() * (x1 - x0)
-            out[ty * width + tx] = (0xFF shl 24) or
-                ((r / n).toInt() shl 16) or
-                ((g / n).toInt() shl 8) or
-                (b / n).toInt()
         }
     }
-    return SampledPixels(out, width, height)
+
+    fun result(): SampledPixels {
+        val out = IntArray(width * height) { cell ->
+            val n = count[cell].coerceAtLeast(1L)
+            (0xFF shl 24) or
+                ((red[cell] / n).toInt() shl 16) or
+                ((green[cell] / n).toInt() shl 8) or
+                (blue[cell] / n).toInt()
+        }
+        return SampledPixels(out, width, height)
+    }
+
+    private companion object {
+        /** Target cell for each source index; same cell bounds as the original box filter. */
+        fun cellIndices(srcSize: Int, cells: Int): IntArray {
+            val result = IntArray(srcSize)
+            for (cell in 0 until cells) {
+                val start = (cell.toLong() * srcSize / cells).toInt()
+                val end = max(start + 1, ((cell + 1).toLong() * srcSize / cells).toInt())
+                for (index in start until min(end, srcSize)) result[index] = cell
+            }
+            return result
+        }
+    }
 }
+
+/** Source rows read per band by the platform samplers (bounds their temporary buffers). */
+internal const val BackdropSampleBandRows = 32
 
 internal const val BackdropFocusSampleWidth = 96
 

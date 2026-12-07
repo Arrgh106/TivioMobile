@@ -115,6 +115,10 @@ internal object HomeHeroMetaRepository {
 internal fun MetaPreview.withHeroMeta(meta: HomeHeroMeta): MetaPreview {
     val details = meta.details
     return copy(
+        // Tivio catalog entries carry only a poster; the hero needs the backdrop and title logo
+        // from the full meta. Catalog-provided images win when present.
+        banner = banner?.takeIf { it.isNotBlank() } ?: details?.background?.takeIf { it.isNotBlank() } ?: banner,
+        logo = logo?.takeIf { it.isNotBlank() } ?: details?.logo?.takeIf { it.isNotBlank() } ?: logo,
         genres = details?.genres?.takeIf { it.isNotEmpty() } ?: genres,
         imdbRating = details?.imdbRating?.takeIf { it.isNotBlank() } ?: imdbRating,
         tmdbRating = details?.tmdbRatingForDisplay ?: tmdbRating,

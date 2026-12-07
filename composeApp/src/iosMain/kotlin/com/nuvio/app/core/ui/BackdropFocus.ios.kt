@@ -6,19 +6,28 @@ import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.ImageInfo
 
+/** Samples a loaded image in row bands, so it is never copied at full size. */
 internal actual fun sampleBackdropPixels(image: Image, targetWidth: Int): SampledPixels? {
     val source = image.toBitmap()
     val width = source.width
     val height = source.height
     if (width <= 0 || height <= 0) return null
-    val info = ImageInfo(width, height, ColorType.RGBA_8888, ColorAlphaType.UNPREMUL)
-    val bytes = source.readPixels(info, width * 4) ?: return null
-    val pixels = IntArray(width * height) { index ->
-        val offset = index * 4
-        (0xFF shl 24) or
-            ((bytes[offset].toInt() and 0xFF) shl 16) or
-            ((bytes[offset + 1].toInt() and 0xFF) shl 8) or
-            (bytes[offset + 2].toInt() and 0xFF)
+    val downsampler = ArgbBoxDownsampler(width, height, targetWidth)
+    val band = IntArray(width * minOf(BackdropSampleBandRows, height))
+    var row = 0
+    while (row < height) {
+        val rows = minOf(BackdropSampleBandRows, height - row)
+        val info = ImageInfo(width, rows, ColorType.RGBA_8888, ColorAlphaType.UNPREMUL)
+        val bytes = source.readPixels(info, width * 4, 0, row) ?: return null
+        for (index in 0 until width * rows) {
+            val offset = index * 4
+            band[index] = (0xFF shl 24) or
+                ((bytes[offset].toInt() and 0xFF) shl 16) or
+                ((bytes[offset + 1].toInt() and 0xFF) shl 8) or
+                (bytes[offset + 2].toInt() and 0xFF)
+        }
+        downsampler.addRows(firstRow = row, rowCount = rows, pixels = band)
+        row += rows
     }
-    return downsampleArgb(pixels, width, height, targetWidth)
+    return downsampler.result()
 }

@@ -65,6 +65,62 @@ class HomeHeroMetaRepositoryTest {
     }
 
     @Test
+    fun `full meta fills missing backdrop and logo`() {
+        val merged = preview.copy(poster = "https://image.tmdb.org/t/p/w500/p.jpg").withHeroMeta(
+            HomeHeroMeta(
+                details = MetaDetails(
+                    id = "tt1",
+                    type = "series",
+                    name = "Show",
+                    background = "https://image.tmdb.org/t/p/w1280/b.jpg",
+                    logo = "https://image.tmdb.org/t/p/w500/l.png",
+                ),
+            ),
+        )
+
+        assertEquals("https://image.tmdb.org/t/p/w1280/b.jpg", merged.banner)
+        assertEquals("https://image.tmdb.org/t/p/w500/l.png", merged.logo)
+        assertEquals("https://image.tmdb.org/t/p/w500/p.jpg", merged.poster)
+    }
+
+    @Test
+    fun `catalog backdrop and logo win over full meta`() {
+        val merged = preview.copy(banner = "https://catalog/b.jpg", logo = "https://catalog/l.png").withHeroMeta(
+            HomeHeroMeta(
+                details = MetaDetails(
+                    id = "tt1",
+                    type = "series",
+                    name = "Show",
+                    background = "https://image.tmdb.org/t/p/w1280/b.jpg",
+                    logo = "https://image.tmdb.org/t/p/w500/l.png",
+                ),
+            ),
+        )
+
+        assertEquals("https://catalog/b.jpg", merged.banner)
+        assertEquals("https://catalog/l.png", merged.logo)
+    }
+
+    @Test
+    fun `blank catalog images fall back to full meta and gaps keep null`() {
+        val merged = preview.copy(banner = " ", logo = "").withHeroMeta(
+            HomeHeroMeta(
+                details = MetaDetails(
+                    id = "tt1",
+                    type = "series",
+                    name = "Show",
+                    background = "https://image.tmdb.org/t/p/w1280/b.jpg",
+                ),
+            ),
+        )
+
+        assertEquals("https://image.tmdb.org/t/p/w1280/b.jpg", merged.banner)
+        assertEquals("", merged.logo)
+        assertEquals(null, preview.withHeroMeta(HomeHeroMeta()).banner)
+        assertEquals(null, preview.withHeroMeta(HomeHeroMeta()).logo)
+    }
+
+    @Test
     fun `ratings attach without full meta`() {
         val ratings = listOf(MetaExternalRating(source = "imdb", value = 8.4))
 

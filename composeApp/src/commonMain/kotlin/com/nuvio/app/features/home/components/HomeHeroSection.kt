@@ -1,6 +1,9 @@
 package com.nuvio.app.features.home.components
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.MutatePriority
@@ -31,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
@@ -38,6 +42,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,17 +59,26 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
+import coil3.compose.LocalPlatformContext
+import coil3.compose.rememberAsyncImagePainter
+import coil3.request.ImageRequest
 import com.nuvio.app.core.ui.focusedAlignment
 import com.nuvio.app.core.ui.rememberBackdropFocusState
-import com.nuvio.app.core.ui.revealAlpha
 import com.nuvio.app.core.ui.heroStretchHeight
 import com.nuvio.app.core.ui.LocalVerticalBarPadding
 import com.nuvio.app.core.ui.ScreenActivityEffect
 import com.nuvio.app.core.ui.heroStretchZoom
 import com.nuvio.app.core.ui.centeredVerticalBarPadding
 import com.nuvio.app.core.ui.withVerticalBar
+import com.nuvio.app.features.home.HeroImageKind
 import com.nuvio.app.features.home.MetaPreview
+import com.nuvio.app.features.home.heroBackdropLayers
+import com.nuvio.app.features.home.heroBackdropUrl
+import com.nuvio.app.features.home.heroInitialUnderlayUrl
+import com.nuvio.app.features.home.tmdbImageUrlForHero
 import com.nuvio.app.features.home.stableKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -75,6 +89,8 @@ import kotlin.math.abs
 
 private const val HERO_BACKGROUND_PARALLAX = 0.055f
 private const val HERO_BACKGROUND_SCALE = 1.14f
+private const val HERO_BACKDROP_FADE_MS = 320
+private const val HERO_LOGO_MAX_PX = 1000
 private const val HERO_CONTENT_PARALLAX = 0.18f
 private const val HERO_SCROLL_PARALLAX = 0.3f
 private const val HERO_SCROLL_DOWN_SCALE_MULTIPLIER = 0.0001f
@@ -164,6 +180,15 @@ fun HomeHeroSection(
         )
         val heroWidthPx = with(LocalDensity.current) { maxWidth.toPx() }
         val heroHeightPx = with(LocalDensity.current) { layout.heroHeight.toPx() }
+        // Drawn backdrop height (zoomed); decides w1280 vs original for TMDB backdrops.
+        val backdropDisplayHeightPx = heroHeightPx * HERO_BACKGROUND_SCALE
+        HeroBackdropPreloadEffect(
+            items = items,
+            settledPage = autoScrollPage,
+            widthPx = heroWidthPx.toInt(),
+            heightPx = heroHeightPx.toInt(),
+            displayHeightPx = backdropDisplayHeightPx,
+        )
         val scrollOffsetPx by remember(listState, heroHeightPx) {
             derivedStateOf {
                 when {
@@ -225,28 +250,21 @@ fun HomeHeroSection(
                 ) {
                     visiblePages.forEach { layer ->
                         key(layer.itemIndex) {
-                            val layerImageUrl = items[layer.itemIndex].banner ?: items[layer.itemIndex].poster
-                            val backdropFocus = rememberBackdropFocusState(layerImageUrl)
-                            AsyncImage(
-                                model = layerImageUrl,
-                                contentDescription = items[layer.itemIndex].name,
+                            HeroBackdropLayer(
+                                item = items[layer.itemIndex],
+                                displayHeightPx = backdropDisplayHeightPx,
+                                fallbackAlignment = if (layout.isTablet) Alignment.TopCenter else Alignment.Center,
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .graphicsLayer {
                                         val offset = scrollOffsetPx
                                         val scrollScale = heroBackgroundScrollScale(offset)
-                                        alpha = layer.visibility * backdropFocus.revealAlpha
+                                        alpha = layer.visibility
                                         translationX = -layer.offset * heroWidthPx * HERO_BACKGROUND_PARALLAX
                                         translationY = heroBackgroundScrollTranslationY(offset)
                                         scaleX = HERO_BACKGROUND_SCALE * scrollScale
                                         scaleY = HERO_BACKGROUND_SCALE * scrollScale
                                     },
-                                alignment = backdropFocus.focusedAlignment(
-                                    if (layout.isTablet) Alignment.TopCenter else Alignment.Center,
-                                ),
-                                contentScale = ContentScale.Crop,
-                                onSuccess = { state -> backdropFocus.onImageLoaded(state.result.image) },
-                                onError = { backdropFocus.onImageFailed() },
                             )
                         }
                     }
@@ -423,6 +441,119 @@ fun HomeHeroReservedSpace(
     }
 }
 
+/**
+ * Preloads the final hero images of the settled page and its neighbours into Coil's caches,
+ * at the hero's size, so a page that slides in usually finds its backdrop already decoded.
+ */
+@Composable
+private fun HeroBackdropPreloadEffect(
+    items: List<MetaPreview>,
+    settledPage: Int,
+    widthPx: Int,
+    heightPx: Int,
+    displayHeightPx: Float,
+) {
+    val context = LocalPlatformContext.current
+    LaunchedEffect(items, settledPage, widthPx, heightPx, displayHeightPx) {
+        if (items.isEmpty() || widthPx <= 0 || heightPx <= 0) return@LaunchedEffect
+        val imageLoader = SingletonImageLoader.get(context)
+        listOf(settledPage, settledPage + 1, settledPage - 1)
+            .filter { it >= 0 }
+            .map { items[it % items.size] }
+            .distinctBy { it.stableKey() }
+            .mapNotNull { heroBackdropUrl(it, displayHeightPx) }
+            .forEach { url ->
+                imageLoader.enqueue(
+                    ImageRequest.Builder(context)
+                        .data(url)
+                        .size(widthPx, heightPx)
+                        .build(),
+                )
+            }
+    }
+}
+
+/**
+ * One hero page's backdrop. The catalog poster (as the rows load it, usually cached) is drawn
+ * first; the final image (backdrop at hero size, else the upgraded poster) is drawn on top and
+ * fades in once it has loaded and its focus analysis finished. Whatever is already on screen
+ * stays drawn underneath until then, so the page never dips to the background colour.
+ */
+@Composable
+private fun HeroBackdropLayer(
+    item: MetaPreview,
+    displayHeightPx: Float,
+    fallbackAlignment: Alignment,
+    modifier: Modifier = Modifier,
+) {
+    val targetUrl = remember(item.banner, item.poster, displayHeightPx) {
+        heroBackdropUrl(item, displayHeightPx)
+    }
+    // Keyed by item: an underlay is only ever the same title's earlier image.
+    var shownUrl by remember(item.stableKey()) { mutableStateOf(heroInitialUnderlayUrl(item)) }
+    val layers = heroBackdropLayers(shownUrl = shownUrl, targetUrl = targetUrl)
+    val hasUnderlay = layers.size > 1
+
+    Box(modifier = modifier) {
+        layers.forEach { url ->
+            // key(url) keeps the underlay's loaded painter (no reload) and lets the top image
+            // keep its state when it is promoted to the shown image.
+            key(url) {
+                HeroBackdropImage(
+                    url = url,
+                    contentDescription = item.name,
+                    fadeIn = url == targetUrl && hasUnderlay,
+                    fallbackAlignment = fallbackAlignment,
+                    onRevealed = { if (url == targetUrl) shownUrl = url },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroBackdropImage(
+    url: String,
+    contentDescription: String,
+    fadeIn: Boolean,
+    fallbackAlignment: Alignment,
+    onRevealed: () -> Unit,
+) {
+    val backdropFocus = rememberBackdropFocusState(url)
+    var loaded by remember { mutableStateOf(false) }
+    val reveal = remember { Animatable(0f) }
+    val currentFadeIn by rememberUpdatedState(fadeIn)
+    val currentOnRevealed by rememberUpdatedState(onRevealed)
+    // Hidden until the image is decoded and framed, as the reveal alpha did before.
+    val ready = loaded && backdropFocus.isResolved
+
+    LaunchedEffect(ready) {
+        if (!ready) return@LaunchedEffect
+        if (currentFadeIn) {
+            reveal.animateTo(1f, tween(HERO_BACKDROP_FADE_MS))
+        } else {
+            reveal.snapTo(1f)
+        }
+        currentOnRevealed()
+    }
+
+    AsyncImage(
+        model = url,
+        contentDescription = contentDescription,
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = reveal.value },
+        alignment = backdropFocus.focusedAlignment(fallbackAlignment),
+        contentScale = ContentScale.Crop,
+        onSuccess = { state ->
+            loaded = true
+            backdropFocus.onImageLoaded(state.result.image)
+        },
+        // A failed image never reveals: an underlay (if any) stays visible instead.
+        onError = { backdropFocus.onImageFailed() },
+    )
+}
+
 @Composable
 private fun HeroContentBlock(
     item: MetaPreview,
@@ -431,10 +562,22 @@ private fun HeroContentBlock(
     showMdbListRatings: Boolean,
     onItemClick: ((MetaPreview) -> Unit)?,
 ) {
-    var logoLoadError by remember(item.type, item.id, item.logo) {
-        mutableStateOf(false)
-    }
-    val logoUrl = item.logo?.takeIf { it.isNotBlank() }
+    val logoUrl = item.logo?.takeIf { it.isNotBlank() }?.let { tmdbImageUrlForHero(it, HeroImageKind.Logo) }
+    // The painter loads as soon as it is remembered, even while not drawn: the title text stays
+    // until the logo has actually loaded (no empty logo box while loading or after an error).
+    val context = LocalPlatformContext.current
+    val logoPainter = rememberAsyncImagePainter(
+        model = remember(logoUrl) {
+            logoUrl?.let {
+                ImageRequest.Builder(context)
+                    .data(it)
+                    .size(HERO_LOGO_MAX_PX)
+                    .build()
+            }
+        },
+    )
+    val logoState by logoPainter.state.collectAsState()
+    val logoLoaded = logoUrl != null && logoState is AsyncImagePainter.State.Success
 
     Column(
         modifier = Modifier
@@ -442,9 +585,9 @@ private fun HeroContentBlock(
             .animateContentSize(),
         horizontalAlignment = if (layout.isTablet) Alignment.Start else Alignment.CenterHorizontally,
     ) {
-        if (logoUrl != null && !logoLoadError) {
-            AsyncImage(
-                model = logoUrl,
+        if (logoLoaded) {
+            Image(
+                painter = logoPainter,
                 contentDescription = item.name,
                 modifier = Modifier
                     .fillMaxWidth(layout.logoWidthFraction)
@@ -454,7 +597,6 @@ private fun HeroContentBlock(
                     },
                 alignment = if (layout.isTablet) Alignment.CenterStart else Alignment.Center,
                 contentScale = ContentScale.Fit,
-                onError = { logoLoadError = true },
             )
         } else {
             Text(
