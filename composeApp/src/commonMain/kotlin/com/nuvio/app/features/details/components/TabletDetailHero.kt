@@ -10,6 +10,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -61,6 +62,9 @@ import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.featherArtwork
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.formatRuntimeForDisplay
+import com.nuvio.app.features.home.HeroImageKind
+import com.nuvio.app.features.home.heroBackdropUrl
+import com.nuvio.app.features.home.tmdbImageUrlForHero
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.detail_logo_content_description
 import nuvio.composeapp.generated.resources.details_season_count
@@ -160,7 +164,7 @@ private fun BackdropArtwork(
     val artworkModifier = Modifier
         .fillMaxSize()
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .then(
@@ -173,7 +177,17 @@ private fun BackdropArtwork(
                 },
             ),
     ) {
-        val imageUrl = meta.background ?: meta.poster
+        // The backdrop fills this box; its height is known from the constraints on the first
+        // composition, so the URL is decided once (no w1280 -> original swap). Unbounded height
+        // (not expected here) keeps w1280.
+        val backdropDisplayHeightPx = if (constraints.hasBoundedHeight) constraints.maxHeight.toFloat() else 0f
+        val imageUrl = remember(meta.background, meta.poster, backdropDisplayHeightPx) {
+            heroBackdropUrl(
+                background = meta.background,
+                poster = meta.poster,
+                displayHeightPx = backdropDisplayHeightPx,
+            )
+        }
         if (imageUrl != null) {
             AsyncImage(
                 model = imageUrl,
@@ -290,6 +304,7 @@ fun TabletDetailHero(
     )
     var logoLoadError by remember(meta.id, meta.logo) { mutableStateOf(false) }
     val logoUrl = meta.logo?.takeIf { it.isNotBlank() }
+        ?.let { tmdbImageUrlForHero(it, HeroImageKind.Logo) }
 
     Box(
         modifier = Modifier

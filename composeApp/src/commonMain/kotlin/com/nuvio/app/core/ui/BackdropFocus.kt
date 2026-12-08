@@ -537,6 +537,21 @@ internal class BackdropFocusState(
     internal val pendingImage: Image? get() = pending
 }
 
+/**
+ * Analyzes [image], already loaded for [url] (e.g. by a preload), into [BackdropFocusCache]
+ * unless a profile is cached, so a later [rememberBackdropFocusState] for [url] starts resolved
+ * and the image can be shown in its final framing at once.
+ */
+internal suspend fun preloadBackdropFocus(url: String, image: Image) {
+    if (BackdropFocusCache.get(url) != null) return
+    val result = withContext(Dispatchers.Default) {
+        runCatching {
+            sampleBackdropPixels(image, BackdropFocusSampleWidth)?.let(::analyzeBackdropFocus)
+        }.getOrNull()
+    }
+    if (result != null) BackdropFocusCache.put(url, result)
+}
+
 @Composable
 internal fun rememberBackdropFocusState(url: String?): BackdropFocusState {
     val state = remember(url) {

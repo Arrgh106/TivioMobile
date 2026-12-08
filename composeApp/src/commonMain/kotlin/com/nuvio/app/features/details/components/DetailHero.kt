@@ -56,6 +56,9 @@ import com.nuvio.app.core.ui.featherArtwork
 import com.nuvio.app.core.ui.heroStretchHeight
 import com.nuvio.app.core.ui.heroStretchZoom
 import com.nuvio.app.features.details.MetaDetails
+import com.nuvio.app.features.home.HeroImageKind
+import com.nuvio.app.features.home.heroBackdropUrl
+import com.nuvio.app.features.home.tmdbImageUrlForHero
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.nuvio.app.core.ui.LocalVerticalBarPadding
@@ -101,9 +104,21 @@ fun DetailHero(
             mutableStateOf(false)
         }
         val logoUrl = meta.logo?.takeIf { it.isNotBlank() }
+            ?.let { tmdbImageUrlForHero(it, HeroImageKind.Logo) }
 
         val heroBaseHeightPx = with(LocalDensity.current) { heroHeight.roundToPx() }
         LaunchedEffect(heroBaseHeightPx) { onHeightChanged(heroBaseHeightPx) }
+        // The hero height comes from the constraints, so it is known on the first composition and
+        // the backdrop URL is decided once (no w1280 -> original swap). Drawn height includes the
+        // backdrop's zoom; overscroll stretch is transient and deliberately ignored.
+        val backdropDisplayHeightPx = heroBaseHeightPx * DETAIL_HERO_BACKDROP_SCALE
+        val imageUrl = remember(meta.background, meta.poster, backdropDisplayHeightPx) {
+            heroBackdropUrl(
+                background = meta.background,
+                poster = meta.poster,
+                displayHeightPx = backdropDisplayHeightPx,
+            )
+        }
 
         Box(
             modifier = Modifier
@@ -123,7 +138,6 @@ fun DetailHero(
                         .fillMaxSize()
                         .then(if (cinematicBackground) Modifier.featherArtwork() else Modifier),
                 ) {
-                    val imageUrl = meta.background ?: meta.poster
                     if (imageUrl != null) {
                         val backdropFocus = rememberBackdropFocusState(imageUrl)
                         AsyncImage(
@@ -137,8 +151,8 @@ fun DetailHero(
                                 .graphicsLayer {
                                     alpha = backdropFocus.revealAlpha
                                     translationY = scrollOffset() * 0.5f
-                                    scaleX = 1.08f
-                                    scaleY = 1.08f
+                                    scaleX = DETAIL_HERO_BACKDROP_SCALE
+                                    scaleY = DETAIL_HERO_BACKDROP_SCALE
                                 },
                             alignment = backdropFocus.focusedAlignment(
                                 if (isTablet) Alignment.TopCenter else Alignment.Center,
@@ -174,8 +188,8 @@ fun DetailHero(
                                 .graphicsLayer {
                                     alpha = trailerAlpha
                                     translationY = scrollOffset() * 0.5f
-                                    scaleX = 1.08f
-                                    scaleY = 1.08f
+                                    scaleX = DETAIL_HERO_BACKDROP_SCALE
+                                    scaleY = DETAIL_HERO_BACKDROP_SCALE
                                 },
                             onReady = onHeroTrailerReady,
                             onEnded = onHeroTrailerEnded,
@@ -291,6 +305,9 @@ fun DetailHero(
         }
     }
 }
+
+/** Zoom applied to the phone hero backdrop (and its trailer) so parallax never shows an edge. */
+private const val DETAIL_HERO_BACKDROP_SCALE = 1.08f
 
 private fun detailHeroHeight(maxWidth: Dp, isTablet: Boolean): Dp =
     if (!isTablet) {

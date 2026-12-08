@@ -18,7 +18,8 @@ internal enum class HeroImageKind {
  * only matters for [HeroImageKind.Background]: `original` is requested only when that height
  * exceeds [ORIGINAL_BACKDROP_MIN_HEIGHT_PX], otherwise `w1280`.
  * Never downgrades: an image that is already as large (or `original`) stays as it is.
- * Any other host, shape or size token is returned unchanged. Use only for the hero, not rows/cards.
+ * Any other host, shape or size token is returned unchanged. Use only for heroes (Home hero and
+ * the details hero), not rows/cards.
  */
 internal fun tmdbImageUrlForHero(
     url: String?,
@@ -52,26 +53,39 @@ internal fun heroBackdropTmdbSize(displayHeightPx: Float): String =
  * [displayHeightPx]: see [tmdbImageUrlForHero].
  */
 internal fun heroBackdropUrl(item: MetaPreview, displayHeightPx: Float): String? =
-    item.banner?.takeIf { it.isNotBlank() }
-        ?.let { tmdbImageUrlForHero(it, HeroImageKind.Background, displayHeightPx) }
-        ?: item.poster?.takeIf { it.isNotBlank() }?.let { tmdbImageUrlForHero(it, HeroImageKind.Poster) }
+    heroBackdropUrl(background = item.banner, poster = item.poster, displayHeightPx = displayHeightPx)
 
 /**
- * The image drawn under a hero page before its final image is ready: the catalog poster exactly
- * as the rows load it (not upgraded), so it is usually already in the image cache.
+ * The final hero image from a [background] (backdrop) and a [poster] URL: the backdrop at hero
+ * size, else the poster at hero size; blank URLs are skipped. Shared by the Home hero and the
+ * details hero, so both request the same URL for the same drawn-height bucket (cache hit).
+ * [displayHeightPx]: see [tmdbImageUrlForHero].
  */
-internal fun heroInitialUnderlayUrl(item: MetaPreview): String? = item.poster?.takeIf { it.isNotBlank() }
+internal fun heroBackdropUrl(background: String?, poster: String?, displayHeightPx: Float): String? =
+    heroBackdropCandidates(background, poster, displayHeightPx).firstOrNull()
 
 /**
- * Images to draw for one hero page, bottom to top. [shownUrl] is the image already revealed
- * (initially [heroInitialUnderlayUrl]); while [targetUrl] differs from it, the shown one stays
- * underneath until the target is revealed.
+ * The hero images to try in order: the backdrop at hero size, then the poster at hero size
+ * (used if the backdrop is missing or fails to load), then the poster exactly as the rows load
+ * it, so offline a cached row image can still be shown. Blank URLs are skipped.
  */
-internal fun heroBackdropLayers(shownUrl: String?, targetUrl: String?): List<String> = when {
-    targetUrl == null -> listOfNotNull(shownUrl)
-    shownUrl == null || shownUrl == targetUrl -> listOf(targetUrl)
-    else -> listOf(shownUrl, targetUrl)
+internal fun heroBackdropCandidates(background: String?, poster: String?, displayHeightPx: Float): List<String> {
+    val catalogPoster = poster?.takeIf { it.isNotBlank() }
+    return listOfNotNull(
+        background?.takeIf { it.isNotBlank() }
+            ?.let { tmdbImageUrlForHero(it, HeroImageKind.Background, displayHeightPx) },
+        catalogPoster?.let { tmdbImageUrlForHero(it, HeroImageKind.Poster) },
+        catalogPoster,
+    ).distinct()
 }
+
+/** [heroBackdropCandidates] for [item] (backdrop = its banner). */
+internal fun heroBackdropCandidates(item: MetaPreview, displayHeightPx: Float): List<String> =
+    heroBackdropCandidates(background = item.banner, poster = item.poster, displayHeightPx = displayHeightPx)
+
+/** The hero title logo for [item] at hero size, or null when it has none. */
+internal fun heroLogoUrl(item: MetaPreview): String? =
+    item.logo?.takeIf { it.isNotBlank() }?.let { tmdbImageUrlForHero(it, HeroImageKind.Logo) }
 
 private const val TMDB_IMAGE_PREFIX = "https://image.tmdb.org/t/p/"
 private const val ORIGINAL = "original"

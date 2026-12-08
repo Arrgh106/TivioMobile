@@ -32,11 +32,18 @@ internal data class HomeHeroState(
     val items: List<MetaPreview>,
     val showImdbRating: Boolean,
     val showMdbListRatings: Boolean,
+    /** Stable keys of [items] whose full details are still loading (not yet shown by the hero). */
+    val pendingKeys: Set<String> = emptySet(),
 )
 
+/**
+ * [detailsResolved]: the details fetch finished at least once, successfully or not. A failed fetch
+ * leaves [details] null and the hero falls back to the catalog poster and text title.
+ */
 internal data class HomeHeroMeta(
     val details: MetaDetails? = null,
     val ratings: List<MetaExternalRating> = emptyList(),
+    val detailsResolved: Boolean = false,
 )
 
 internal object HomeHeroMetaRepository {
@@ -62,16 +69,27 @@ internal object HomeHeroMetaRepository {
     ) {
         val key = item.stableKey()
         coroutineScope {
-            val details = async { permits.withPermit { fetchDetails(item) } }
+            // The hero waits for this before showing the page; never let it wait forever. The cap
+            // includes waiting for a fetch slot. A timeout counts as a failed fetch.
+            val details = async {
+                withTimeoutOrNull(DETAILS_TIMEOUT_MS) { permits.withPermit { fetchDetails(item) } }
+            }
             launch {
                 val ratings = ratingSettings
                     ?.let { settings -> fetchRatings(item, settings) { details.await() } }
                     .orEmpty()
                 update(key) { meta -> meta.copy(ratings = ratings) }
             }
-            val resolved = details.await() ?: return@coroutineScope
-            update(key) { meta -> meta.copy(details = resolved) }
+            val resolved = details.await()
+            // A failed refetch keeps details loaded earlier; either way the item is resolved.
+            update(key) { meta -> meta.copy(details = resolved ?: meta.details, detailsResolved = true) }
         }
+    }
+
+    /** Whether any of [items] already has its details resolved (not the first load). */
+    fun hasResolvedAny(items: List<MetaPreview>): Boolean {
+        val metas = _metas.value
+        return items.any { metas[it.stableKey()]?.detailsResolved == true }
     }
 
     private fun update(key: String, transform: (HomeHeroMeta) -> HomeHeroMeta) {
@@ -143,7 +161,9 @@ internal fun HomeHeroMetaLoadEffect(items: List<MetaPreview>) {
     val showMdbListRatings = mdbListSettings.isActive && mdbListSettings.showOnHero
 
     LaunchedEffect(items, mdbListSettings, tmdbSettings) {
-        delay(LOAD_DEBOUNCE_MS)
+        // The hero shows nothing until details arrive: the first load starts at once (the first
+        // item is launched first, so it gets a fetch slot first). Later changes are debounced.
+        if (HomeHeroMetaRepository.hasResolvedAny(items)) delay(LOAD_DEBOUNCE_MS)
         HomeHeroMetaRepository.load(items, mdbListSettings.takeIf { showMdbListRatings })
     }
 }
@@ -164,13 +184,22 @@ internal fun rememberHomeHeroState(items: List<MetaPreview>): HomeHeroState {
     val heroItems = remember(items, metas) {
         items.map { item -> metas[item.stableKey()]?.let(item::withHeroMeta) ?: item }
     }
+    val pendingKeys = remember(items, metas) { homeHeroPendingKeys(items, metas) }
     return HomeHeroState(
         items = heroItems,
         showImdbRating = metaScreenSettings.showOverallRatings,
         showMdbListRatings = showMdbListRatings,
+        pendingKeys = pendingKeys,
     )
 }
 
+/** Stable keys of [items] whose details have not been resolved yet. */
+internal fun homeHeroPendingKeys(items: List<MetaPreview>, metas: Map<String, HomeHeroMeta>): Set<String> =
+    items.mapNotNullTo(mutableSetOf()) { item ->
+        item.stableKey().takeIf { metas[it]?.detailsResolved != true }
+    }
+
 private const val DETAILS_FETCH_CONCURRENCY = 4
+private const val DETAILS_TIMEOUT_MS = 30_000L
 private const val RATINGS_TIMEOUT_MS = 5_000L
 private const val LOAD_DEBOUNCE_MS = 400L

@@ -53,6 +53,7 @@ import com.nuvio.app.features.home.components.HomeContinueWatchingSection
 import com.nuvio.app.features.home.components.HomeEmptyStateCard
 import com.nuvio.app.features.home.components.HomeHeroReservedSpace
 import com.nuvio.app.features.home.components.HomeHeroSection
+import com.nuvio.app.features.home.components.rememberHomeHeroRevealMemory
 import com.nuvio.app.features.home.components.HomeSkeletonHero
 import com.nuvio.app.features.home.components.HomeSkeletonRow
 import com.nuvio.app.features.home.components.HomeContinueWatchingSectionBottomPadding
@@ -970,6 +971,8 @@ fun HomeScreen(
         }
 
         val heroStretchState = rememberHeroStretchState(homeListState)
+        // Outside the list item: scrolling the hero away and back must not fade it in again.
+        val heroRevealMemory = rememberHomeHeroRevealMemory()
         val heroStretchModifier = if (showHeroSlot) {
             Modifier.nestedScroll(heroStretchState.nestedScrollConnection)
         } else {
@@ -1007,6 +1010,8 @@ fun HomeScreen(
                                 stretchPx = { heroStretchState.stretchPx },
                                 showImdbRating = homeHeroState.showImdbRating,
                                 showMdbListRatings = homeHeroState.showMdbListRatings,
+                                pendingItemKeys = homeHeroState.pendingKeys,
+                                revealMemory = heroRevealMemory,
                                 onItemClick = onPosterClick,
                             )
 
