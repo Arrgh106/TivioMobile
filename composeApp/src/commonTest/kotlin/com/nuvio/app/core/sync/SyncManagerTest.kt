@@ -178,6 +178,28 @@ class SyncManagerTest {
     }
 
     @Test
+    fun `activity sync pulls collections only when asked`() = runBlocking {
+        val events = mutableListOf<String>()
+        val operations = ProfileActivitySyncOperations(
+            pullLibrary = { events += "library" },
+            pullWatchActivity = { events += "watch" },
+            pullCollections = { events += "collections" },
+        )
+
+        runActivityProfileSync(profileId = 1, pullLibrary = false, pullWatchActivity = false, operations = operations)
+        val withCollections = runActivityProfileSync(
+            profileId = 1,
+            pullLibrary = false,
+            pullWatchActivity = false,
+            pullCollections = true,
+            operations = operations,
+        )
+
+        assertTrue(withCollections.succeeded)
+        assertEquals(listOf("collections"), events)
+    }
+
+    @Test
     fun `failed step is reported by ordered sync result`() = runBlocking {
         val result = runOrderedProfileSync(
             profileId = 3,

@@ -17,14 +17,9 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -34,10 +29,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
-import coil3.compose.LocalPlatformContext
-import coil3.request.ImageRequest
-import coil3.size.Scale
 import com.nuvio.app.core.ui.NuvioCardDepthSurface
 import com.nuvio.app.core.ui.LocalScreenActive
 import com.nuvio.app.core.ui.NuvioShelfSection
@@ -129,7 +120,7 @@ internal fun collectionFolderTileShape(
 
 /** What a folder tile shows. */
 internal enum class CollectionFolderTileContent {
-    /** The cover image (for Tivio: a logo, drawn whole and centred on a neutral card). */
+    /** The cover image (for Tivio: edge to edge, or a logo drawn whole on its own background colour). */
     Image,
     Emoji,
 
@@ -151,6 +142,29 @@ internal fun collectionFolderTileContent(
         tivioManaged -> CollectionFolderTileContent.Title
         else -> CollectionFolderTileContent.Initials
     }
+
+/**
+ * Whether the folder title is shown under the tile. Never for Tivio tiles: they show their logo,
+ * or their title inside the tile when there is no logo (the title stays the tile's accessibility
+ * label). User tiles keep the caption unless the folder hides it.
+ */
+internal fun collectionFolderShowsCaption(hideTitle: Boolean, tivioManaged: Boolean): Boolean =
+    !hideTitle && !tivioManaged
+
+/** The folder title drawn inside a Tivio tile (no cover, or the cover failed to load). */
+@Composable
+private fun TivioTileTitle(title: String, color: Color) {
+    Text(
+        text = title,
+        modifier = Modifier.padding(horizontal = 10.dp),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = color,
+        textAlign = TextAlign.Center,
+        maxLines = 3,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
 
 @Composable
 private fun CollectionFolderCard(
@@ -212,7 +226,8 @@ private fun CollectionFolderCard(
                 ),
             shape = shapeCorner,
             colors = CardDefaults.cardColors(
-                // Tivio covers are mostly logos (often transparent PNGs): a neutral card behind.
+                // Tivio: Root's colour or the neutral skeleton until the cover layer (which brings
+                // its own background, see TivioTileImage) is revealed over it.
                 containerColor = if (tivioManaged) {
                     tileColor ?: MaterialTheme.colorScheme.surfaceVariant
                 } else {
@@ -240,6 +255,12 @@ private fun CollectionFolderCard(
                                 imageUrl = url,
                                 contentDescription = folder.title,
                                 tileShape = shape,
+                                tileColorArgb = tileColorArgb,
+                                neutralColor = MaterialTheme.colorScheme.surfaceVariant,
+                                fallback = {
+                                    // The cover failed to load: the title inside the tile instead.
+                                    TivioTileTitle(folder.title, tileTextColor)
+                                },
                             )
                         } else {
                             CollectionCardRemoteImage(
@@ -260,16 +281,7 @@ private fun CollectionFolderCard(
                         )
                     }
                     CollectionFolderTileContent.Title -> {
-                        Text(
-                            text = folder.title,
-                            modifier = Modifier.padding(horizontal = 10.dp),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = tileTextColor,
-                            textAlign = TextAlign.Center,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        TivioTileTitle(folder.title, tileTextColor)
                     }
                     CollectionFolderTileContent.Initials -> {
                         Text(
@@ -291,8 +303,7 @@ private fun CollectionFolderCard(
             }
         }
 
-        // A Tivio tile without a cover already shows its title inside the card.
-        if (!folder.hideTitle && content != CollectionFolderTileContent.Title) {
+        if (collectionFolderShowsCaption(hideTitle = folder.hideTitle, tivioManaged = tivioManaged)) {
             Text(
                 text = folder.title,
                 style = MaterialTheme.typography.bodyMedium,
@@ -303,52 +314,6 @@ private fun CollectionFolderCard(
         }
     }
 }
-
-/**
- * The cover of a Tivio tile. A logo is drawn whole, centred with room around it (Fit). An image
- * that already has the tile's aspect ratio (a finished tile picture) is drawn edge to edge (Crop).
- * Which one is only known once the image has loaded, so it stays invisible until then and is
- * revealed once, already in its final form.
- */
-@Composable
-private fun TivioTileImage(
-    imageUrl: String,
-    contentDescription: String,
-    tileShape: PosterShape,
-) {
-    val context = LocalPlatformContext.current
-    // Fixed request (size from the tile, FILL), so switching Fit/Crop never reloads the image.
-    val request = remember(context, imageUrl) {
-        ImageRequest.Builder(context)
-            .data(imageUrl)
-            .scale(Scale.FILL)
-            .build()
-    }
-    var fillsTile by remember(imageUrl, tileShape) { mutableStateOf<Boolean?>(null) }
-    AsyncImage(
-        model = request,
-        contentDescription = contentDescription,
-        modifier = Modifier
-            .fillMaxSize()
-            .graphicsLayer {
-                // Room around a logo by scaling, not padding: the layout (and so the request
-                // size) stays the same whatever is decided.
-                val scale = if (fillsTile == false) TIVIO_TILE_LOGO_SCALE else 1f
-                scaleX = scale
-                scaleY = scale
-                alpha = if (fillsTile == null) 0f else 1f
-            },
-        contentScale = if (fillsTile == true) ContentScale.Crop else ContentScale.Fit,
-        onSuccess = { state ->
-            val image = state.result.image
-            fillsTile = tivioTileImageFillsTile(image.width, image.height, tileShape)
-        },
-        onError = { fillsTile = false },
-    )
-}
-
-/** Share of the tile a logo may use (the rest is the margin around it). */
-private const val TIVIO_TILE_LOGO_SCALE = 0.8f
 
 /** How far an image's aspect ratio may be from the tile's to be drawn edge to edge. */
 internal const val TIVIO_TILE_ASPECT_TOLERANCE = 0.06f

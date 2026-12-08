@@ -12,25 +12,26 @@ import coil3.toBitmap
  * Samples a loaded image without materialising it at full size: software bitmaps are read in
  * row bands, hardware bitmaps are first scaled down on the GPU to a small software bitmap.
  */
-internal actual fun sampleBackdropPixels(image: Image, targetWidth: Int): SampledPixels? {
+internal actual fun sampleBackdropPixels(image: Image, targetWidth: Int, keepAlpha: Boolean): SampledPixels? {
     val source = image.toBitmap()
     if (source.width <= 0 || source.height <= 0) return null
     val isHardware = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
         source.config == Bitmap.Config.HARDWARE
-    if (!isHardware) return sampleInBands(source, targetWidth)
+    if (!isHardware) return sampleInBands(source, targetWidth, keepAlpha)
 
     val small = scaleHardwareBitmap(source, targetWidth) ?: return null
     return try {
-        sampleInBands(small, targetWidth)
+        sampleInBands(small, targetWidth, keepAlpha)
     } finally {
         small.recycle()
     }
 }
 
-private fun sampleInBands(bitmap: Bitmap, targetWidth: Int): SampledPixels {
+// getPixels returns unpremultiplied ARGB, so the alpha channel is the real coverage.
+private fun sampleInBands(bitmap: Bitmap, targetWidth: Int, keepAlpha: Boolean): SampledPixels {
     val width = bitmap.width
     val height = bitmap.height
-    val downsampler = ArgbBoxDownsampler(width, height, targetWidth)
+    val downsampler = ArgbBoxDownsampler(width, height, targetWidth, keepAlpha)
     val band = IntArray(width * minOf(BackdropSampleBandRows, height))
     var row = 0
     while (row < height) {

@@ -45,7 +45,9 @@ import com.nuvio.app.features.home.components.HomeHeroRevealMemory
 import com.nuvio.app.features.home.components.HomeHeroSection
 import com.nuvio.app.features.home.components.HomeSkeletonHero
 import com.nuvio.app.features.home.components.HomeSkeletonRow
-import com.nuvio.app.features.home.components.continueWatchingHeroViewportReserveHeight
+import com.nuvio.app.features.home.components.HomeHeroViewportMemory
+import com.nuvio.app.features.home.components.homeHeroSizing
+import com.nuvio.app.features.home.components.serviceHomeHeroViewport
 import com.nuvio.app.features.home.components.homeSectionHorizontalPaddingForWidth
 import com.nuvio.app.features.home.components.rememberContinueWatchingLayout
 import com.nuvio.app.features.home.components.rememberHomeHeroRevealMemory
@@ -170,19 +172,21 @@ internal fun ServiceHomeScreen(
         val sectionPadding = homeSectionHorizontalPaddingForWidth(maxWidth.value)
         val posterCardStyle = rememberPosterCardStyleUiState()
         val continueWatchingLayout = rememberContinueWatchingLayout(maxWidth.value, posterCardStyle)
-        val heroBelowSectionHint = if (
-            maxWidth.value < 600f &&
-            continueWatchingPreferences.isVisible &&
-            hasContinueWatchingRows
-        ) {
-            continueWatchingHeroViewportReserveHeight(
-                style = continueWatchingPreferences.style,
-                layout = continueWatchingLayout,
-                basePosterWidthDp = posterCardStyle.widthDp,
-            )
-        } else {
-            null
-        }
+        // Exactly Home's hero size: the same sizing function, in Home's viewport (this pushed
+        // page has no bottom navigation and is taller than Home's tab content).
+        val heroSizing = homeHeroSizing(
+            viewport = serviceHomeHeroViewport(
+                homeViewport = HomeHeroViewportMemory.last,
+                ownWidth = maxWidth,
+                ownHeight = maxHeight,
+            ),
+            continueWatchingVisible = continueWatchingPreferences.isVisible,
+            hasContinueWatchingRows = hasContinueWatchingRows,
+            continueWatchingStyle = continueWatchingPreferences.style,
+            continueWatchingLayout = continueWatchingLayout,
+            basePosterWidthDp = posterCardStyle.widthDp,
+        )
+        val heroBelowSectionHint = heroSizing.mobileBelowSectionHeightHint
         val showHeroSlot = frozenHeroItems == null || heroItems.isNotEmpty()
         val heroStretchState = rememberHeroStretchState(listState)
         val heroStretchModifier = if (showHeroSlot) {
@@ -210,13 +214,13 @@ internal fun ServiceHomeScreen(
                         ) { isLoading ->
                             if (isLoading) {
                                 HomeSkeletonHero(
-                                    viewportHeight = maxHeight,
+                                    viewportHeight = heroSizing.viewportHeight,
                                     mobileBelowSectionHeightHint = heroBelowSectionHint,
                                 )
                             } else {
                                 HomeHeroSection(
                                     items = heroState.items,
-                                    viewportHeight = maxHeight,
+                                    viewportHeight = heroSizing.viewportHeight,
                                     mobileBelowSectionHeightHint = heroBelowSectionHint,
                                     listState = listState,
                                     stretchPx = { heroStretchState.stretchPx },

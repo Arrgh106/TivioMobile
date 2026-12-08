@@ -123,7 +123,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
-import com.nuvio.app.features.home.components.continueWatchingHeroViewportReserveHeight
+import com.nuvio.app.features.home.components.HomeHeroViewport
+import com.nuvio.app.features.home.components.HomeHeroViewportMemory
+import com.nuvio.app.features.home.components.homeHeroSizing
 import com.nuvio.app.features.home.components.homeSectionHorizontalPaddingForWidth
 import com.nuvio.app.features.home.components.rememberContinueWatchingLayout
 import kotlinx.coroutines.CancellationException
@@ -364,29 +366,22 @@ fun HomeScreen(
             } else {
                 0.dp
             }
-        val mobileHeroBelowSectionHeightHint = remember(
-            maxWidth.value,
-            continueWatchingPreferences.isVisible,
-            continueWatchingPreferences.style,
-            hasContinueWatchingRows,
-            continueWatchingLayout,
-            posterCardStyle.widthDp,
-            nativeBottomNavigationOverlayHeight,
-        ) {
-            if (
-                maxWidth.value < 600f &&
-                continueWatchingPreferences.isVisible &&
-                hasContinueWatchingRows
-            ) {
-                continueWatchingHeroViewportReserveHeight(
-                    style = continueWatchingPreferences.style,
-                    layout = continueWatchingLayout,
-                    basePosterWidthDp = posterCardStyle.widthDp,
-                ) + nativeBottomNavigationOverlayHeight
-            } else {
-                null
-            }
-        }
+        val heroViewport = HomeHeroViewport(
+            width = maxWidth,
+            height = maxHeight,
+            bottomNavigationOverlay = nativeBottomNavigationOverlayHeight,
+        )
+        // Service home pages size their hero in this viewport, so it matches Home's exactly.
+        SideEffect { HomeHeroViewportMemory.record(heroViewport) }
+        val heroSizing = homeHeroSizing(
+            viewport = heroViewport,
+            continueWatchingVisible = continueWatchingPreferences.isVisible,
+            hasContinueWatchingRows = hasContinueWatchingRows,
+            continueWatchingStyle = continueWatchingPreferences.style,
+            continueWatchingLayout = continueWatchingLayout,
+            basePosterWidthDp = posterCardStyle.widthDp,
+        )
+        val mobileHeroBelowSectionHeightHint = heroSizing.mobileBelowSectionHeightHint
 
         val heroStretchState = rememberHeroStretchState(homeListState)
         // Outside the list item: scrolling the hero away and back must not fade it in again.
@@ -415,14 +410,14 @@ fun HomeScreen(
                         when {
                             isLoading -> HomeSkeletonHero(
                                 modifier = Modifier,
-                                viewportHeight = maxHeight,
+                                viewportHeight = heroSizing.viewportHeight,
                                 mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
                             )
 
                             homeUiState.heroItems.isNotEmpty() -> HomeHeroSection(
                                 items = homeHeroState.items,
                                 modifier = Modifier,
-                                viewportHeight = maxHeight,
+                                viewportHeight = heroSizing.viewportHeight,
                                 mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
                                 listState = homeListState,
                                 stretchPx = { heroStretchState.stretchPx },
@@ -435,7 +430,7 @@ fun HomeScreen(
 
                             else -> HomeHeroReservedSpace(
                                 modifier = Modifier,
-                                viewportHeight = maxHeight,
+                                viewportHeight = heroSizing.viewportHeight,
                                 mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
                             )
                         }

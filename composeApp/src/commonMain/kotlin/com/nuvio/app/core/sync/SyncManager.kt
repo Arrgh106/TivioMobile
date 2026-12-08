@@ -57,6 +57,11 @@ internal data class ProfileSyncOperations(
 internal data class ProfileActivitySyncOperations(
     val pullLibrary: suspend (Int) -> Unit,
     val pullWatchActivity: suspend (Int) -> Unit,
+    /**
+     * Root edits Tivio collections (new services, `viewMode`, tiles) at any time; without this a
+     * device kept in the background showed (and opened) a stale copy until the next cold start.
+     */
+    val pullCollections: suspend (Int) -> Unit = {},
 )
 
 internal data class ProfileSyncResult(
@@ -139,6 +144,7 @@ internal suspend fun runActivityProfileSync(
     profileId: Int,
     pullLibrary: Boolean = true,
     pullWatchActivity: Boolean = true,
+    pullCollections: Boolean = false,
     operations: ProfileActivitySyncOperations,
     onFailure: (ProfileSyncStep, Throwable) -> Unit = { _, _ -> },
 ): ProfileSyncResult {
@@ -170,6 +176,11 @@ internal suspend fun runActivityProfileSync(
         if (pullWatchActivity) {
             launch {
                 runStep(ProfileSyncStep.ActiveWatchSource, operations.pullWatchActivity)
+            }
+        }
+        if (pullCollections) {
+            launch {
+                runStep(ProfileSyncStep.Collections, operations.pullCollections)
             }
         }
     }
@@ -292,6 +303,7 @@ object SyncManager {
                     "progress=${result.progressRefreshed} watched=${result.watchedHistoryRefreshed}"
             }
         },
+        pullCollections = { profileId -> CollectionSyncService.pullFromServer(profileId) },
     )
 
     fun pullAllForProfile(profileId: Int) {
@@ -452,6 +464,7 @@ object SyncManager {
         reason: String,
         pullLibrary: Boolean = true,
         pullWatchActivity: Boolean = true,
+        pullCollections: Boolean = true,
     ) {
         val authState = AuthRepository.state.value
         if (authState !is AuthState.Authenticated || authState.isAnonymous) return
@@ -471,6 +484,7 @@ object SyncManager {
                 profileId = profileId,
                 pullLibrary = pullLibrary,
                 pullWatchActivity = pullWatchActivity,
+                pullCollections = pullCollections,
                 operations = profileActivitySyncOperations,
                 onFailure = { step, error ->
                     log.e(error) { "Activity sync step failed profile=$profileId step=$step" }

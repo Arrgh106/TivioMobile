@@ -74,8 +74,15 @@ internal class BackdropFocusProfile(val columns: FloatArray) {
 /** Downsampled ARGB pixels of a loaded image. */
 internal class SampledPixels(val pixels: IntArray, val width: Int, val height: Int)
 
-/** Platform hook: decode a loaded Coil image into small ARGB pixels (about [targetWidth] wide). */
-internal expect fun sampleBackdropPixels(image: Image, targetWidth: Int): SampledPixels?
+/**
+ * Platform hook: decode a loaded Coil image into small ARGB pixels (about [targetWidth] wide).
+ * The alpha channel is averaged only with [keepAlpha]; otherwise every sample is opaque.
+ */
+internal expect fun sampleBackdropPixels(
+    image: Image,
+    targetWidth: Int,
+    keepAlpha: Boolean = false,
+): SampledPixels?
 
 /**
  * Area-average (box filter) downsampling of ARGB pixels. Platform scalers use bilinear
@@ -97,6 +104,8 @@ internal class ArgbBoxDownsampler(
     private val srcWidth: Int,
     private val srcHeight: Int,
     targetWidth: Int,
+    /** Average the alpha channel too (else the result is opaque, as the focus analysis expects). */
+    private val keepAlpha: Boolean = false,
 ) {
     val width = min(targetWidth, srcWidth).coerceAtLeast(1)
     val height = max(1, (srcHeight.toLong() * width / srcWidth).toInt())
@@ -107,6 +116,7 @@ internal class ArgbBoxDownsampler(
     private val green = LongArray(width * height)
     private val blue = LongArray(width * height)
     private val count = LongArray(width * height)
+    private val alpha = if (keepAlpha) LongArray(width * height) else null
 
     /** Adds [rowCount] source rows starting at [firstRow]; row `i` of the band is at `offset + i * stride`. */
     fun addRows(firstRow: Int, rowCount: Int, pixels: IntArray, offset: Int = 0, stride: Int = srcWidth) {
@@ -119,6 +129,7 @@ internal class ArgbBoxDownsampler(
                 red[cell] += ((p shr 16) and 0xFF).toLong()
                 green[cell] += ((p shr 8) and 0xFF).toLong()
                 blue[cell] += (p and 0xFF).toLong()
+                if (alpha != null) alpha[cell] += ((p ushr 24) and 0xFF).toLong()
                 count[cell]++
             }
         }
@@ -127,7 +138,8 @@ internal class ArgbBoxDownsampler(
     fun result(): SampledPixels {
         val out = IntArray(width * height) { cell ->
             val n = count[cell].coerceAtLeast(1L)
-            (0xFF shl 24) or
+            val a = alpha?.let { (it[cell] / n).toInt() } ?: 0xFF
+            (a shl 24) or
                 ((red[cell] / n).toInt() shl 16) or
                 ((green[cell] / n).toInt() shl 8) or
                 (blue[cell] / n).toInt()
