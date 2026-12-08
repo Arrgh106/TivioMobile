@@ -6,8 +6,10 @@ import com.nuvio.app.features.catalog.CatalogRepository
 import com.nuvio.app.features.collection.CollectionEditorPage
 import com.nuvio.app.features.collection.CollectionEditorRepository
 import com.nuvio.app.features.collection.FolderDetailRepository
+import com.nuvio.app.features.collection.ServiceHomeFolderRepository
 import com.nuvio.app.features.collection.disposeCollectionEditorPage
 import com.nuvio.app.features.home.MetaPreview
+import com.nuvio.app.features.home.ServiceHomeHeroStates
 import com.nuvio.app.features.library.LibraryItem
 import com.nuvio.app.features.player.ExternalPlayerPlaybackRequest
 import com.nuvio.app.features.player.PlayerLaunch
@@ -44,6 +46,7 @@ internal val navigationSavedStateConfiguration = SavedStateConfiguration {
             subclass(CollectionEditorRoute::class, CollectionEditorRoute.serializer())
             subclass(CollectionEditorPageRoute::class, CollectionEditorPageRoute.serializer())
             subclass(FolderDetailRoute::class, FolderDetailRoute.serializer())
+            subclass(ServiceHomeRoute::class, ServiceHomeRoute.serializer())
             subclass(StreamRoute::class, StreamRoute.serializer())
             subclass(CatalogRoute::class, CatalogRoute.serializer())
             subclass(PlayerRoute::class, PlayerRoute.serializer())
@@ -75,6 +78,10 @@ internal fun disposeRouteResources(route: AppRoute) {
                 ?.let(::disposeCollectionEditorPage)
         }
         is FolderDetailRoute -> FolderDetailRepository.clear()
+        is ServiceHomeRoute -> {
+            ServiceHomeFolderRepository.clear()
+            ServiceHomeHeroStates.clear()
+        }
         else -> Unit
     }
 }

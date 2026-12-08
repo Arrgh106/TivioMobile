@@ -16,6 +16,7 @@ import com.nuvio.app.features.catalog.catalogFailureMessage
 import com.nuvio.app.features.catalog.fetchCatalogPage
 import com.nuvio.app.features.catalog.genrePickerOptions
 import com.nuvio.app.features.catalog.isAddonRateLimited
+import com.nuvio.app.features.catalog.isTivioCollectionCatalogId
 import com.nuvio.app.features.catalog.isTivioSearchCatalogId
 import com.nuvio.app.features.catalog.resolveCatalogGenre
 import com.nuvio.app.features.catalog.mergeCatalogItems
@@ -510,6 +511,8 @@ object SearchRepository {
         }.flatMap { (addon, manifest) ->
             manifest.catalogs
                 .filter { catalog -> catalog.supportsDiscover() }
+                // Tivio collection catalogs are shown only through their collection (contract).
+                .filterNot { catalog -> isTivioCollectionCatalogId(catalog.id) }
                 .map { catalog ->
                     val genreExtra = catalog.genreExtra()
                     // A `genre` without `options` (allowed by the Tivio contract) gives no picker

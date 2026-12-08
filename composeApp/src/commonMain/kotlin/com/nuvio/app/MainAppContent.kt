@@ -101,6 +101,8 @@ import com.nuvio.app.features.home.HomeCatalogSection
 import com.nuvio.app.features.home.HomeCatalogSettingsRepository
 import com.nuvio.app.features.home.HomeRepository
 import com.nuvio.app.features.home.buildAddonCatalogRefreshSignature
+import com.nuvio.app.features.home.HomeContinueWatchingEngine
+import com.nuvio.app.features.home.HomeContinueWatchingShare
 import com.nuvio.app.features.home.buildHomeCatalogDefinitions
 import com.nuvio.app.features.home.opensDetails
 import com.nuvio.app.features.home.components.shouldBlurContinueWatchingArtwork
@@ -386,6 +388,24 @@ internal fun MainAppContent(
                 HomeCatalogSettingsRepository.syncCatalogs(enabledAddons, definitions)
                 HomeRepository.refresh(enabledAddons, definitions = definitions)
             }
+    }
+
+    // Continue Watching rows for Home and the service home page: computed here, independent of
+    // which of the two screens is composed, and only while one of them is current.
+    // Only hosts that can show the rows compose it: the app's own host (Android; the iOS Home tab)
+    // and iOS hosts of a service home page. Other native hosts (tabs, pushed screens) never do.
+    if (ownsAppRuntime || initialRoute is ServiceHomeRoute) {
+        if (ownsAppRuntime) {
+            // New account/profile content: never show the previous rows, not even for a frame.
+            remember(appContentGeneration) { HomeContinueWatchingShare.clearLocalState() }
+        }
+        key(appContentGeneration) {
+            val homeCurrent = currentRoute is TabsRoute && selectedTab == AppScreenTab.Home
+            HomeContinueWatchingEngine(
+                active = homeCurrent || currentRoute is ServiceHomeRoute,
+                homeCurrent = homeCurrent,
+            )
+        }
     }
 
     fun activateTab(tab: AppScreenTab) {
@@ -1369,17 +1389,15 @@ internal fun MainAppContent(
                                 onCollectionsSettingsClick = { navController.navigate(CollectionsRoute(collectionsTitle)) },
                                 onWatchPartySettingsClick = { navController.navigate(PartyRoute(title = watchPartyTitle)) },
                                 onFolderClick = { collectionId, folderId ->
-                                    val folderTitle = CollectionRepository.collections.value
-                                        .firstOrNull { it.id == collectionId }
-                                        ?.folders
-                                        ?.firstOrNull { it.id == folderId }
-                                        ?.title
-                                        .orEmpty()
+                                    // `viewMode: "HOME"` collections open the folder as a service
+                                    // home page; all others open the folder screen as before.
                                     navController.navigate(
-                                        FolderDetailRoute(
+                                        collectionFolderRoute(
+                                            collection = CollectionRepository.collections.value
+                                                .firstOrNull { it.id == collectionId },
                                             collectionId = collectionId,
                                             folderId = folderId,
-                                            title = folderTitle.ifBlank { collectionsTitle },
+                                            fallbackTitle = collectionsTitle,
                                         )
                                     )
                                 },
@@ -1582,6 +1600,17 @@ internal fun MainAppContent(
                         route = route,
                         navController = navController,
                         onCatalogClick = onCatalogClick,
+                    )
+                }
+                entry<ServiceHomeRoute> { route ->
+                    ServiceHomeDestination(
+                        route = route,
+                        navController = navController,
+                        onCatalogClick = onCatalogClick,
+                        onPosterLongClick = openPosterActions,
+                        onContinueWatchingClick = onContinueWatchingClick,
+                        onContinueWatchingLongPress = onContinueWatchingLongPress,
+                        continueWatchingDisintegrationRequest = continueWatchingDisintegrationRequests.current,
                     )
                 }
                     }.let { provider ->
@@ -1995,6 +2024,8 @@ internal fun MainAppContent(
 private fun AppRoute?.drawsUnderVerticalBar(selectedTab: AppScreenTab): Boolean =
     when (this) {
         is DetailRoute, is StreamRoute, is PlayerRoute -> true
+        // Laid out like Home (hero first), so it draws under the vertical bar like Home.
+        is ServiceHomeRoute -> true
         is TabsRoute -> selectedTab == AppScreenTab.Home || selectedTab == AppScreenTab.Library
         else -> false
     }

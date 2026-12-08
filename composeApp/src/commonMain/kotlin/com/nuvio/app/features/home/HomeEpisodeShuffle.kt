@@ -1,13 +1,14 @@
 package com.nuvio.app.features.home
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.nuvio.app.core.ui.ScreenActivityEffect
+import com.nuvio.app.core.ui.LocalScreenActive
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.details.MetaVideo
@@ -20,7 +21,6 @@ import com.nuvio.app.features.shuffle.watchedShuffleEpisodes
 import com.nuvio.app.features.watching.domain.stableEpisodeId
 import com.nuvio.app.features.watchprogress.ContinueWatchingItem
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
-import com.nuvio.app.features.watchprogress.WatchProgressClock
 import com.nuvio.app.features.watchprogress.buildContinueWatchingEpisodeSubtitle
 import com.nuvio.app.features.watchprogress.toUpNextContinueWatchingItem
 import com.nuvio.app.features.watchprogress.toContinueWatchingItem
@@ -39,18 +39,25 @@ internal fun rememberShuffleHomeItems(
         EpisodeShuffleRepository.ensureLoaded()
         EpisodeShuffleRepository.uiState
     }.collectAsStateWithLifecycle()
-    var visit by remember(profileId) { mutableStateOf(WatchProgressClock.nowEpochMs()) }
-    var wasInactive by remember(profileId) { mutableStateOf(false) }
-    ScreenActivityEffect(profileId) { active ->
-        if (active && wasInactive) visit += 1
-        wasInactive = !active
-    }
+    // Shared per profile, so a new engine (another host taking over the rows) keeps the shuffled
+    // episodes; a new visit starts only when Home is shown again (HomeContinueWatchingShare).
+    val shuffleVisits by HomeContinueWatchingShare.shuffleVisits.collectAsState()
+    val visit = HomeContinueWatchingShare.shuffleVisit(shuffleVisits, profileId)
     val content = remember(items, candidates, profile) {
         (items.map { it.parentMetaId to it.parentMetaType } + candidates.map { it.content.id to it.content.type })
             .distinctBy { it.first }.filter { (id, type) -> profile.settings(id, type).enabled }
     }
-    var metadata by remember(profileId) { mutableStateOf<Map<String, MetaDetails>>(emptyMap()) }
-    LaunchedEffect(profileId, content, visit) {
+    // Seeded from the details cache, so a fresh composition (e.g. another host taking over the
+    // rows) shows the shuffled items at once instead of flickering until the fetch below.
+    var metadata by remember(profileId) {
+        mutableStateOf(
+            content.mapNotNull { (id, type) -> MetaDetailsRepository.peek(type, id)?.let { id to it } }.toMap(),
+        )
+    }
+    val active = LocalScreenActive.current
+    LaunchedEffect(profileId, content, visit, active) {
+        // Fetch only while a screen showing the rows is visible.
+        if (!active) return@LaunchedEffect
         for ((id, type) in content) {
             val meta = MetaDetailsRepository.peek(type, id) ?: try {
                 MetaDetailsRepository.fetch(type, id)

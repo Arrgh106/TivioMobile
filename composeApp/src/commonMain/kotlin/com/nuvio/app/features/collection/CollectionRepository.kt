@@ -32,12 +32,18 @@ import org.jetbrains.compose.resources.getString
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
+/** The JSON configuration collections are decoded, stored and pushed with. */
+internal val CollectionsJson = Json {
+    ignoreUnknownKeys = true
+    encodeDefaults = true
+    // An explicit null for a field with a default (e.g. `tileShape: null` from the server)
+    // uses the default instead of dropping the whole collection.
+    coerceInputValues = true
+}
+
 object CollectionRepository {
     private val log = Logger.withTag("CollectionRepository")
-    private val json = Json {
-        ignoreUnknownKeys = true
-        encodeDefaults = true
-    }
+    private val json = CollectionsJson
 
     private val _collections = MutableStateFlow<List<Collection>>(emptyList())
     val collections: StateFlow<List<Collection>> = _collections.asStateFlow()

@@ -2,6 +2,8 @@ package com.nuvio.app.features.collection
 
 import androidx.compose.runtime.Immutable
 import com.nuvio.app.features.home.PosterShape
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -195,6 +197,13 @@ data class CollectionFolder(
     val mobileFocusGifEnabled: Boolean = true,
     val coverEmoji: String? = null,
     val tileShape: String = "poster",
+    /**
+     * Tivio only: the tile's background colour `#RRGGBB` (optional; see `parseTileColorArgb`).
+     * Never written when absent, so user folders keep their JSON as before.
+     */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val tileColor: String? = null,
     val hideTitle: Boolean = false,
     val sources: List<CollectionSource> = emptyList(),
     val catalogSources: List<CollectionCatalogSource> = emptyList(),
@@ -240,7 +249,17 @@ data class Collection(
 ) {
     val folderViewMode: FolderViewMode
         get() = FolderViewMode.fromString(viewMode)
+
+    /**
+     * `viewMode: "HOME"` (any case): every folder of this collection opens as its own service home
+     * page instead of the folder screen. Other values keep [folderViewMode].
+     */
+    val opensFoldersAsServiceHome: Boolean
+        get() = viewMode.trim().equals(COLLECTION_VIEW_MODE_HOME, ignoreCase = true)
 }
+
+/** The collection `viewMode` value that opens each folder as a service home page. */
+const val COLLECTION_VIEW_MODE_HOME = "HOME"
 
 private fun String?.normalizedOptionalGenre(): String? =
     this

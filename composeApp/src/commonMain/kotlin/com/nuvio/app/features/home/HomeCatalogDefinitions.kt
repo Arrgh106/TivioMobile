@@ -5,6 +5,7 @@ import com.nuvio.app.features.addons.AddonCatalog
 import com.nuvio.app.features.addons.AddonManifest
 import com.nuvio.app.features.addons.ManagedAddon
 import com.nuvio.app.features.addons.enabledAddons
+import com.nuvio.app.features.catalog.isTivioCollectionCatalogId
 import com.nuvio.app.features.catalog.supportsPagination
 import kotlinx.coroutines.runBlocking
 import nuvio.composeapp.generated.resources.Res
@@ -58,7 +59,7 @@ fun buildHomeCatalogDefinitions(addons: List<ManagedAddon>): List<HomeCatalogDef
         addon to manifest
     }.flatMap { (addon, manifest) ->
         manifest.catalogs
-            .filter { catalog -> catalog.extra.none { it.isRequired } }
+            .filter(AddonCatalog::isHomeRowCatalog)
             .map { catalog ->
                 HomeCatalogDefinition(
                     key = "${manifest.id}:${catalog.type}:${catalog.id}",
@@ -79,6 +80,14 @@ fun buildHomeCatalogDefinitions(addons: List<ManagedAddon>): List<HomeCatalogDef
                 )
             }
     }.distinctBy(HomeCatalogDefinition::key)
+
+/**
+ * Whether [this] catalog may be a Home row: it needs no required extra, and it is not a Tivio
+ * collection catalog (`tivio-coll-…`, `tivio-collrow-…`), which is shown only through its
+ * collection (contract), never as its own row.
+ */
+internal fun AddonCatalog.isHomeRowCatalog(): Boolean =
+    extra.none { it.isRequired } && !isTivioCollectionCatalogId(id)
 
 /**
  * The per-row part of [HomeCatalogDefinition.cacheKey]. It holds only what decides the row's content

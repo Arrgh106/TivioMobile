@@ -46,7 +46,12 @@ internal data class HomeHeroMeta(
     val detailsResolved: Boolean = false,
 )
 
-internal object HomeHeroMetaRepository {
+/**
+ * Full details (backdrop, logo, ratings) of the titles a hero shows. One store per hero:
+ * [HomeHeroMetaRepository] for Home, [ServiceHomeHeroMetaRepository] for the service home page, so
+ * opening one never evicts the other's loaded pages.
+ */
+internal open class HeroMetaStore {
     private val dispatcher = Dispatchers.Default.limitedParallelism(1)
     private val _metas = MutableStateFlow<Map<String, HomeHeroMeta>>(emptyMap())
     val metas: StateFlow<Map<String, HomeHeroMeta>> = _metas.asStateFlow()
@@ -130,6 +135,12 @@ internal object HomeHeroMetaRepository {
     }
 }
 
+/** The Home hero's details. */
+internal object HomeHeroMetaRepository : HeroMetaStore()
+
+/** The service home hero's details. */
+internal object ServiceHomeHeroMetaRepository : HeroMetaStore()
+
 internal fun MetaPreview.withHeroMeta(meta: HomeHeroMeta): MetaPreview {
     val details = meta.details
     return copy(
@@ -149,7 +160,10 @@ internal fun MetaPreview.withHeroMeta(meta: HomeHeroMeta): MetaPreview {
 }
 
 @Composable
-internal fun HomeHeroMetaLoadEffect(items: List<MetaPreview>) {
+internal fun HomeHeroMetaLoadEffect(
+    items: List<MetaPreview>,
+    store: HeroMetaStore = HomeHeroMetaRepository,
+) {
     val mdbListSettings by remember {
         MdbListSettingsRepository.ensureLoaded()
         MdbListSettingsRepository.uiState
@@ -160,16 +174,19 @@ internal fun HomeHeroMetaLoadEffect(items: List<MetaPreview>) {
     }.collectAsStateWithLifecycle()
     val showMdbListRatings = mdbListSettings.isActive && mdbListSettings.showOnHero
 
-    LaunchedEffect(items, mdbListSettings, tmdbSettings) {
+    LaunchedEffect(items, mdbListSettings, tmdbSettings, store) {
         // The hero shows nothing until details arrive: the first load starts at once (the first
         // item is launched first, so it gets a fetch slot first). Later changes are debounced.
-        if (HomeHeroMetaRepository.hasResolvedAny(items)) delay(LOAD_DEBOUNCE_MS)
-        HomeHeroMetaRepository.load(items, mdbListSettings.takeIf { showMdbListRatings })
+        if (store.hasResolvedAny(items)) delay(LOAD_DEBOUNCE_MS)
+        store.load(items, mdbListSettings.takeIf { showMdbListRatings })
     }
 }
 
 @Composable
-internal fun rememberHomeHeroState(items: List<MetaPreview>): HomeHeroState {
+internal fun rememberHomeHeroState(
+    items: List<MetaPreview>,
+    store: HeroMetaStore = HomeHeroMetaRepository,
+): HomeHeroState {
     val mdbListSettings by remember {
         MdbListSettingsRepository.ensureLoaded()
         MdbListSettingsRepository.uiState
@@ -178,7 +195,7 @@ internal fun rememberHomeHeroState(items: List<MetaPreview>): HomeHeroState {
         MetaScreenSettingsRepository.ensureLoaded()
         MetaScreenSettingsRepository.uiState
     }.collectAsStateWithLifecycle()
-    val metas by HomeHeroMetaRepository.metas.collectAsStateWithLifecycle()
+    val metas by store.metas.collectAsStateWithLifecycle()
     val showMdbListRatings = mdbListSettings.isActive && mdbListSettings.showOnHero
 
     val heroItems = remember(items, metas) {

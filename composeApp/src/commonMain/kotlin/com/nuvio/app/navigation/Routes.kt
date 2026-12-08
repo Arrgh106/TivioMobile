@@ -132,6 +132,18 @@ data class FolderDetailRoute(
     override val title: String = "",
 ) : AppRoute
 
+/**
+ * The service home page of a folder of a `viewMode: "HOME"` collection. [folderId] is the folder
+ * opened first; switching folders inside the page does not push new routes. [title] stays empty:
+ * the page starts with its hero like Home (only the back button sits on top).
+ */
+@Serializable
+data class ServiceHomeRoute(
+    val collectionId: String,
+    val folderId: String,
+    override val title: String = "",
+) : AppRoute
+
 @Serializable
 data class StreamRoute(
     val launchId: Long,

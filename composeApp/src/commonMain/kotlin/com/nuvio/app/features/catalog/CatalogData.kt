@@ -25,6 +25,16 @@ const val TIVIO_ROW_CATALOG_PREFIX = "tivio-row-"
 /** Tivio collection folder catalogs (`tivio-coll-<folder uuid>`): same paging rules as rows. */
 const val TIVIO_COLLECTION_CATALOG_PREFIX = "tivio-coll-"
 
+/** Tivio collection row catalogs (`tivio-collrow-<row uuid>`), one per folder row: same paging rules. */
+const val TIVIO_COLLECTION_ROW_CATALOG_PREFIX = "tivio-collrow-"
+
+/**
+ * Common prefix of every catalog that belongs to a Tivio collection (`tivio-coll-` and
+ * `tivio-collrow-`). Such catalogs stay in the manifest for other Stremio apps, but this app shows
+ * them only through their collection, never as Home rows or Discover sources.
+ */
+const val TIVIO_COLLECTION_CATALOG_FAMILY_PREFIX = "tivio-coll"
+
 /** Tivio search catalog (one per type): TMDB's best 20 hits, never paged. */
 const val TIVIO_SEARCH_CATALOG_ID = "tivio-search"
 
@@ -37,7 +47,14 @@ private const val CATALOG_RATE_LIMIT_MAX_RETRY_MS = 30_000L
  * `[skip, skip + 100)` of a positional list, and a page with fewer than 100 titles is the last one.
  */
 fun isTivioPagedCatalogId(catalogId: String): Boolean =
-    catalogId.startsWith(TIVIO_ROW_CATALOG_PREFIX) || catalogId.startsWith(TIVIO_COLLECTION_CATALOG_PREFIX)
+    catalogId.startsWith(TIVIO_ROW_CATALOG_PREFIX) || isTivioCollectionCatalogId(catalogId)
+
+/**
+ * Whether [catalogId] belongs to a Tivio collection (`tivio-coll-…` or `tivio-collrow-…`). These
+ * catalogs are never shown as their own Home row or offered as a Discover source.
+ */
+fun isTivioCollectionCatalogId(catalogId: String): Boolean =
+    catalogId.startsWith(TIVIO_COLLECTION_CATALOG_FAMILY_PREFIX)
 
 /** Whether [catalogId] is Tivio's search catalog, which is never paged. */
 fun isTivioSearchCatalogId(catalogId: String): Boolean = catalogId == TIVIO_SEARCH_CATALOG_ID

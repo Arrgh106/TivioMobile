@@ -13,6 +13,7 @@ import com.nuvio.app.features.catalog.CATALOG_PAGE_SIZE
 import com.nuvio.app.features.catalog.CatalogPage
 import com.nuvio.app.features.catalog.CatalogTarget
 import com.nuvio.app.features.catalog.fetchCatalogPage
+import com.nuvio.app.features.catalog.isTivioCollectionCatalogId
 import com.nuvio.app.features.catalog.mergeCatalogItems
 import com.nuvio.app.features.catalog.nextCatalogPaginationState
 import com.nuvio.app.features.catalog.supportsPagination
@@ -105,9 +106,19 @@ data class FolderDetailUiState(
         }
 }
 
-object FolderDetailRepository {
+/**
+ * Loads the sources of one collection folder (one tab per source, with paging and 429 handling).
+ * [FolderDetailRepository] backs the folder screen; [ServiceHomeFolderRepository] backs the service
+ * home screen, so both can be open at the same time without sharing state.
+ *
+ * [allowAllTab]: whether the collection's "All" tab (a merge of all sources) is built.
+ */
+open class FolderDetailStore internal constructor(
+    logTag: String,
+    private val allowAllTab: Boolean,
+) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val log = Logger.withTag("FolderDetailRepository")
+    private val log = Logger.withTag(logTag)
 
     private val _uiState = MutableStateFlow(FolderDetailUiState())
     val uiState: StateFlow<FolderDetailUiState> = _uiState.asStateFlow()
@@ -153,7 +164,7 @@ object FolderDetailRepository {
         }
 
         val sources = folder.resolvedSources
-        val showAll = collection.showAllTab && sources.size > 1
+        val showAll = allowAllTab && collection.showAllTab && sources.size > 1
         val addons = AddonRepository.uiState.value.addons
 
         // Tab index of every source that got a tab (sources without a usable catalog get none).
@@ -297,7 +308,8 @@ object FolderDetailRepository {
         val typeLabel = localizedMediaTypeLabel(catalogSource.type)
         return FolderTab(
             label = folderCatalogTabLabel(
-                catalogName = catalog?.name
+                catalogName = tivioSourceRowTitle(source, catalogSource, folder)
+                    ?: catalog?.name
                     ?: folder.title.takeIf { isTivioCollectionSource(catalogSource, folder) }
                     ?: catalogSource.catalogId,
                 typeLabel = typeLabel,
@@ -639,16 +651,38 @@ object FolderDetailRepository {
     }
 }
 
+/** The folder screen ([FolderDetailScreen]). */
+object FolderDetailRepository : FolderDetailStore(logTag = "FolderDetailRepository", allowAllTab = true)
+
+/** The service home screen of a `viewMode: "HOME"` collection: one row per source, no "All" tab. */
+object ServiceHomeFolderRepository : FolderDetailStore(logTag = "ServiceHomeFolderRepository", allowAllTab = false)
+
 private fun Boolean?.orFalse(): Boolean = this == true
 
-/** Sources of Tivio collections point at `tivio-coll-*` catalogs of the Tivio add-on. */
+/**
+ * Sources of Tivio collections point at `tivio-coll-*` / `tivio-collrow-*` catalogs of the Tivio
+ * add-on.
+ */
 internal fun isTivioCollectionSource(
     source: CollectionCatalogSource,
     folder: CollectionFolder? = null,
 ): Boolean =
     folder?.isTivioManaged == true ||
         source.addonId == TIVIO_ADDON_MANIFEST_ID ||
-        source.catalogId.startsWith(TIVIO_COLLECTION_CATALOG_PREFIX)
+        isTivioCollectionCatalogId(source.catalogId)
+
+/**
+ * The row title Root set for a source of a Tivio collection (`title` in `sources`), or null when it
+ * has none (older backends) or the source is not a Tivio collection source.
+ */
+internal fun tivioSourceRowTitle(
+    source: CollectionSource,
+    catalogSource: CollectionCatalogSource,
+    folder: CollectionFolder,
+): String? =
+    source.title
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() && isTivioCollectionSource(catalogSource, folder) }
 
 internal const val TIVIO_COLLECTION_CATALOG_PREFIX = "tivio-coll-"
 
@@ -667,7 +701,7 @@ internal data class PendingAddonTab(
 )
 
 internal enum class UnresolvedFolderSourceOutcome {
-    /** A `tivio-coll-*` catalog the loaded Tivio manifest no longer lists: empty, no error. */
+    /** A `tivio-coll-*` / `tivio-collrow-*` catalog the loaded Tivio manifest no longer lists: empty, no error. */
     EmptyTivioCollection,
 
     /** Anything else: "add-on not found" error, as before. */
@@ -676,7 +710,7 @@ internal enum class UnresolvedFolderSourceOutcome {
 
 /**
  * What a folder shows for an add-on source whose catalog is not in any enabled, loaded manifest
- * (after waiting for the manifests). Only a `tivio-coll-*` catalog that a *loaded* Tivio manifest
+ * (after waiting for the manifests). Only a `tivio-coll-*` / `tivio-collrow-*` catalog that a *loaded* Tivio manifest
  * lacks counts as a finished season (contract "Sammlungen" rule 5). A Tivio manifest that is still
  * loading or failed, a disabled `tivio-row-*`, or any other add-on keeps the error.
  */
@@ -684,7 +718,7 @@ internal fun unresolvedFolderSourceOutcome(
     source: CollectionCatalogSource,
     addons: List<ManagedAddon>,
 ): UnresolvedFolderSourceOutcome {
-    if (!source.catalogId.startsWith(TIVIO_COLLECTION_CATALOG_PREFIX)) {
+    if (!isTivioCollectionCatalogId(source.catalogId)) {
         return UnresolvedFolderSourceOutcome.NotAvailable
     }
     val tivioManifest = addons.enabledAddons()
