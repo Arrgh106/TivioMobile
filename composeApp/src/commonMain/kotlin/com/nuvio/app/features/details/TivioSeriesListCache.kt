@@ -17,8 +17,15 @@ sealed interface TivioListLoad {
      * after such a failure). It may well have a list, so callers must not act as if it had none.
      * [reason] never contains a URL. [rateLimited]: Tivio kept answering 429 after waiting; that is
      * no outage (no backoff) and no "no list", so nothing replaces it and nothing is cached.
+     * [unavailable]: Tivio answered 503 (its TMDB/TVDB lookup failed or is still running), with
+     * [retryAfterSeconds] from `Retry-After`; see [retryTivioMetaOnceWhenUnavailable]. Never cached.
      */
-    data class Failed(val reason: String, val rateLimited: Boolean = false) : TivioListLoad
+    data class Failed(
+        val reason: String,
+        val rateLimited: Boolean = false,
+        val unavailable: Boolean = false,
+        val retryAfterSeconds: Long? = null,
+    ) : TivioListLoad
 }
 
 /** The list when it loaded, else null (no list or failed). */

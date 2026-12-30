@@ -422,10 +422,22 @@ fun MetaDetailsScreen(
         }
     }
 
-    LaunchedEffect(type, id, displayedMeta, uiState.isLoading, autoLoadAttempted) {
-        if (!autoLoadAttempted && displayedMeta == null && !uiState.isLoading) {
-            autoLoadAttempted = true
-            MetaDetailsRepository.load(type, id)
+    LaunchedEffect(type, id, displayedMeta != null, uiState.isLoading, autoLoadAttempted) {
+        val action = metaAutoLoadAction(
+            decidedForVisit = autoLoadAttempted,
+            hasDisplayedMeta = displayedMeta != null,
+            isLoading = uiState.isLoading,
+            loadInFlightForItem = MetaDetailsRepository.isLoadInFlight(type, id),
+            showsTemporaryResult = MetaDetailsRepository.showsTemporaryResult(type, id),
+        )
+        when (action) {
+            MetaAutoLoadAction.NONE -> Unit
+            MetaAutoLoadAction.COVERED -> autoLoadAttempted = true
+            MetaAutoLoadAction.LOAD -> {
+                autoLoadAttempted = true
+                // Once per visit: asks Tivio again for a result shown only for now.
+                MetaDetailsRepository.load(type, id, refreshTemporary = true)
+            }
         }
     }
 

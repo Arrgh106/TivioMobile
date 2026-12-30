@@ -48,8 +48,11 @@ import kotlinx.serialization.json.JsonObject
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
 
-/** How long the Tivio add-on gets to answer a meta request before other sources are used. */
-internal const val TIVIO_META_FETCH_TIMEOUT_MS = 5_000L
+/**
+ * How long the Tivio add-on gets to answer a meta request before other sources are used. Above
+ * Tivio's own 4 s limit after which it answers 503, so that answer arrives instead of a timeout.
+ */
+internal const val TIVIO_META_FETCH_TIMEOUT_MS = 7_000L
 
 /** What a meta request to the Tivio add-on came back with. */
 internal sealed interface TivioMetaResponse {
@@ -66,15 +69,31 @@ internal sealed interface TivioMetaResponse {
      * meta": wait `Retry-After` and ask again; never fall back or cache anything for it.
      */
     data object RateLimited : TivioMetaResponse
+
+    /**
+     * HTTP 503 with `Retry-After`: TMDB/TVDB failed or were too slow and Tivio has no last good
+     * answer; its lookup goes on. Not "no meta": wait [retryAfterSeconds] (null when the header
+     * could not be parsed) and ask once more (see [retryTivioMetaOnceWhenUnavailable]). A 503
+     * without the header is not Tivio's answer (e.g. a proxy before a stopped Tivio): [Failed].
+     */
+    data class Unavailable(val retryAfterSeconds: Long?) : TivioMetaResponse
 }
+
+internal const val HTTP_SERVICE_UNAVAILABLE = 503
 
 /**
  * Sorts a Tivio meta response by its HTTP status and body; [reason]s never contain the URL.
  * `{"meta":null}` with HTTP 200 is how Stremio add-ons commonly say "not found": no list, like a 404.
  */
-internal fun classifyTivioMetaResponse(status: Int, body: String): TivioMetaResponse = when {
+internal fun classifyTivioMetaResponse(
+    status: Int,
+    body: String,
+    headers: Map<String, String> = emptyMap(),
+): TivioMetaResponse = when {
     status == 404 -> TivioMetaResponse.NoList
     status == HTTP_TOO_MANY_REQUESTS -> TivioMetaResponse.RateLimited
+    status == HTTP_SERVICE_UNAVAILABLE && headers.hasRetryAfterHeader() ->
+        TivioMetaResponse.Unavailable(headers.addonRetryAfterSeconds())
     status !in 200..299 -> TivioMetaResponse.Failed("HTTP $status")
     body.isBlank() -> TivioMetaResponse.Failed("empty response")
     body.endsWith(TRUNCATED_BODY_MARKER) -> TivioMetaResponse.Failed("response too large")
@@ -95,11 +114,19 @@ private fun isNullMetaBody(body: String): Boolean {
 
 private const val NULL_META_BODY_MAX_LENGTH = 1_024
 
+/** Whether a non-blank `Retry-After` header (any key casing) is present, parsable or not. */
+private fun Map<String, String>.hasRetryAfterHeader(): Boolean =
+    entries.any { (key, value) -> key.equals("Retry-After", ignoreCase = true) && value.isNotBlank() }
+
 /**
  * Whether a failed Tivio answer means the add-on itself is unavailable, not just this title.
  * 429 is not: it is a request budget (wait and retry), so it never starts the failure backoff.
+ * Nor is a 503 with `Retry-After` ([hasRetryAfter]): that is Tivio itself answering that one
+ * title's lookup is still running, and a backoff would skip the retry and every other title. A
+ * 503 without it (e.g. from a proxy in front of a stopped Tivio) still counts as an outage.
  */
-internal fun isTivioServiceFailureStatus(status: Int): Boolean = status >= 500
+internal fun isTivioServiceFailureStatus(status: Int, hasRetryAfter: Boolean = false): Boolean =
+    status >= 500 && !(status == HTTP_SERVICE_UNAVAILABLE && hasRetryAfter)
 
 
 /** Why a Tivio request was not sent: Tivio failed less than [TIVIO_FAILURE_BACKOFF_MS] ago. */
@@ -131,24 +158,18 @@ object MetaDetailsRepository {
     /** While Tivio recently failed, its requests are skipped (treated as failed) instead of waited for. */
     private val tivioBackoff = TivioFailureBackoff()
 
-    /**
-     * One add-on's answer; [tivioFailed] when it was Tivio and it failed other than by a 404;
-     * [tivioNoMeta] when Tivio answered that it has nothing (404, `{"meta":null}`);
-     * [tivioRateLimited] when Tivio stayed rate limited (429) after waiting: then no other source
-     * replaces it (it is not an outage and not "no meta").
-     */
-    private class AddonMetaAttempt(
-        val meta: MetaDetails?,
-        val tivioFailed: Boolean = false,
-        val tivioNoMeta: Boolean = false,
-        val tivioRateLimited: Boolean = false,
-    )
-
     /** A meta add-on and the id it is asked with. */
     private class MetaSource(val manifest: AddonManifest, val id: String)
 
-    fun load(type: String, id: String) {
-        log.d { "load() called — type=$type id=$id" }
+    /**
+     * Loads the details of [type] [id] into [uiState]. A result shown only for now (Tivio failed
+     * or stayed unavailable, so another source's list is shown and nothing was cached) is kept as
+     * it is by a plain call; only [refreshTemporary] (a new visit of the screen) asks Tivio again,
+     * and the shown list stays visible meanwhile. Without that, the screen's own reload effects
+     * would refetch a temporary result over and over.
+     */
+    fun load(type: String, id: String, refreshTemporary: Boolean = false) {
+        log.d { "load() called — type=$type id=$id refreshTemporary=$refreshTemporary" }
         val requestKey = "$type:$id"
         val currentState = _uiState.value
         val mdbListSettings = MdbListSettingsRepository.snapshot()
@@ -198,22 +219,30 @@ object MetaDetailsRepository {
             return
         }
 
-        if (
-            currentState.meta?.type == type && currentState.meta.id == id && !currentState.isLoading &&
-            requestKey !in requestKeysToRetryTivio
-        ) {
-            log.d { "Skipping reload for cached meta — type=$type id=$id" }
-            activeRequestKey = requestKey
-            return
+        val decision = metaReloadDecision(
+            showsItemMeta = currentState.meta?.type == type && currentState.meta.id == id,
+            isLoading = currentState.isLoading,
+            loadInFlightForItem = currentState.isLoading && activeRequestKey == requestKey,
+            temporary = requestKey in requestKeysToRetryTivio,
+            refreshTemporary = refreshTemporary,
+        )
+        when (decision) {
+            MetaReloadDecision.KEEP -> {
+                log.d { "Skipping reload for shown meta — type=$type id=$id" }
+                activeRequestKey = requestKey
+                return
+            }
+            MetaReloadDecision.IN_FLIGHT -> {
+                log.d { "Request already in flight — type=$type id=$id" }
+                return
+            }
+            MetaReloadDecision.LOAD, MetaReloadDecision.LOAD_KEEPING_META -> Unit
         }
-
-        if (currentState.isLoading && activeRequestKey == requestKey) {
-            log.d { "Request already in flight — type=$type id=$id" }
-            return
-        }
+        // Re-asking Tivio for a temporary result: keep showing it until something better comes.
+        val keptMeta = currentState.meta.takeIf { decision == MetaReloadDecision.LOAD_KEEPING_META }
 
         activeRequestKey = requestKey
-        _uiState.value = MetaDetailsUiState(isLoading = true)
+        _uiState.value = MetaDetailsUiState(isLoading = true, meta = keptMeta)
 
         scope.launch {
             val sources = findMetaSources(type = type, id = id)
@@ -242,37 +271,38 @@ object MetaDetailsRepository {
                 return@launch
             }
 
-            // A list from other sources because Tivio failed (not a 404) is shown but not cached.
-            var tivioFailed = false
-            var tivioNoMeta = false
-            for (source in sources) {
-                val attempt = withContext(Dispatchers.Default) {
+            // A list from other sources because Tivio failed or stayed unavailable (503, not a 404)
+            // is shown but not cached. While Tivio's 503 is waited out the screen stays loading.
+            val outcome = firstMetaFromSources(sources) { source ->
+                withContext(Dispatchers.Default) {
                     fetchAddonMeta(source.manifest, type, source.id, otherAddonTimeoutMs = null)
                 }
-                tivioFailed = tivioFailed || attempt.tivioFailed
-                tivioNoMeta = tivioNoMeta || attempt.tivioNoMeta
-                if (attempt.tivioRateLimited) {
-                    // Not an outage and not "no meta": nothing replaces Tivio; the user can retry.
-                    if (!isActiveRequest(requestKey)) return@launch
-                    _uiState.value = MetaDetailsUiState(
-                        errorMessage = getString(Res.string.details_tivio_busy),
-                    )
-                    activeRequestKey = null
+            }
+            if (outcome.rateLimited) {
+                // Not an outage and not "no meta": nothing replaces Tivio; the user can retry.
+                if (!isActiveRequest(requestKey)) return@launch
+                if (keptMeta != null) {
+                    _uiState.value = MetaDetailsUiState(meta = keptMeta)
                     return@launch
                 }
-                val result = attempt.meta
-                if (result != null) {
-                    publishLoadedMeta(
-                        requestKey = requestKey,
-                        meta = result,
-                        fallbackItemId = source.id,
-                        fallbackItemType = type,
-                        mdbListSettings = mdbListSettings,
-                        metaScreenSettingsFingerprint = metaScreenSettingsFingerprint,
-                        cacheResult = !tivioFailed,
-                    )
-                    return@launch
-                }
+                _uiState.value = MetaDetailsUiState(
+                    errorMessage = getString(Res.string.details_tivio_busy),
+                )
+                activeRequestKey = null
+                return@launch
+            }
+            val result = outcome.meta
+            if (result != null) {
+                publishLoadedMeta(
+                    requestKey = requestKey,
+                    meta = result,
+                    fallbackItemId = outcome.source?.id ?: id,
+                    fallbackItemType = type,
+                    mdbListSettings = mdbListSettings,
+                    metaScreenSettingsFingerprint = metaScreenSettingsFingerprint,
+                    cacheResult = outcome.cacheable,
+                )
+                return@launch
             }
 
             val tmdbMeta = tryFetchTmdbFallbackMeta(type = type, id = id)
@@ -284,16 +314,22 @@ object MetaDetailsRepository {
                     fallbackItemType = type,
                     mdbListSettings = mdbListSettings,
                     metaScreenSettingsFingerprint = metaScreenSettingsFingerprint,
-                    cacheResult = !tivioFailed,
+                    cacheResult = outcome.cacheable,
                 )
                 return@launch
             }
 
-            // Tivio said it has nothing and no other source had anything: a calm "no details".
+            // Tivio said it has nothing (404, or 503 again after its retry) and no other source had
+            // anything: a calm "no details". Nothing is cached, so the next visit asks again.
             if (!isActiveRequest(requestKey)) return@launch
+            if (keptMeta != null) {
+                // The re-ask found nothing better: the list shown before stays (still temporary).
+                _uiState.value = MetaDetailsUiState(meta = keptMeta)
+                return@launch
+            }
             _uiState.value = MetaDetailsUiState(
                 errorMessage = getString(Res.string.details_load_failed_all_addons),
-                noDetails = tivioNoMeta && !tivioFailed,
+                noDetails = outcome.noDetails,
             )
             activeRequestKey = null
         }
@@ -305,6 +341,13 @@ object MetaDetailsRepository {
      * fetched may still go into the cache.
      */
     private fun isActiveRequest(requestKey: String): Boolean = activeRequestKey == requestKey
+
+    /** Whether a load of [type] [id] is running right now (fetch or enrichment). */
+    fun isLoadInFlight(type: String, id: String): Boolean =
+        _uiState.value.isLoading && activeRequestKey == "$type:$id"
+
+    /** Whether [type] [id] is shown from other sources only for now (Tivio failed), not cached. */
+    fun showsTemporaryResult(type: String, id: String): Boolean = "$type:$id" in requestKeysToRetryTivio
 
     fun peek(type: String, id: String): MetaDetails? {
         val requestKey = "$type:$id"
@@ -334,24 +377,22 @@ object MetaDetailsRepository {
 
         val sources = findMetaSources(type = type, id = id)
 
-        // A result from other sources because Tivio failed (not a 404) is not cached.
-        var tivioFailed = false
-        for (source in sources) {
-            val attempt = fetchAddonMeta(source.manifest, type, source.id, otherAddonTimeoutMs = FETCH_TIMEOUT_MS)
-            tivioFailed = tivioFailed || attempt.tivioFailed
-            // Rate limited after waiting: no other source replaces Tivio, nothing is cached.
-            if (attempt.tivioRateLimited) return null
-            val result = attempt.meta
-            if (result != null) {
-                if (cacheResult && !tivioFailed) {
-                    cachedMetaByRequestKey[requestKey] = CachedMetaEntry(baseMeta = result)
-                }
-                return result
+        // A result from other sources because Tivio failed or stayed unavailable (not a 404) is
+        // not cached.
+        val outcome = firstMetaFromSources(sources) { source ->
+            fetchAddonMeta(source.manifest, type, source.id, otherAddonTimeoutMs = FETCH_TIMEOUT_MS)
+        }
+        // Rate limited after waiting: no other source replaces Tivio, nothing is cached.
+        if (outcome.rateLimited) return null
+        outcome.meta?.let { result ->
+            if (cacheResult && outcome.cacheable) {
+                cachedMetaByRequestKey[requestKey] = CachedMetaEntry(baseMeta = result)
             }
+            return result
         }
 
         return tryFetchTmdbFallbackMeta(type = type, id = id)?.also { result ->
-            if (cacheResult && !tivioFailed) {
+            if (cacheResult && outcome.cacheable) {
                 cachedMetaByRequestKey[requestKey] = CachedMetaEntry(baseMeta = result)
             }
         }
@@ -363,15 +404,20 @@ object MetaDetailsRepository {
      * list; [TivioListLoad.Failed] when Tivio failed or is backing off after a failure. Lists and
      * NoList answers are reused for [TIVIO_SERIES_LIST_TTL_MS]; failures are never kept, so a later
      * call asks again. [refresh] drops a kept answer older than [TIVIO_SERIES_LIST_REFRESH_MIN_AGE_MS]
-     * first (when a lookup misses an episode that may have been added since).
+     * first (when a lookup misses an episode that may have been added since). [retryUnavailable]
+     * false skips the one retry after a 503 (bulk syncs: a 503 then just fails for now).
      */
-    suspend fun fetchTivioSeriesList(id: String, refresh: Boolean = false): TivioListLoad {
+    suspend fun fetchTivioSeriesList(
+        id: String,
+        refresh: Boolean = false,
+        retryUnavailable: Boolean = true,
+    ): TivioListLoad {
         val seriesId = id.trim().takeIf(String::isNotEmpty) ?: return TivioListLoad.NoList
         if (refresh) tivioSeriesLists.invalidate(seriesId, minAgeMs = TIVIO_SERIES_LIST_REFRESH_MIN_AGE_MS)
         tivioSeriesLists.get(seriesId)?.let { return it }
         val manifest = findReadyMetaManifests(type = "series", id = seriesId).firstOrNull { it.isTivio }
             ?: return TivioListLoad.NoList
-        val load = fetchTivioMeta(manifest, type = "series", id = seriesId)
+        val load = fetchTivioMeta(manifest, type = "series", id = seriesId, retryUnavailable = retryUnavailable)
         tivioSeriesLists.put(seriesId, load)
         // While backing off nothing was asked: the failure that started it was logged already.
         if (load is TivioListLoad.Failed && load.reason != TIVIO_BACKOFF_REASON && !load.rateLimited) {
@@ -394,29 +440,29 @@ object MetaDetailsRepository {
         type: String,
         id: String,
         otherAddonTimeoutMs: Long?,
-    ): AddonMetaAttempt {
+    ): MetaAttempt {
         if (!manifest.isTivio) {
             val meta = if (otherAddonTimeoutMs != null) {
                 withTimeoutOrNull(otherAddonTimeoutMs) { tryFetchMeta(manifest, type, id, includeMdbList = false) }
             } else {
                 tryFetchMeta(manifest, type, id, includeMdbList = false)
             }
-            return AddonMetaAttempt(meta)
+            return MetaAttempt(meta)
         }
         val load = fetchTivioMeta(manifest, type, id)
-        // A newer answer than the trackers' copy: keep theirs current too.
+        // A newer answer than the trackers' copy: keep theirs current too (failures are not kept).
         if (type == "series") tivioSeriesLists.put(id, load)
-        return when (load) {
-            is TivioListLoad.Loaded -> AddonMetaAttempt(enrichTivioMeta(load.meta, type, id))
-            TivioListLoad.NoList -> AddonMetaAttempt(meta = null, tivioNoMeta = true)
-            is TivioListLoad.Failed -> if (load.rateLimited) {
-                log.w { "Tivio meta for $type $id still rate limited after waiting; not replaced, not cached" }
-                AddonMetaAttempt(meta = null, tivioRateLimited = true)
-            } else {
-                log.w { "Tivio meta for $type $id unavailable (${load.reason}); other sources are used, not cached" }
-                AddonMetaAttempt(meta = null, tivioFailed = true)
+        if (load is TivioListLoad.Failed) {
+            when {
+                load.rateLimited ->
+                    log.w { "Tivio meta for $type $id still rate limited after waiting; not replaced, not cached" }
+                load.unavailable ->
+                    log.w { "Tivio meta for $type $id unavailable after its retry; other sources are used, not cached" }
+                else ->
+                    log.w { "Tivio meta for $type $id unavailable (${load.reason}); other sources are used, not cached" }
             }
         }
+        return load.toMetaAttempt { meta -> enrichTivioMeta(meta, type, id) }
     }
 
     /**
@@ -426,9 +472,17 @@ object MetaDetailsRepository {
      * result is Failed then, so nothing is cached as if Tivio had no list. A 429 is a request
      * budget, not an outage: [withAddonRateLimitRetryForUrl] waits `Retry-After` and asks again; if it
      * stays 429 the result is Failed with `rateLimited` (no backoff, no fallback, nothing cached).
-     * Reasons carry no URL (it holds per-profile keys).
+     * A 503 is Tivio's "lookup still running": [retryTivioMetaOnceWhenUnavailable] waits
+     * `Retry-After` and asks once more; if that fails too the result is Failed with `unavailable`
+     * (handled like a 404, but nothing cached); without [retryUnavailable] the first 503 is the
+     * result. Reasons carry no URL (it holds per-profile keys).
      */
-    private suspend fun fetchTivioMeta(manifest: AddonManifest, type: String, id: String): TivioListLoad {
+    private suspend fun fetchTivioMeta(
+        manifest: AddonManifest,
+        type: String,
+        id: String,
+        retryUnavailable: Boolean = true,
+    ): TivioListLoad {
         if (tivioBackoff.isBackingOff()) return TivioListLoad.Failed(TIVIO_BACKOFF_REASON)
         val url = buildAddonResourceUrl(
             manifestUrl = manifest.transportUrl,
@@ -436,6 +490,12 @@ object MetaDetailsRepository {
             type = type,
             id = id,
         )
+        if (!retryUnavailable) return fetchTivioMetaRateLimited(url)
+        return retryTivioMetaOnceWhenUnavailable { fetchTivioMetaRateLimited(url) }
+    }
+
+    /** [fetchTivioMetaOnce] with the 429 wait-and-retry of [withAddonRateLimitRetryForUrl]. */
+    private suspend fun fetchTivioMetaRateLimited(url: String): TivioListLoad {
         return try {
             withAddonRateLimitRetryForUrl(url) { fetchTivioMetaOnce(url) }
         } catch (e: AddonHttpException) {
@@ -467,16 +527,26 @@ object MetaDetailsRepository {
             tivioBackoff.recordFailure()
             return TivioListLoad.Failed("network error ${e::class.simpleName}")
         }
-        val outcome = classifyTivioMetaResponse(response.status, response.body)
+        val outcome = classifyTivioMetaResponse(response.status, response.body, response.headers)
         if (outcome == TivioMetaResponse.RateLimited) {
             // Tivio answered: it is up. Neither a failure nor an answer for the backoff.
             throw AddonHttpException(HTTP_TOO_MANY_REQUESTS, response.headers.addonRetryAfterSeconds())
         }
         // Only a failure of the add-on itself pauses requests; a bad answer for one title does not.
-        if (isTivioServiceFailureStatus(response.status)) tivioBackoff.recordFailure() else tivioBackoff.recordAnswer()
+        val tivioAnswered503 = outcome is TivioMetaResponse.Unavailable
+        if (isTivioServiceFailureStatus(response.status, hasRetryAfter = tivioAnswered503)) {
+            tivioBackoff.recordFailure()
+        } else {
+            tivioBackoff.recordAnswer()
+        }
         return when (outcome) {
             TivioMetaResponse.NoList -> TivioListLoad.NoList
             TivioMetaResponse.RateLimited -> TivioListLoad.Failed("rate limited", rateLimited = true)
+            is TivioMetaResponse.Unavailable -> TivioListLoad.Failed(
+                reason = "HTTP $HTTP_SERVICE_UNAVAILABLE",
+                unavailable = true,
+                retryAfterSeconds = outcome.retryAfterSeconds,
+            )
             is TivioMetaResponse.Failed -> TivioListLoad.Failed(outcome.reason)
             is TivioMetaResponse.Payload -> try {
                 TivioListLoad.Loaded(MetaDetailsParser.parse(outcome.body))

@@ -5,6 +5,7 @@ import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.details.MetaVideo
 import com.nuvio.app.features.details.TIVIO_META_FETCH_TIMEOUT_MS
+import com.nuvio.app.features.details.TIVIO_META_UNAVAILABLE_DEFAULT_WAIT_SECONDS
 import com.nuvio.app.features.details.TivioListLoad
 import com.nuvio.app.features.details.listOrNull
 import com.nuvio.app.features.watching.domain.TIVIO_EPISODE_ID_PATTERN
@@ -135,13 +136,14 @@ internal suspend fun loadTivioListState(
     contentId: String,
     timeoutMs: Long = TIVIO_LIST_LOAD_TIMEOUT_MS,
     refresh: Boolean = false,
+    retryUnavailable: Boolean = true,
 ): TivioListLoad {
     val id = contentId.trim().takeIf(String::isNotEmpty) ?: return TivioListLoad.NoList
     // The repository logs Tivio's own failures.
     val load = try {
         // withTimeoutOrNull, not a catch: an outer caller's timeout must still cancel the caller.
         withTimeoutOrNull(timeoutMs) {
-            MetaDetailsRepository.fetchTivioSeriesList(id, refresh = refresh)
+            MetaDetailsRepository.fetchTivioSeriesList(id, refresh = refresh, retryUnavailable = retryUnavailable)
         } ?: run {
             trackingLog.w { "Loading the Tivio list of $id timed out after $timeoutMs ms" }
             TivioListLoad.Failed("timed out")
@@ -247,5 +249,15 @@ internal fun isTivioListCandidateId(contentId: String?): Boolean {
     return id.startsWith("tt") || id.startsWith("tvdb:", ignoreCase = true) || id.startsWith("tmdb:", ignoreCase = true)
 }
 
-/** Longer than Tivio's own fetch timeout, so a slow Tivio answer is still used here. */
-private const val TIVIO_LIST_LOAD_TIMEOUT_MS = TIVIO_META_FETCH_TIMEOUT_MS + 2_500L
+/**
+ * For single lookups (scrobble, one episode): room for a 503, its default `Retry-After` wait and
+ * the one retry, each request at most [TIVIO_META_FETCH_TIMEOUT_MS].
+ */
+internal const val TIVIO_LIST_LOAD_TIMEOUT_MS =
+    2 * TIVIO_META_FETCH_TIMEOUT_MS + TIVIO_META_UNAVAILABLE_DEFAULT_WAIT_SECONDS * 1_000L + 1_000L
+
+/**
+ * For bulk loads of many shows (Trakt watched sync), which skip the 503 retry: longer than one
+ * Tivio fetch, so a slow answer is still used, but an outage does not add a retry per show.
+ */
+internal const val TIVIO_BULK_LIST_LOAD_TIMEOUT_MS = TIVIO_META_FETCH_TIMEOUT_MS + 2_500L

@@ -8,6 +8,7 @@ import com.nuvio.app.features.tmdb.TmdbService
 import com.nuvio.app.features.tracking.TivioTrackerEpisode
 import com.nuvio.app.features.tracking.isTivioListCandidateId
 import com.nuvio.app.features.tracking.loadTivioEpisodeListFor
+import com.nuvio.app.features.tracking.TIVIO_BULK_LIST_LOAD_TIMEOUT_MS
 import com.nuvio.app.features.tracking.loadTivioListState
 import com.nuvio.app.features.tracking.tivioTrackerEpisodeFor
 import com.nuvio.app.features.tracking.TrackingProviderId
@@ -182,7 +183,16 @@ object TraktWatchedSyncAdapter : TrackingWatchedProvider {
         return coroutineScope {
             showIds
                 .map { showId ->
-                    async { showId to semaphore.withPermit { loadTivioListState(showId) } }
+                    async {
+                        showId to semaphore.withPermit {
+                            // Many shows: no 503 retry and the short cap, so an outage stays quick.
+                            loadTivioListState(
+                                showId,
+                                timeoutMs = TIVIO_BULK_LIST_LOAD_TIMEOUT_MS,
+                                retryUnavailable = false,
+                            )
+                        }
+                    }
                 }
                 .associate { deferred -> deferred.await() }
         }
