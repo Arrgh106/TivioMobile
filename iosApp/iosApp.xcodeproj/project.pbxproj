@@ -286,7 +286,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				F1E2D3C4B5A6F7E8D9C0B1A2 /* XCLocalSwiftPackageReference "../MPVKit" */,
-				75DBC0B8F3AD53303D6E38D2 /* XCRemoteSwiftPackageReference "sherpa-onnx" */,
+				75DBC0B8F3AD53303D6E38D2 /* XCLocalSwiftPackageReference "Packages/SherpaOnnx" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = AD93033A33973C81BB77B73A /* Products */;
@@ -743,18 +743,11 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../MPVKit;
 		};
-/* End XCLocalSwiftPackageReference section */
-
-/* Begin XCRemoteSwiftPackageReference section */
-		75DBC0B8F3AD53303D6E38D2 /* XCRemoteSwiftPackageReference "sherpa-onnx" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/k2-fsa/sherpa-onnx";
-			requirement = {
-				kind = exactVersion;
-				version = 1.13.8;
-			};
+		75DBC0B8F3AD53303D6E38D2 /* XCLocalSwiftPackageReference "Packages/SherpaOnnx" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/SherpaOnnx;
 		};
-/* End XCRemoteSwiftPackageReference section */
+/* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		A1B2C3D4E5F6A7B8C9D0E1F2 /* MPVKit */ = {
@@ -764,7 +757,7 @@
 		};
 		E603BFE30915ECF4124745D6 /* sherpa-onnx */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 75DBC0B8F3AD53303D6E38D2 /* XCRemoteSwiftPackageReference "sherpa-onnx" */;
+			package = 75DBC0B8F3AD53303D6E38D2 /* XCLocalSwiftPackageReference "Packages/SherpaOnnx" */;
 			productName = "sherpa-onnx";
 		};
 /* End XCSwiftPackageProductDependency section */
