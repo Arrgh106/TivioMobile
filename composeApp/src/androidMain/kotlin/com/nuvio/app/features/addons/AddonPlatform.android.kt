@@ -215,10 +215,12 @@ private suspend fun executeTextRequest(
         call.execute().use { response ->
             val payload = readResponseBody(response.body)
             if (!response.isSuccessful) {
+                val retryAfter = response.header("Retry-After")
                 throw AddonHttpException(
                     status = response.code,
-                    retryAfterSeconds = parseAddonRetryAfterSeconds(response.header("Retry-After")),
+                    retryAfterSeconds = parseAddonRetryAfterSeconds(retryAfter),
                     message = runBlocking { getString(Res.string.network_request_failed_http, response.code) },
+                    hasRetryAfterHeader = !retryAfter.isNullOrBlank(),
                 )
             }
             if (payload.isBlank()) {

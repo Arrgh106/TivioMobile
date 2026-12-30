@@ -93,10 +93,12 @@ private val addonHttpClient = HttpClient(Darwin) {
 private suspend fun HttpResponse.successTextOrThrow(): String {
     val payload = bodyAsText()
     if (!status.isSuccess()) {
+        val retryAfter = headers[HttpHeaders.RetryAfter]
         throw AddonHttpException(
             status = status.value,
-            retryAfterSeconds = parseAddonRetryAfterSeconds(headers[HttpHeaders.RetryAfter]),
+            retryAfterSeconds = parseAddonRetryAfterSeconds(retryAfter),
             message = runBlocking { getString(Res.string.network_request_failed_http, status.value) },
+            hasRetryAfterHeader = !retryAfter.isNullOrBlank(),
         )
     }
     if (payload.isBlank()) {

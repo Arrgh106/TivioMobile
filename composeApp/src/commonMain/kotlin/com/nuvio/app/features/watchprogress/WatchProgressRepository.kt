@@ -52,7 +52,6 @@ import kotlinx.coroutines.sync.withPermit
 private const val WATCH_PROGRESS_METADATA_RESOLUTION_CONCURRENCY = 4
 private const val WATCH_PROGRESS_METADATA_RESOLUTION_LIMIT = 64
 private const val WATCH_PROGRESS_METADATA_FETCH_ATTEMPTS = 3
-private const val WATCH_PROGRESS_METADATA_ENRICHMENT_MAX_ATTEMPTS = 3
 private const val WATCH_PROGRESS_METADATA_RETRY_BASE_DELAY_MS = 750L
 private const val WATCH_PROGRESS_DELTA_PAGE_SIZE = 900
 private const val WATCH_PROGRESS_DELTA_OPERATION_UPSERT = "upsert"
@@ -267,8 +266,9 @@ object WatchProgressRepository {
     private var dirtyProgressKeys: MutableSet<String> = mutableSetOf()
     private var metadataResolutionJob: Job? = null
     private val metadataResolutionRetryCoordinator = MetadataResolutionRetryCoordinator()
-    private val metadataEnrichmentLock = SynchronizedObject()
-    private val metadataEnrichmentAttempts = mutableMapOf<String, Int>()
+    private val metadataEnrichmentBackoff = WatchProgressMetadataBackoff()
+    private val metadataEnrichmentRetryLock = SynchronizedObject()
+    private var metadataEnrichmentRetryJob: Job? = null
     private val persistLock = SynchronizedObject()
     private var persistSequence = 0L
     private var persistedSequence = 0L
@@ -1015,29 +1015,54 @@ object WatchProgressRepository {
     }
 
     private fun isMetadataEnrichmentBackedOff(entry: WatchProgressEntry): Boolean =
-        synchronized(metadataEnrichmentLock) {
-            val attempts = metadataEnrichmentAttempts[entry.videoId] ?: 0
-            attempts >= WATCH_PROGRESS_METADATA_ENRICHMENT_MAX_ATTEMPTS
-        }
+        metadataEnrichmentBackoff.isBackedOff(entry.videoId, WatchProgressClock.nowEpochMs())
 
     private fun recordMetadataEnrichmentFailure(entries: List<WatchProgressEntry>) {
-        synchronized(metadataEnrichmentLock) {
-            entries.forEach { entry ->
-                val attempts = (metadataEnrichmentAttempts[entry.videoId] ?: 0) + 1
-                metadataEnrichmentAttempts[entry.videoId] = attempts
-            }
-        }
+        metadataEnrichmentBackoff.recordFailure(
+            videoIds = entries.map(WatchProgressEntry::videoId),
+            nowEpochMs = WatchProgressClock.nowEpochMs(),
+        )
     }
 
     private fun recordMetadataEnrichmentSuccess(entries: List<WatchProgressEntry>) {
-        synchronized(metadataEnrichmentLock) {
-            entries.forEach { entry -> metadataEnrichmentAttempts.remove(entry.videoId) }
-        }
+        metadataEnrichmentBackoff.recordSuccess(entries.map(WatchProgressEntry::videoId))
     }
 
     private fun clearMetadataEnrichmentAttempts() {
-        synchronized(metadataEnrichmentLock) {
-            metadataEnrichmentAttempts.clear()
+        metadataEnrichmentBackoff.clear()
+        synchronized(metadataEnrichmentRetryLock) {
+            metadataEnrichmentRetryJob?.cancel()
+            metadataEnrichmentRetryJob = null
+        }
+    }
+
+    /**
+     * (Re)schedules the one delayed lookup of rows whose metadata could not be resolved yet (e.g.
+     * Tivio answered 503 while the title was cold), so they do not keep their bare id for the rest
+     * of the session. The time comes from [metadataEnrichmentBackoff] alone, never from the run that
+     * just ended, so a cancelled or superseded run cannot drop another row's pending retry. Called
+     * after every resolution run; the scheduled lookup does nothing once the profile, its generation
+     * or the progress source changed meanwhile.
+     */
+    private fun rescheduleMetadataEnrichmentRetry() {
+        val profileId = currentProfileId
+        val generation = profileGeneration
+        val source = activeSource
+        val retryAtEpochMs = metadataEnrichmentBackoff.nextAutoRetryAtOrNull()
+        synchronized(metadataEnrichmentRetryLock) {
+            metadataEnrichmentRetryJob?.cancel()
+            metadataEnrichmentRetryJob = null
+            if (retryAtEpochMs == null) return
+            val delayMs = (retryAtEpochMs - WatchProgressClock.nowEpochMs()).coerceAtLeast(0L)
+            metadataEnrichmentRetryJob = syncScope.launch {
+                delay(delayMs)
+                if (!isActiveMetadataTarget(profileId, generation, source)) return@launch
+                if (!hasLoaded || activeProgressProvider()?.providesCompleteMetadata == true) return@launch
+                // Each failure owes one automatic retry: marking it used before looking up again
+                // means a row that no longer needs a lookup cannot make this fire again and again.
+                metadataEnrichmentBackoff.consumeDueAutoRetries(WatchProgressClock.nowEpochMs())
+                resolveRemoteMetadata()
+            }
         }
     }
 
@@ -1054,7 +1079,10 @@ object WatchProgressRepository {
         val needsResolution = entriesToResolve
             .groupBy(WatchProgressEntry::metadataKey)
 
-        if (needsResolution.isEmpty()) return
+        if (needsResolution.isEmpty()) {
+            rescheduleMetadataEnrichmentRetry()
+            return
+        }
 
         val providersAtStart = AddonRepository.uiState.value.metadataProviderReadiness()
         val resolutionGeneration = metadataResolutionRetryCoordinator.beginResolution(
@@ -1090,6 +1118,7 @@ object WatchProgressRepository {
                     if (!isActiveMetadataTarget(targetProfileId, targetGeneration, targetSource)) return@launch
                     val meta = result.meta
                     if (meta == null) {
+                        // Not resolved yet (e.g. a cold Tivio lookup still 503): look again later.
                         recordMetadataEnrichmentFailure(result.entries)
                         return@repeat
                     }
@@ -1134,6 +1163,8 @@ object WatchProgressRepository {
                 )
                 if (shouldRetry && hasLoaded && activeProgressProvider()?.providesCompleteMetadata != true) {
                     resolveRemoteMetadata()
+                } else if (isActiveMetadataTarget(targetProfileId, targetGeneration, targetSource)) {
+                    rescheduleMetadataEnrichmentRetry()
                 }
             }
         }

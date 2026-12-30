@@ -1,5 +1,6 @@
 package com.nuvio.app.features.streams
 
+import com.nuvio.app.core.ui.localizedMediaDisplayTitle
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -272,11 +273,20 @@ fun StreamsScreen(
             .background(MaterialTheme.colorScheme.background),
     ) {
         val isTabletLayout = maxWidth >= 768.dp
+        // Header and hero only: a placeholder while the title is just an id. Downloads and every
+        // other non-display use keep `title` itself.
+        val displayTitle = localizedMediaDisplayTitle(
+            title = title,
+            parentMetaId = parentMetaId,
+            videoId = videoId,
+            metaType = parentMetaType,
+            isEpisode = seasonNumber != null && episodeNumber != null,
+        )
 
         if (isTabletLayout) {
             TabletStreamsLayout(
                 isEpisode = isEpisode,
-                title = title,
+                title = displayTitle,
                 logo = logo,
                 poster = poster,
                 background = background,
@@ -297,7 +307,7 @@ fun StreamsScreen(
             MobileStreamsLayout(
                 isEpisode = isEpisode,
                 backgroundMode = streamDisplaySettings.backgroundMode,
-                title = title,
+                title = displayTitle,
                 logo = logo,
                 heroArtwork = heroArtwork,
                 seasonNumber = seasonNumber,

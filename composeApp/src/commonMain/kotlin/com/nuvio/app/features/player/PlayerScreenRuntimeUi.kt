@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.NuvioStatusModal
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.core.ui.LocalFold
+import com.nuvio.app.core.ui.localizedMediaDisplayTitle
 import com.nuvio.app.features.p2p.P2pStreamingState
 import com.nuvio.app.features.party.PartyRepository
 import com.nuvio.app.features.p2p.formatP2pMegabytes
@@ -288,7 +289,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
             exit = fadeOut(animationSpec = tween(durationMillis = 180)),
         ) {
             PauseMetadataOverlay(
-                title = title,
+                title = playerDisplayTitle(),
                 logo = logo,
                 isEpisode = isEpisode,
                 seasonNumber = activeSeasonNumber,
@@ -380,7 +381,7 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
         exit = fadeOut(),
     ) {
         PlayerControlsShell(
-            title = title,
+            title = playerDisplayTitle(),
             streamTitle = activeStreamTitle,
             providerName = activeProviderName,
             seasonNumber = activeSeasonNumber,
@@ -557,7 +558,7 @@ private fun BoxScope.RenderPlaybackOverlays(
         showOpeningOverlay = playerSettingsUiState.showLoadingOverlay && !initialLoadCompleted && errorMessage == null,
         backdropArtwork = background ?: poster,
         logo = logo,
-        title = title,
+        title = playerDisplayTitle(),
         onBackWithProgress = {
             flushWatchProgress()
             args.onBack()
@@ -727,7 +728,7 @@ private fun PlayerScreenRuntime.RenderPlayerModals(displayedPositionMs: Long) {
         onVideoSettingsModalDismissed = { showVideoSettingsModal = false },
         showSourcesPanel = showSourcesPanel,
         sourceStreamsState = sourceStreamsState,
-        contentTitle = title,
+        contentTitle = playerDisplayTitle(),
         activeEpisodeTitle = activeEpisodeTitle,
         currentStream = PlayerCurrentStream(
             url = activeSourceUrl,
@@ -860,3 +861,18 @@ private fun PlayerScreenRuntime.RenderPlayerModals(displayedPositionMs: Long) {
         )
     }
 }
+
+/**
+ * [PlayerScreenRuntime.title] as shown on screen: a neutral placeholder while it is only an id
+ * (e.g. a continue-watching row whose metadata is not resolved yet). Display only: progress,
+ * scrobbles, downloads and party sync keep [PlayerScreenRuntime.title] itself.
+ */
+@Composable
+private fun PlayerScreenRuntime.playerDisplayTitle(): String =
+    localizedMediaDisplayTitle(
+        title = title,
+        parentMetaId = parentMetaId,
+        videoId = activeVideoId,
+        metaType = parentMetaType,
+        isEpisode = activeSeasonNumber != null && activeEpisodeNumber != null,
+    )

@@ -99,6 +99,7 @@ import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import com.nuvio.app.features.watchprogress.WatchProgressSourceCoordinator
 import com.nuvio.app.features.watchprogress.buildContinueWatchingEpisodeSubtitle
 import com.nuvio.app.features.watchprogress.continueWatchingEntries
+import com.nuvio.app.features.watchprogress.displayTitleOrNull
 import com.nuvio.app.features.watchprogress.toContinueWatchingItem
 import com.nuvio.app.features.watchprogress.toUpNextContinueWatchingItem
 import com.nuvio.app.core.ui.DisintegrationRequest
@@ -1585,8 +1586,7 @@ internal fun hasHomeNextUpSeedChangedFromCache(
 }
 
 internal fun hasUsableHomeNextUpMetadata(item: ContinueWatchingItem): Boolean {
-    val hasResolvedTitle = item.title.isNotBlank() &&
-        !item.title.equals(item.parentMetaId, ignoreCase = true)
+    val hasResolvedTitle = item.displayTitleOrNull != null
     val hasArtwork = listOf(
         item.imageUrl,
         item.poster,
@@ -2181,10 +2181,8 @@ private fun String?.nonBlankOrNull(): String? = this?.takeIf { it.isNotBlank() }
 private fun String?.orNonBlank(fallback: String?): String? =
     nonBlankOrNull() ?: fallback.nonBlankOrNull()
 
-private fun ContinueWatchingItem.hasPlaceholderHomeTitle(): Boolean {
-    val normalizedTitle = title.trim()
-    return normalizedTitle.equals(parentMetaId, ignoreCase = true)
-}
+private fun ContinueWatchingItem.hasPlaceholderHomeTitle(): Boolean =
+    title.isNotBlank() && displayTitleOrNull == null
 
 private data class HomeAddonSignals(
     val metaProviderKey: List<String>,

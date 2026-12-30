@@ -83,6 +83,7 @@ import com.nuvio.app.core.ui.PosterZoomOverlayExitAnimation
 import com.nuvio.app.core.ui.TrackingListPickerDialog
 import com.nuvio.app.core.ui.isLiquidGlassNativeTabBarSupported
 import com.nuvio.app.core.ui.localizedContinueWatchingSubtitle
+import com.nuvio.app.core.ui.localizedContinueWatchingTitle
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.core.ui.platformExitApp
 import com.nuvio.app.features.addons.AddAddonResult
@@ -175,6 +176,7 @@ import com.nuvio.app.features.watchprogress.ResumePromptRepository
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import com.nuvio.app.features.watchprogress.WatchProgressSourceCoordinator
 import com.nuvio.app.features.watchprogress.continueWatchingItemKey
+import com.nuvio.app.features.watchprogress.displayTitleOrNull
 import com.nuvio.app.features.watchprogress.nextUpDismissKey
 import com.nuvio.app.features.watchprogress.toContinueWatchingItem
 import com.nuvio.app.navigation.*
@@ -1171,7 +1173,14 @@ internal fun MainAppContent(
                 videoId = item.videoId,
                 parentMetaId = item.parentMetaId,
                 parentMetaType = item.parentMetaType,
-                title = item.title,
+                // A real title only: the cached meta's name while the row has just its id. This
+                // title is written to progress and downloads, so it is never a display placeholder
+                // (screens show one themselves through localizedMediaDisplayTitle).
+                title = item.displayTitleOrNull
+                    ?: MetaDetailsRepository.peek(item.parentMetaType, item.parentMetaId)
+                        ?.name
+                        ?.takeIf(String::isNotBlank)
+                    ?: item.title,
                 logo = item.logo,
                 poster = item.poster,
                 background = item.background,
@@ -1193,7 +1202,7 @@ internal fun MainAppContent(
                     DetailRoute(
                         type = item.parentMetaType,
                         id = item.parentMetaId,
-                        title = item.title,
+                        title = item.displayTitleOrNull,
                     ),
                 )
             } else {
@@ -1799,7 +1808,7 @@ internal fun MainAppContent(
                         val showManualPlayOption = streamAutoPlayEnabled && canSelectContinueWatchingStreams(item)
                         NuvioPosterZoomActionOverlay(
                             imageUrl = anchor.imageUrl ?: item.poster ?: item.imageUrl,
-                            title = item.title,
+                            title = localizedContinueWatchingTitle(item),
                             subtitle = localizedContinueWatchingSubtitle(item),
                             blurred = item.shouldBlurContinueWatchingArtwork(
                                 blurUnwatchedEpisodes = continueWatchingPreferencesUiState.blurNextUp,
@@ -1818,7 +1827,7 @@ internal fun MainAppContent(
                                                 DetailRoute(
                                                     type = item.parentMetaType,
                                                     id = item.parentMetaId,
-                                                    title = item.title,
+                                                    title = item.displayTitleOrNull,
                                                 ),
                                             )
                                         },
@@ -1881,7 +1890,7 @@ internal fun MainAppContent(
                             DetailRoute(
                                 type = item.parentMetaType,
                                 id = item.parentMetaId,
-                                title = item.title,
+                                title = item.displayTitleOrNull,
                             ),
                         )
                     }
@@ -1996,7 +2005,7 @@ internal fun MainAppContent(
             NuvioFloatingPrompt(
                 visible = resumePromptItem != null,
                 imageUrl = resumePromptItem?.poster ?: resumePromptItem?.imageUrl,
-                title = resumePromptItem?.title.orEmpty(),
+                title = resumePromptItem?.let { localizedContinueWatchingTitle(it) }.orEmpty(),
                 subtitle = resumePromptItem?.let { localizedContinueWatchingSubtitle(it) }.orEmpty(),
                 progressFraction = resumePromptItem?.progressFraction ?: 0f,
                 actionLabel = stringResource(Res.string.resume_prompt_action),

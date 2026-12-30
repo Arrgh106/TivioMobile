@@ -10,7 +10,9 @@ import kotlinx.coroutines.sync.withLock
  * A non-2xx answer from an add-on (or any request made through the add-on HTTP functions).
  *
  * The message never contains the URL (add-on URLs carry the user's key). [retryAfterSeconds] is the
- * parsed `Retry-After` header, if the server sent one.
+ * parsed `Retry-After` header, if the server sent one. [hasRetryAfterHeader]: a non-blank
+ * `Retry-After` header was present, parsable or not (a Tivio 503 with it means "lookup cut off, ask
+ * again"; without it a 503 is an ordinary outage). It defaults to whether a value was parsed.
  *
  * It extends [IllegalStateException] because the platform HTTP functions threw that type before, so
  * existing `catch` blocks keep working.
@@ -19,6 +21,7 @@ class AddonHttpException(
     val status: Int,
     val retryAfterSeconds: Long?,
     message: String = "HTTP $status",
+    val hasRetryAfterHeader: Boolean = retryAfterSeconds != null,
 ) : IllegalStateException(message) {
     val isRateLimited: Boolean
         get() = status == HTTP_TOO_MANY_REQUESTS
@@ -76,7 +79,17 @@ internal fun Map<String, String>.addonRetryAfterSeconds(nowEpochMs: Long = GMTDa
 
 /** The [AddonHttpException] for a non-2xx raw response, or null for a 2xx one. */
 fun RawHttpResponse.toAddonHttpExceptionOrNull(): AddonHttpException? =
-    if (status in 200..299) null else AddonHttpException(status, headers.addonRetryAfterSeconds())
+    if (status in 200..299) {
+        null
+    } else {
+        AddonHttpException(
+            status = status,
+            retryAfterSeconds = headers.addonRetryAfterSeconds(),
+            hasRetryAfterHeader = headers.entries.any { (key, value) ->
+                key.equals("Retry-After", ignoreCase = true) && value.isNotBlank()
+            },
+        )
+    }
 
 /** How long to wait before retrying a 429 that said [retryAfterSeconds]. */
 internal fun addonRateLimitWaitMillis(retryAfterSeconds: Long?): Long {

@@ -1,5 +1,6 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.features.watchprogress.continueWatchingDisplayTitleOrNull
 import com.nuvio.app.core.i18n.localizedSeasonEpisodeCode
 import com.nuvio.app.core.network.NetworkCondition
 import com.nuvio.app.core.network.NetworkStatusRepository
@@ -889,7 +890,9 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
 private fun PlayerScreenRuntime.buildNowPlayingInfo(): PlayerNowPlayingInfo {
     val isEpisode = activeSeasonNumber != null && activeEpisodeNumber != null
     return PlayerNowPlayingInfo(
-        title = title.ifBlank { activeStreamTitle },
+        // Lock screen / media notification only: a bare id is never shown as the title.
+        title = continueWatchingDisplayTitleOrNull(title = title, parentMetaId = parentMetaId, videoId = activeVideoId)
+            ?: activeStreamTitle,
         subtitle = buildNowPlayingSubtitle(
             isEpisode = isEpisode,
             seasonNumber = activeSeasonNumber,

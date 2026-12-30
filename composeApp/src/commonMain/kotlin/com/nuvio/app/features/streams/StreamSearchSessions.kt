@@ -10,6 +10,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
@@ -199,10 +200,19 @@ internal object StreamSearchSessions {
     }
 }
 
-/** Queries every addon of [targets] in parallel and reports each result. */
-private fun CoroutineScope.launchStreamSearchTasks(
+/**
+ * Queries every addon of [targets] in parallel and reports each result. A 503 (Tivio: lookup cut
+ * off, try again after `Retry-After`) is waited out and asked once more inside that addon's task
+ * ([fetchStreamsRetryingOnceWhenUnavailable]), so its group stays loading meanwhile and the other
+ * addons are not held up. [fetchText] and [pause] are replaceable for tests.
+ */
+internal fun CoroutineScope.launchStreamSearchTasks(
     targets: StreamSearchTargets,
     forceRefresh: Boolean,
+    fetchText: suspend (url: String, forceRefresh: Boolean) -> String = { url, refresh ->
+        fetchAddonResponseText(url = url, forceRefresh = refresh)
+    },
+    pause: suspend (Long) -> Unit = { delay(it) },
     onCompletion: (AddonStreamGroup) -> Unit,
 ) {
     val log = Logger.withTag("StreamSearch")
@@ -216,13 +226,23 @@ private fun CoroutineScope.launchStreamSearchTasks(
             )
             log.d { "Fetching streams from: ${url.redactedForLogs()}" }
             val group = runCatchingUnlessCancelled {
-                val payload = fetchAddonResponseText(url = url, forceRefresh = forceRefresh)
-                StreamParser.parse(
-                    payload = payload,
-                    addonName = addon.addonName,
-                    addonId = addon.addonId,
-                    addonLogo = addon.manifest.logoUrl,
-                )
+                fetchStreamsRetryingOnceWhenUnavailable(
+                    pause = pause,
+                    onRetry = { waitMillis ->
+                        log.i { "${addon.addonName} answered 503 for streams; asking once more in ${waitMillis} ms" }
+                    },
+                    onStillUnavailable = {
+                        log.i { "${addon.addonName} answered 503 again after retry; showing no streams" }
+                    },
+                ) {
+                    val payload = fetchText(url, forceRefresh)
+                    StreamParser.parse(
+                        payload = payload,
+                        addonName = addon.addonName,
+                        addonId = addon.addonId,
+                        addonLogo = addon.manifest.logoUrl,
+                    )
+                }
             }.fold(
                 onSuccess = { streams ->
                     log.d { "Got ${streams.size} streams from ${addon.addonName}" }

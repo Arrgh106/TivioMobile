@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.network.ServerConfiguration
@@ -186,7 +187,11 @@ internal fun ServerConnectionSheet(
                 enabled = !state.isDiscovering,
                 singleLine = true,
                 placeholder = { Text(stringResource(Res.string.server_connect_url_placeholder)) },
+                // A server address is not prose: no autocorrect ("tivio" became "Zivil" on iOS)
+                // and no automatic capital letter.
                 keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
                     keyboardType = KeyboardType.Uri,
                     imeAction = ImeAction.Done,
                 ),

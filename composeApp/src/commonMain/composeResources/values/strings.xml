@@ -1585,6 +1585,9 @@
     <string name="home_continue_watching_watched">%1$s watched</string>
     <string name="home_continue_watching_hours_minutes_left">%1$dh %2$dm left</string>
     <string name="home_continue_watching_minutes_left">%1$dm left</string>
+    <string name="home_continue_watching_title_placeholder">Untitled</string>
+    <string name="home_continue_watching_title_placeholder_series">Series</string>
+    <string name="home_continue_watching_title_placeholder_movie">Movie</string>
     <string name="home_empty_no_active_addons_message">Enable or add an addon to see catalogs on Home.</string>
     <string name="home_empty_no_rows_message">Your enabled addons do not provide catalogs that can be shown on Home.</string>
     <string name="home_empty_no_rows_title">No Home content available</string>

@@ -233,6 +233,33 @@ data class ContinueWatchingItem(
     val isWatched: Boolean = false,
 )
 
+/** A bare IMDb id ("tt0806910") or a provider id ("tmdb:123", "tvdb:456"), with or without episode parts. */
+private val RawContentIdTitlePattern = Regex(
+    "^(tt\\d{5,}|(tmdb|tvdb|imdb|trakt|simkl|kitsu|mal|anilist|anidb)[:_]\\S+)(:\\S*)?$",
+    RegexOption.IGNORE_CASE,
+)
+
+/**
+ * [title] as it may be shown to the user, or null when it is blank or only an id: progress synced
+ * from the server carries ids alone until its metadata is resolved, and an id is never a title.
+ */
+internal fun continueWatchingDisplayTitleOrNull(
+    title: String?,
+    parentMetaId: String,
+    videoId: String? = null,
+): String? {
+    val trimmed = title?.trim().orEmpty()
+    if (trimmed.isEmpty()) return null
+    if (trimmed.equals(parentMetaId.trim(), ignoreCase = true)) return null
+    if (videoId != null && trimmed.equals(videoId.trim(), ignoreCase = true)) return null
+    if (RawContentIdTitlePattern.matches(trimmed)) return null
+    return trimmed
+}
+
+/** This item's title for display, or null while only its id is known. */
+internal val ContinueWatchingItem.displayTitleOrNull: String?
+    get() = continueWatchingDisplayTitleOrNull(title = title, parentMetaId = parentMetaId, videoId = videoId)
+
 internal fun continueWatchingItemKey(item: ContinueWatchingItem): String {
     val season = item.seasonNumber ?: -1
     val episode = item.episodeNumber ?: -1
