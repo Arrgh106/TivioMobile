@@ -1554,6 +1554,12 @@
     <string name="details_show_less">Show Less</string>
     <string name="details_show_more">Show More ▾</string>
     <string name="details_writer">Writer</string>
+    <plurals name="details_people_and_more">
+        <item quantity="one">and %1$d more</item>
+        <item quantity="other">and %1$d more</item>
+    </plurals>
+    <string name="details_people_expand">Show all names</string>
+    <string name="details_people_collapse">Show fewer names</string>
     <string name="discover_all_genres">All Genres</string>
     <string name="discover_catalog">Catalog</string>
     <string name="discover_catalog_context">%1$s • %2$s</string>

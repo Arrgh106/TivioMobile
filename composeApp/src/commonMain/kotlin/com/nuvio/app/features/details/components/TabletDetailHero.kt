@@ -392,7 +392,7 @@ fun TabletDetailHero(
                 }
                 credit?.let { (label, names) ->
                     Spacer(modifier = Modifier.height(space.s8))
-                    MetaLabelValueRow(label = label, value = names.joinToString(", "))
+                    CompactPersonListRow(label = label, names = names)
                 }
             }
             meta.description?.takeIf { showOverview && it.isNotBlank() }?.let { synopsis ->

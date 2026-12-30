@@ -1753,6 +1753,7 @@ private fun buildPeople(
             val job = crew.job?.lowercase().orEmpty()
             job.contains("writer") || job.contains("screenplay")
         }
+        .let { crew -> if (mediaType == "tv") crew.topTvWriterCredits() else crew }
         .mapNotNull { crew ->
             val name = resolvedPersonDisplayName(
                 localizedName = crew.name,
@@ -1847,6 +1848,7 @@ private fun buildWriters(
             val job = crew.job?.lowercase().orEmpty()
             job.contains("writer") || job.contains("screenplay")
         }
+        .let { crew -> if (mediaType == "tv") crew.topTvWriterCredits() else crew }
         .mapNotNull { crew ->
             resolvedPersonDisplayName(
                 localizedName = crew.name,
@@ -1858,6 +1860,28 @@ private fun buildWriters(
         }
         .distinct()
 }
+
+private fun List<TmdbCrewMember>.topTvWriterCredits(): List<TmdbCrewMember> =
+    rankAndCapSeriesWriterCredits(
+        episodeCount = { it.episodeCount },
+        personKey = { it.id ?: it.name?.trim()?.lowercase() },
+    )
+
+/** Most writer credits a series keeps; long-running anthologies otherwise list hundreds. */
+internal const val MAX_STORED_SERIES_WRITERS = 20
+
+/**
+ * Series without `created_by` fall back to their writers. For long-running shows that is every
+ * episode writer ever, so keep the most relevant ones: most episodes written first (TMDB order
+ * breaks ties, the sort is stable), one entry per person, at most [limit].
+ */
+internal fun <T> List<T>.rankAndCapSeriesWriterCredits(
+    episodeCount: (T) -> Int?,
+    personKey: (T) -> Any?,
+    limit: Int = MAX_STORED_SERIES_WRITERS,
+): List<T> = sortedByDescending { episodeCount(it) ?: 0 }
+    .distinctBy(personKey)
+    .take(limit)
 
 private fun List<MetaPerson>.dedupePeople(): List<MetaPerson> {
     val merged = linkedMapOf<String, MetaPerson>()
@@ -2039,6 +2063,7 @@ private data class TmdbAggregateCreditsResponse(
                     name = member.name,
                     job = job.job,
                     profilePath = member.profilePath,
+                    episodeCount = job.episodeCount,
                 )
             }
         },
@@ -2090,6 +2115,7 @@ private data class TmdbCrewMember(
     @SerialName("original_name") val originalName: String? = null,
     val job: String? = null,
     @SerialName("profile_path") val profilePath: String? = null,
+    @SerialName("episode_count") val episodeCount: Int? = null,
 )
 
 @Serializable

@@ -158,16 +158,16 @@ fun DetailMetaInfo(
         }
 
         if (meta.director.isNotEmpty()) {
-            MetaLabelValueRow(
+            CompactPersonListRow(
                 label = stringResource(Res.string.details_director),
-                value = meta.director.joinToString(", "),
+                names = meta.director,
             )
         }
 
         if (meta.writer.isNotEmpty()) {
-            MetaLabelValueRow(
+            CompactPersonListRow(
                 label = stringResource(Res.string.details_writer),
-                value = meta.writer.joinToString(", "),
+                names = meta.writer,
             )
         }
 
@@ -303,26 +303,6 @@ internal fun TmdbRatingSourceLabel() {
         contentDescription = stringResource(Res.string.source_tmdb),
         modifier = Modifier.size(16.dp),
     )
-}
-
-@Composable
-internal fun MetaLabelValueRow(
-    label: String,
-    value: String,
-) {
-    Row {
-        Text(
-            text = "$label:  ",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-    }
 }
 
 @Composable
